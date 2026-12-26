@@ -1,6 +1,6 @@
 # The gameplay
 
-[Overview](README.md) · [Story](story.md) · **Gameplay** · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · **Gameplay** · [World](world.md) · [Production](production.md) · [Reviews](reviews.md)
 
 Three things carry the five hours: fights with **embers**, **dice** outside of fights, and
 a **new idea** in every chapter. All else stays as it is: walking, talking, chests, the
@@ -200,7 +200,7 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back. Bol
 | 0:25 | 1 | clues in the camp, and **the password** | the ball in 6 |
 | 0:35 | 1 | **a foe who borrows**: Red Marn | Vail |
 | 0:55 | 2 | **a blow that can be broken** | every boss |
-| 1:10 | 3 | sailing. **She always pulls to the north** | the way to the tower |
+| 1:10 | 3 | **the deck, and the rudder**: she always pulls to the north | the way to the tower |
 | 1:20 | 3 | **foes that can be seen**, and Collectors | from here on |
 | 1:25 | 3 | **ice**: whoever steps on it slides until something stops them | 7 |
 | 1:35 | 3 | **the bell**: guiding a boat by sound | the tower |
@@ -220,8 +220,8 @@ Each is **taught** where nothing can go wrong, and **used**. Most come back. Bol
 - **Ice.** The frozen lake of the Frostmark is a puzzle of sliding. A new kind of ground repeats the
   step until the way is blocked, in `arrive`. Chests there are the prize, and the way
   over the lake is a short cut.
-- **The drift.** Every few cells the boat goes one cell north of where it is heading. On the way
-  out that is to the left, as everybody says of her. It is a joke until chapter 7.
+- **The rudder.** On the deck of the boat one holds her on her course for a minute, and she pulls to
+  the left. How one travels by sea is in [the lands](world.md#by-sea). It is a joke until chapter 7.
 - **The bell.** It is dark, and a boat is out there. Each stroke shows it for a moment and draws
   it towards the ear. Two bells, left and right; rocks between. Two minutes, and nobody drowns:
   he only gets wetter.
@@ -246,7 +246,7 @@ is the only game of reflexes, and after three attempts Marn offers to steer.
 
 Twenty minutes of trials, talk and hiding. The player gives each hero a part: who
 dances, who distracts, who opens the safe. Bad casting is the funnier way. Guards look
-in one direction, and are seen on the map with what they see. Whoever is caught is
+in one direction, and what they see is marked on the floor. Whoever is caught is
 politely shown out, and comes in again through the kitchen. Three secrets make the safe
 easier; one is enough.
 
@@ -276,12 +276,12 @@ and is meant to feel like that.
 - **Finn: the trail.** Footprints in the snow, some of them his own from the way before. No
   fights: he hides from what the others fight. At the end is a door, and one has to wait. Really
   wait: whoever presses A says the wrong thing.
-- **The lantern.** The flame has to be carried across the open land. From the old shrine
-  to the city's gate it is 60 steps at least, over the bridge. It loses a
-  little with every step, and more in the wind; the shrines and the braziers of the bridge can
-  be lit from it and fill it up again. Foes come to the light. Each fire that one lights
-  *stays* lit behind one. When the lantern goes out, one begins at the last fire,
-  as there now always is one.
+- **The lantern.** The flame has to be carried home, from the Old Shrine over the East Road and
+  the Toll Bridge to the city's gate: four areas, about 120 steps. It loses a little with every
+  step, and more in the wind. Each area has [a fire](world.md#the-lands) that can be lit from it
+  and fills it up again. With that the *whole* area is light, and stays so. Whoever turns around
+  sees a road of light where there was none. Foes come to the lantern. When it goes out, one
+  begins at the last fire, as there now always is one.
 
 ### 9: passing on, and the tower
 
@@ -353,8 +353,8 @@ trial would have gone. That, and not stronger foes, is the reason to begin again
   as strong as at its start.
 - **In chapters 7 to 9** there is no inn to wake up in: one begins again at the last crystal's
   place, with what one has.
-- **Fewer fights.** Beyond the sea foes are lights on the map. Touching one from behind gives the
-  party the first round.
+- **Fewer fights.** Beyond the sea foes are lights that move about. Touching one from behind gives
+  the party the first round.
 - **Prices.** A step of weapon or armour costs what the fights of one chapter bring, so
   one can buy one of the two, and the other is found. Side stories pay for the rest.
 - **Two players.** The second pad gives the orders of the second and third hero in a fight, if

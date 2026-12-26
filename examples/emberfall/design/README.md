@@ -8,6 +8,7 @@ Status: a proposal. Chapters 1 to 3 exist in a first form; the rest is not built
 | this one | the game in short, its shape and its pace |
 | [story.md](story.md) | the scenario: the secret, the people, nine chapters |
 | [gameplay.md](gameplay.md) | the rules, and each new idea by chapter |
+| [world.md](world.md) | the lands at one scale, and the map of the world |
 | [reviews.md](reviews.md) | what two reviews found, and what became of it |
 | [production.md](production.md) | what it shows of Rivet, what it costs, what must be built first, in which order |
 
@@ -23,6 +24,8 @@ Status: a proposal. Chapters 1 to 3 exist in a first form; the rest is not built
   log is a book of debts, and once somebody else reads it. The last fight is won by giving away.
 - **The pace.** A new way to play about every quarter of an hour, each small, most of them used
   again.
+- **The world.** Everything one walks in has [one scale](world.md), and one area leads into the
+  next. The miniature lands of today go. The world as a whole is a painted map, for looking at.
 - **What must come first.** Saved games are [on their way](production.md#saved-games), and things
   placed in the map editor [are there](production.md#what-stands-in-an-area). Six numbers of the
   compiler are in the way: texts, maps, their different blocks, painted tiles, stages, and the
@@ -49,9 +52,9 @@ What does not serve one of these is left out.
 
 | | Chapter | Where | Minutes | Level at the end | |
 |---|---|---|---|---|---|
-| **I** | 1. The Cold Brazier | Emberfall, the mountains, the castle | 40 | 3 | exists |
-| | 2. The Wyrm | the open land, the cave | 30 | 5 | exists |
-| **II** | 3. A Harbour of a Hundred Lamps | the sea, the Frostmark, Saltmere | 30 | 6 | in part |
+| **I** | 1. The Cold Brazier | Emberfall, the Gate Road, the mountains, the castle | 40 | 3 | exists |
+| | 2. The Wyrm | the bridge, the East Road, the cave | 30 | 5 | exists |
+| **II** | 3. A Harbour of a Hundred Lamps | the Landing, the Frostmark, Saltmere | 30 | 6 | in part |
 | | 4. Daylight, by the Hour | Brightholm | 35 | 7 | new |
 | | 5. The Engine that Ran on Cold | Oster and its mine | 35 | 8 | new |
 | | 6. Sold to the Gentleman | Low Harbour | 30 | 9 | new |
@@ -91,7 +94,8 @@ These choices would be costly to change later. They are settled.
 | Choice | Decided | Not taken |
 |---|---|---|
 | The third hero | Finn has to join before the king's boat sails, as his family is part of the plot | he stays optional, and his story becomes a side story |
-| Random fights | they stay in the old lands; beyond the sea foes are seen on the map | random everywhere |
+| Random fights | they stay in the old lands; beyond the sea foes are seen before they are met | random everywhere |
+| The scale of the lands | one for all areas, and a map of the world that nobody walks on | a miniature land between the cities, with giants in it |
 | Games of reflexes | one, the mine cart, and it can be passed over | none |
 | The rule of fire | what is lent goes out, what is given stays | the rule of the book in the castle, and a twist that everyone has guessed |
 | Eira | is not beaten down: one strikes the book in her hand | a last boss with health |

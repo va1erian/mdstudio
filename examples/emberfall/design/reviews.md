@@ -1,6 +1,6 @@
 # What the reviews changed
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [Production](production.md) · **Reviews**
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [World](world.md) · [Production](production.md) · **Reviews**
 
 Two reviewers read the first draft without knowing of each other: one checked rules, limits and
 story against the code, one compared it with the great role-playing games. Both were language
@@ -62,4 +62,4 @@ like *Dark Souls*.
 
 - How long chapters 1 to 3 really are.
 - The numbers of the siege, of Give, and all prices. No simulation covers them.
-- Whether one *feels* any of this. Only step 1 will tell.
+- Whether one *feels* any of this. Only step 2 will tell.

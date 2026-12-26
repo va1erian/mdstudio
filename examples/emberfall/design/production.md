@@ -1,6 +1,6 @@
 # Building it
 
-[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · **Production** · [Reviews](reviews.md)
+[Overview](README.md) · [Story](story.md) · [Gameplay](gameplay.md) · [World](world.md) · **Production** · [Reviews](reviews.md)
 
 Numbers marked *measured* come from `rivet size examples/emberfall` and from counting the files at
 commit `f67c1c6`; what is said of things in maps, from `main` at `7be4c2e`. All others are
@@ -18,7 +18,7 @@ Rivet, with the scene in which one *sees* it.
 | Entities, queries, systems | seen foes, guards who look, the beam, falling ice | yes |
 | Events | `flame_given`, `debt_paid`: the notebook, the music and the streets hear of it without knowing each other | **new** |
 | Things in maps, placed in the editor | chests, people, signs, foes: see [below](#what-stands-in-an-area) | **new** on `main` |
-| Stages | about forty places, each with all of the video memory | yes, 21 |
+| Stages | more than forty places, each with all of the video memory | yes, 21 |
 | Tiles over sprites | walking behind things; the dark around the lantern | the first |
 | `gradient` | the day in Brightholm; the sky that gets lighter with each flame | at the dice |
 | `bar` | the band of cold that rises behind the Cold Engine | **new** |
@@ -44,15 +44,15 @@ Rivet's limits, what the game takes, and what the whole story would take.
 | | Limit | Now, *measured* | The whole game | |
 |---|---|---|---|---|
 | Texts | 32 KiB | about 21.7 KB, 4400 words | about 80 KB | **too much** |
-| Maps, in blocks of 2 by 2 cells | 16384 | 14558 | about 28900 | **too much** |
-| Different blocks | 4096 | 3074 | about 6000 | **too much** |
-| Tiles of paintings | 32768 | 19779 | about 38500 | **too much** |
-| Stages | 32 | 21 | about 42 | **too much** |
+| Maps, in blocks of 2 by 2 cells | 16384 | 14558 | about 32700 | **too much** |
+| Different blocks | 4096 | 3074 | about 7300 | **too much** |
+| Tiles of paintings | 32768 | 19779 | about 42700 | **too much** |
+| Stages | 32 | 21 | about 45 | **too much** |
 | Songs and effects, on a Mega Drive and a PC | 32 KiB | 23.2 KB, 13 songs | 13 songs and 7 more | **too much** |
 | Things in one map | 512 | none | about 80 | fits |
 | Components of its own | 27 | 15 | about 23 | fits |
-| Mega Drive ROM, for a game that saves | 2 MiB | 635 KB | about 1.4 MB | fits |
-| Super Nintendo ROM | 4 MiB | 688 KB | about 1.5 MB | fits |
+| Mega Drive ROM, for a game that saves | 2 MiB | 635 KB | about 1.5 MB | fits |
+| Super Nintendo ROM | 4 MiB | 688 KB | about 1.6 MB | fits |
 | Mega Drive work RAM | 64 KB | 26.3 KB | about 30 KB | fits |
 | Sound memory of the Super Nintendo | 64 KB | 58.5 KB | full | tight, see below |
 | A saved game | 1352 bytes | none | about 260 | fits |
@@ -79,11 +79,16 @@ A game can do without 2 to 5 by being smaller. Without 1 there is no story.
 - **Maps:** Brightholm 44x40 cells, Oster 40x40 and its mine 44x42, Low Harbour 44x36, Hearthrow
   48x44, the tower's gallery and six floors 20x16 each, its top and the great lamp 20x18 each, the
   Harbourmaster's house 30x24, and the way of the cart 128x14. That is about 14300 blocks more.
+- **One scale:** the ten areas of [the lands](world.md#the-lands) and the deck have 10808 blocks,
+  and the two miniatures that go have 7056 *(measured)*. That is about 3750 more.
 - **Pictures:** seven new areas of about 1750 tiles, six new scenes of 896, and 1000 for the cart,
-  so about 18700 cells, and 5000 tiles of sprites. A tile takes 19.4 bytes of ROM on average today
-  *(measured)*, so that is about 460 KB.
-- **Stages:** seven areas, nine for fights (three bosses need their own), the cart, two
-  for houses, and two for the dark city.
+  so about 18700 cells. Two sheets for the green land, one for the snow, the deck and the map have
+  about 7300, and the two miniatures that go 3136 *(measured)*. Together that is about 22900 more,
+  and 5000 tiles of sprites. A tile takes 19.4 bytes of ROM on average today *(measured)*, so that
+  is about 540 KB.
+- **Stages:** seven areas, nine for fights (three bosses need their own), the cart, two for
+  houses, and two for the dark city. Five for the lands, the deck and the map, and two less for
+  the miniatures. Areas that share a sheet share a stage, as the houses do.
 - **Text:** 16,000 words at 5 bytes, with spaces and points, as today.
 
 ### Saved games
@@ -104,7 +109,7 @@ design takes that as it is, and adds:
 | up to 160 flags, eight in a byte | 20 |
 | three heroes and two guests: level, experience, health, magic, stats, equipment, die | 140 |
 | the bag, 48 kinds | 48 |
-| the crystal, where the boat is, gold, time played, chapter, embers owed | 25 |
+| the crystal, the boat's harbour, gold, time played, chapter, embers owed | 25 |
 | dice den, dice owned, and room to grow | 27 |
 
 - 260 bytes are about 5 frames at the speed the branch documents (3 for 150 bytes, 17 for 1352),
@@ -193,14 +198,15 @@ Each step ends with a game that can be played from the start to a real end.
 
 | Step | What | Done when |
 |---|---|---|
-| **0. Room** | the five limits above; saving merged; `areas.py` keeps things | a test program with 80 KB of text, 29000 blocks, 42 stages and 20 songs runs on all three machines |
-| **1. The rules** | saving, embers, breaking, trials, dice, the notebook, all in chapters 1 to 3; what stands in the areas moves to the maps | someone plays those with pleasure, and the times are known |
-| **2. One city** | Brightholm, with its mirrors, boss, song and spell | it is as good as the game is going to be; its cost is measured, and the estimates are corrected |
-| **3. The coast** | Oster and Low Harbour | both orders of 4 and 5 are tested |
-| **4. The fall** | Hearthrow, the tower, Eira | |
-| **5. The night** | chapter 8, in areas that exist | |
-| **6. The gift** | chapter 9, the end, the credits | |
-| **7. Care** | side stories, the second player, balance | |
+| **0. Room** | the five limits above; saving merged; `areas.py` keeps things | a test program with 80 KB of text, 33000 blocks, 45 stages and 20 songs runs on all three machines |
+| **1. One scale** | the two miniatures [go](world.md#taking-the-miniatures-out); the map of the world and the deck | the game of today plays to its end, and the bot too; nobody has asked for a shorter way |
+| **2. The rules** | saving, embers, breaking, trials, dice, the notebook, all in chapters 1 to 3; what stands in the areas moves to the maps | someone plays those with pleasure, and the times are known |
+| **3. One city** | Brightholm, with its mirrors, boss, song and spell | it is as good as the game is going to be; its cost is measured, and the estimates are corrected |
+| **4. The coast** | Oster and Low Harbour | both orders of 4 and 5 are tested |
+| **5. The fall** | Hearthrow, the tower, Eira | |
+| **6. The night** | chapter 8, in areas that exist | |
+| **7. The gift** | chapter 9, the end, the credits | |
+| **8. Care** | side stories, the second player, balance | |
 
 **If time is short,** leave out Oster first. Nothing hangs on it but a cart, a die and Marn's
 visit home, and four and a half hours remain. If Low Harbour has to go as well, the receipt book
@@ -218,6 +224,7 @@ What exists stays. No file reaches 500 lines, so each chapter has several.
 | `trials.rv`, `dice.rv` | dice against a stat, lending one; the odd dice |
 | `placed.rv` | the functions with `@place` |
 | `notebook.rv` | the page of the menu |
+| `atlas.rv`, `deck.rv` | the map of the world, and voyages; most of `sail.rv` goes |
 | `keep.rv` | what is saved, and the slots |
 | `bosses.rv` | the script of each boss; `blows.rv` has 394 lines and gets none of it |
 | `ice.rv`, `bell.rv`, `mirrors.rv`, `cart.rv`, `ball.rv`, `dark.rv`, `lantern.rv`, `book.rv` | an idea each, with a system that runs only in its mode |

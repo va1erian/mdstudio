@@ -1,6 +1,6 @@
 # The scenario
 
-[Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [Production](production.md) · [Reviews](reviews.md)
+[Overview](README.md) · **Story** · [Gameplay](gameplay.md) · [World](world.md) · [Production](production.md) · [Reviews](reviews.md)
 
 Lines in quotes are drafts of what is said. What the game tells already is marked *(there)*.
 
@@ -199,8 +199,8 @@ the story goes on in its place.
   The party brings him in by ringing the bell, the first thing in the game that is
   done for nobody's profit. Bran wants to write it down. Oona: "Who owes whom, then?"
 
-*Turn:* on the way out one finds Vail's sledge in a drift, and in it a blanket for the
-flames. He wraps them up so that they are not cold.
+*Turn:* on the way out, at the Frozen Pier, one finds Vail's sledge in a drift, and in it a
+blanket for the flames. He wraps them up so that they are not cold.
 
 ### 4. Daylight, by the Hour
 
@@ -217,8 +217,8 @@ has day for eleven hours; the lower town has nine minutes.
   finds the third way through the mirrors, to both. Orsola remembers it in chapter 9.
 
 *What one learns:* in Orsola's archive is an old map. It has seven cities, and everybody knows
-five. The seventh is under a stain. The sixth is in the ice. "Hearthrow. We do not talk about
-that. I do not know why. We just do not."
+five. The seventh is a ruin that has no name on it. The sixth is where the party's own map has a
+stain. "Hearthrow. We do not talk about that. I do not know why. We just do not."
 
 *Scene:* the first letter for Lyra. "It will be about the fine," she says, and puts it to the
 others.
@@ -321,7 +321,8 @@ him. "I have never had an error." He takes them home in the ship, and at the pie
 hat.
 
 The world of the first hour is there again, and it is dark. People sit close together and do not
-talk much. The elder, who has a speech for everything, has none. The three heroes split up, and each has a chapter alone:
+talk much. The elder, who has a speech for everything, has none. The three heroes split up, and
+each has a chapter alone:
 
 - **Bran holds the gate.** The things from the woods come to the city, a whole night
   of them. He stands with Ysra in front of people who gave him an apple once. In a quiet
