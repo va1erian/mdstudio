@@ -255,12 +255,13 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         literals: HashMap::new(),
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
-    // has two sides), silence, no gradient, and a sheet of one blank tile.
+    // has two sides), silence, which is read like a track, no gradient, and a
+    // sheet of one blank tile.
     let empty_block = vec![i32::from(Map::EMPTY); BLOCK_CELLS];
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0; 3]),
-        ("__NOTES", Ty::U16, Type::U16, vec![0]),
+        ("__NOTES", Ty::U16, Type::U16, vec![0; sound::TRACK_WORDS]),
         ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
         ("__BLOCKS", Ty::U16, Type::U16, empty_block),

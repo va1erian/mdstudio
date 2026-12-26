@@ -3,76 +3,21 @@
 //! is an error.
 
 mod common;
+#[path = "common/large.rs"]
+mod large;
 
 use std::fmt::Write as _;
 
 use common::machine;
+use large::{COLOURS, FULL, PAINTED, SIDE, block, bright, colour, map, paintings, parts};
 use rivet_machine::{Pad, encode_png};
 use rivet_project::{Project, Target, Unsaved};
 
-/// The most a map may be wide or high.
-const SIDE: usize = 256;
-/// Blocks of 2 by 2 cells in a map of that size.
-const FULL: usize = (SIDE / 2) * (SIDE / 2);
 /// How many numbers a table of the compiler's holds.
 const TABLE: usize = 16 * 1024;
 /// How many different blocks the maps of [`reading`] have: with the empty one, more
 /// than three tables of them hold.
 const BLOCKS: usize = 13_000;
-/// The cells of a painting of 320 by 224 pixels.
-const PAINTED: usize = 40 * 28;
-
-/// The colours of the paintings, one for each solid tile.
-const COLOURS: [[u8; 4]; 4] = [
-    [255, 0, 0, 255],
-    [0, 255, 0, 255],
-    [0, 0, 255, 255],
-    [255, 255, 255, 255],
-];
-
-/// The cells of the `n`th different block: its number in base 16.
-fn block(n: usize) -> [usize; 4] {
-    [n >> 12 & 15, n >> 8 & 15, n >> 4 & 15, n & 15]
-}
-
-/// A map of `width` by `height` blocks, of which the first is the `first`th block of
-/// all maps; block `n` of all of them is the `kind(n)`th different one.
-fn map(width: usize, height: usize, first: usize, kind: impl Fn(usize) -> usize) -> Vec<u8> {
-    let mut text = format!("map {} {}\n", width * 2, height * 2);
-    for y in 0..height * 2 {
-        for x in 0..width * 2 {
-            let cells = block(kind(first + y / 2 * width + x / 2));
-            let _ = write!(text, "{} ", cells[y % 2 * 2 + x % 2]);
-        }
-        text.push('\n');
-    }
-    text.into_bytes()
-}
-
-/// The colour of tile `at` of painting `number`.
-fn colour(number: usize, at: usize) -> usize {
-    (at + at / 40 + number) % COLOURS.len()
-}
-
-/// Painting `number`, whose 1120 tiles are of four colours.
-fn painting(number: usize) -> Vec<u8> {
-    let pixels = (0..320 * 224).flat_map(|pixel| {
-        let tile = pixel / 320 / 8 * 40 + pixel % 320 / 8;
-        COLOURS[colour(number, tile)]
-    });
-    encode_png(320, 224, &pixels.collect::<Vec<u8>>()).expect("a picture")
-}
-
-/// The declarations of `count` paintings, and their files.
-fn paintings(count: usize, files: &mut Unsaved) -> String {
-    let mut declarations = String::new();
-    for number in 0..count {
-        let _ = writeln!(declarations, "let P{number} = tiles(\"p{number}.png\");");
-        files.insert(format!("p{number}.png"), painting(number));
-    }
-    declarations
-}
-
 /// The maps of [`reading`]: their name, sides in blocks and first block.
 const MAPS: [(&str, usize, usize, usize); 4] = [
     ("A", SIDE / 2, SIDE / 2, 0),
@@ -161,16 +106,6 @@ fn reading() -> (String, Unsaved) {
         }}"
     );
     (source, files)
-}
-
-/// Which of red, green and blue are bright at a pixel.
-fn bright(picture: &[u8], width: u32, (x, y): (usize, usize)) -> [bool; 3] {
-    let at = (y * width as usize + x) * 4;
-    [0, 1, 2].map(|part| picture[at + part] > 128)
-}
-
-fn parts(colour: [u8; 4]) -> [bool; 3] {
-    [0, 1, 2].map(|part| colour[part] > 128)
 }
 
 #[test]
