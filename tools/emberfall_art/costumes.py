@@ -5,6 +5,7 @@ A head may look at us or away, so what is on its front is only hidden by the hea
 
 from mathutils import Vector
 
+import dress_peaks
 from rig import arms, ball, block, chest, face, frustum, group, legs, limb, pose_of, rod, skirt, skull
 
 
@@ -222,6 +223,7 @@ def bandit(pose, eyes):
 
 COSTUMES = {make.__name__: make for make in (knight, ranger, mage, woman, farmer, guard, elder, innkeeper, merchant,
                                              bandit)}
+COSTUMES.update(dress_peaks.COSTUMES)
 
 
 def head(pose):

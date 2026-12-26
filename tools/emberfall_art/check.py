@@ -12,7 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import BEASTS, EVENING, FIRE, HALL, LAND, NIGHT, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import BEASTS, EVENING, FIRE, HALL, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 PARTY = ["fighters", "effects", "slash"]
 
@@ -31,6 +31,9 @@ STAGES = {
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
     "cavern": (["cavern", "bat", "wisp", "golem", *PARTY], [STONE, BEASTS]),
     "lair": (["lair", "wyrm", *PARTY], [FIRE, SCALES]),
+    "mountains": (["mountains", "heroes", "bandit", "chief", "things"], [LAND, TOWN]),
+    "peaks": (["peaks", "wolf", "harpy", *PARTY], [PEAKS, BEASTS]),
+    "bandit camp": (["peaks", "bandit_armed", "chief_armed", *PARTY], [PEAKS]),
 }
 
 LEVELS = np.array([0, 52, 87, 116, 144, 172, 206, 255])

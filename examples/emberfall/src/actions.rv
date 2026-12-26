@@ -16,9 +16,11 @@ enum Flag {
     ChestPeak1, ChestPeak2, ChestPeak3, ChestCamp1, ChestCamp2, ChestCamp3,
     ChestCastle1, ChestCastle2, ChestCoast1, ChestCoast2, ChestCoast3, ChestCoast4,
     ChestHaven1, ChestHaven2,
+    // The man at the bridge in the mountains, and the bag behind a stone there.
+    WatchBeaten, StoneSearched,
 }
 
-let mut flags: [bool; 46] = [false; 46];
+let mut flags: [bool; 48] = [false; 48];
 
 fn set(flag: Flag) {
     flags[flag] = true;

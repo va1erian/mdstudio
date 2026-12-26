@@ -10,7 +10,7 @@ import numpy as np
 
 from space import CELL, SQUASH
 from studio import lay_mesh
-from swatch import ROAD, ROCK, SAND, WATER, sheet
+from swatch import CREST, ROAD, ROCK, SAND, SNOW, WATER, sheet
 
 # Steps of the mesh in a pixel.
 FINE = 1.5
@@ -99,7 +99,46 @@ def land(area):
     foam = np.exp(-((pond - 0.86) / 0.10) ** 2)
     color = mixed(color, np.array((0.60, 0.40, 0.20)), bank * (1 - 0.6 * beach))
     color = np.where(pond[..., None] > 0.7, mixed(water, np.array((0.55, 0.80, 0.95)), foam), color)
-    lay(cells, x, y, height * (1 - pond) - 5.0 * pond, color)
+    height = height * (1 - pond) - 5.0 * pond
+    for kind, cover in ((SNOW, snowed), (CREST, craggy)):
+        if kind in cells:
+            height, color = cover(near(cells == kind, x, y), x, y, height, color)
+    lay(cells, x, y, height, color)
+
+
+def snowed(share, x, y, height, color):
+    """Snow over the ground where it has its share, in soft drifts with blue shades."""
+    fine, drift = waves(x, y, 6, 2, 4), np.sin(math.tau * (x + 2 * y + 2.0 * np.sin(math.tau * x / CELL)) / CELL)
+    snow = step(share + 0.06 * fine, 14)
+    white = mixed(np.full((*x.shape, 3), (0.72, 0.78, 0.88)), np.array((0.20, 0.50, 0.86)),
+                  0.8 * np.clip(4.0 * drift - 2.9 + 0.8 * fine, 0, 1))
+    # It ends in a rounded edge that is thicker than the turf.
+    up = 0.4 * drift + 2.0 * np.exp(-((snow - 0.75) / 0.35) ** 2)
+    return height * (1 - snow) + up * snow, mixed(color, white, snow)
+
+
+def craggy(share, x, y, height, color):
+    """Bare rock, higher than the ground beside it, in slabs with cracks between them."""
+    first, second, tone = slabs(x, y, CELL, 82, 4)
+    crack = np.exp(-((second - first) / 0.9) ** 2)
+    rock = step(share + 0.10 * waves(x, y, 83, 2, 4), 16)
+    earth = lit((0.185, 0.095, 0.050), (0.62 + 0.90 * tone) * (1 - 0.74 * crack))
+    # Lit where it begins, as a worn edge is, with a dark foot around it.
+    edge, foot = np.exp(-((rock - 0.8) / 0.22) ** 2), np.exp(-((rock - 0.16) / 0.16) ** 2)
+    earth = mixed(earth, np.array((0.80, 0.52, 0.27)), 0.75 * edge)
+    color = color * (1 - 0.62 * foot[..., None] * (share > 0.02)[..., None])
+    return height * (1 - rock) + (2.2 + 0.9 * tone - 1.2 * crack) * rock, mixed(color, earth, rock)
+
+
+def slabs(x, y, size, seed, count):
+    """How far each place is from the middle of its slab and from the next one, and a tone for
+    each slab. All of it repeats after `size` pixels."""
+    first, second, tone = np.full(x.shape, 1e9), np.full(x.shape, 1e9), np.zeros(x.shape)
+    for px, py, light in np.random.default_rng(seed).uniform(0, 1, (count, 3)):
+        far = np.hypot(*((at - part * size + size / 2) % size - size / 2 for at, part in ((x, px), (y, py))))
+        tone = np.where(far < first, light, tone)
+        first, second = np.minimum(first, far), np.where(far < first, first, np.minimum(second, far))
+    return first, second, tone
 
 
 def rock():
@@ -115,15 +154,7 @@ def rock():
 def worn(size=64):
     """The floor of the cave: large slabs, worn, with cracks between them."""
     x, y = np.meshgrid(np.arange(-size, size, 1 / FINE), np.arange(-size, size, 1 / FINE))
-    chance = np.random.default_rng(71)
-    first, second = np.full(x.shape, 1e9), np.full(x.shape, 1e9)
-    tone = np.zeros(x.shape)
-    for px, py, light in chance.uniform(0, 1, (15, 3)):
-        dx = (x - px * size + size / 2) % size - size / 2
-        dy = (y - py * size + size / 2) % size - size / 2
-        far = np.hypot(dx, dy)
-        tone = np.where(far < first, light, tone)
-        first, second = np.minimum(first, far), np.where(far < first, first, np.minimum(second, far))
+    first, second, tone = slabs(x, y, size, 71, 15)
     crack = np.exp(-((second - first) / 1.3) ** 2)
     fine = waves(x, y, 72, 4, 12, size)
     color = lit((0.215, 0.120, 0.170), (0.86 + 0.30 * tone) * (1 + 0.10 * fine) * (1 - 0.62 * crack))
