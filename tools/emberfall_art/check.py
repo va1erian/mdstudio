@@ -24,11 +24,11 @@ STAGES = {
     "cave": (["cave", "heroes", "wyrm_asleep", "things"], [STONE, SCALES]),
     "menu": (["camp", "campers", "fire"], [NIGHT]),
     "title": (["title", "logo", "heroes"], [SKY]),
-    "meadow": (["meadow", "slime", "bat", *PARTY], [EVENING, BEASTS]),
-    "woods": (["woods", "slime", "bat", "wolf", *PARTY], [WOODS, BEASTS]),
-    "wilds": (["wilds", "bat", "wolf", "wisp", *PARTY], [WILDS, BEASTS]),
+    "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),
+    "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
+    "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
-    "cavern": (["cavern", "bat", "wisp", "golem", *PARTY], [STONE, BEASTS]),
+    "cavern": (["cavern", "wisp", "golem", "spider", *PARTY], [STONE, BEASTS]),
     "lair": (["lair", "wyrm", *PARTY], [FIRE, SCALES]),
 }
 

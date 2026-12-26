@@ -95,7 +95,7 @@ fn standing() -> i16 {
 // Experience is spent: each level has a price.
 fn level_price(who: i16) -> i32 {
     let level = hero.level[who] as i32;
-    10 * level * level - 5 * level + 10
+    4 * level * level * level + 11
 }
 
 fn can_rise(who: i16) -> bool {

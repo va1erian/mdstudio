@@ -5,11 +5,11 @@ import numpy as np
 from core import shift, tiled
 from kit import Kit, Yard
 from palettes import STONE
-from plans import CAVE as PLAN
+from plans_cave import CAVE as PLAN
 from swatch import laid
 from village import cells, grounds
 
-GROUND = {",": "open", ">": "door"}
+GROUND = {",": "open", ">": "door", "~": "water"}
 # The rock around the rooms, whose dark parts are all as dark as the void.
 RIM = "c0 c2 c3 c4 c5"
 # On how many cells of the floor of 32 there is each small thing.
@@ -45,8 +45,10 @@ def paint_ground(kit):
     picture = tiled(kit.piece("worn", dither=0.02), width * 16, height * 16).copy()
     void = enlarged(PLAN == "@")
     picture[void] = laid(kit.piece("rim", RIM), "cave")[void]
+    lake = enlarged(PLAN == "~")
+    picture[lake] = laid(kit.piece("shore"), "pool")[lake]
     lay_walls(picture, kit.piece("cliff"))
-    shade_foot(kit, picture, ~void & ~enlarged(PLAN == "%"))
+    shade_foot(kit, picture, ~void & ~lake & ~enlarged(PLAN == "%"))
     return picture
 
 

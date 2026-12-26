@@ -21,8 +21,10 @@ let FOE_NAMES: [text; 14] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", 
 let FOE_IMAGE: [image; 14] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI];
 let FOE_WIDE: [i16; 14] = [48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64];
 let FOE_HIGH: [i16; 14] = [40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64];
-let FOE_HP: [i16; 14] = [12, 10, 20, 18, 40, 34, 160, 22, 24, 26, 24, 80, 44, 70];
-let FOE_ATTACK: [i16; 14] = [7, 8, 12, 10, 17, 14, 22, 13, 11, 13, 12, 16, 20, 24];
+// So that a party of three that buys what it can is on level 3 in the mountains and on 5
+// before the wyrm, where a fight with all it has takes eight rounds or so.
+let FOE_HP: [i16; 14] = [13, 11, 26, 26, 56, 64, 280, 28, 32, 32, 42, 150, 60, 100];
+let FOE_ATTACK: [i16; 14] = [8, 10, 16, 10, 24, 20, 34, 18, 16, 20, 19, 26, 28, 34];
 let FOE_DEFENCE: [i16; 14] = [2, 1, 4, 8, 12, 5, 10, 5, 4, 3, 4, 6, 12, 10];
 let FOE_AGILITY: [i16; 14] = [4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 9, 9, 14, 6];
 let FOE_XP: [i16; 14] = [5, 6, 11, 14, 28, 30, 200, 14, 12, 16, 16, 70, 34, 48];
@@ -59,16 +61,17 @@ fn gather(group: Group) {
         Group::Meadow => {
             add_foe(Foe::Slime);
             if more > 0 { add_foe(any_of(Foe::Slime, Foe::Bat)); }
-            if more == 2 && here == Area::World { add_foe(Foe::Boar); }
+            if more == 2 && far_from_home() { add_foe(Foe::Boar); }
         }
         Group::Woods => {
             add_foe(any_of(Foe::Bat, Foe::Wolf));
             add_foe(any_of(Foe::Slime, Foe::Spider));
+            if more == 2 && far_from_home() { add_foe(any_of(Foe::Bat, Foe::Slime)); }
         }
         Group::Wilds => {
             add_foe(Foe::Wolf);
-            add_foe(any_of(Foe::Wolf, Foe::Bat));
-            if more == 2 { add_foe(Foe::Wisp); }
+            add_foe(if more == 0 { Foe::Spider } else { any_of(Foe::Wolf, Foe::Bat) });
+            if more == 2 || more == 1 && far_from_home() { add_foe(Foe::Wisp); }
         }
         Group::Cave => {
             add_foe(any_of(Foe::Wisp, Foe::Golem));
@@ -122,12 +125,23 @@ fn is_safe(area: Area) -> bool {
     }
 }
 
+// The last column of the open land that is on this side of the river.
+let RIVER: i16 = 44;
+
+// Whether the party is many steps from the city's gate: there, more come at once.
+fn far_from_home() -> bool {
+    if here != Area::World { return true; }
+    let east = leader[At].column - CITY_X;
+    let south = leader[At].row - CITY_Y;
+    east.max(-east) + south.max(-south) > 24
+}
+
 // What lives where the party is.
 fn dwellers() -> Group {
     if here == Area::Cave { return Group::Cave; }
     if here == Area::Mountains { return Group::Peaks; }
     if here == Area::Coast { return Group::Tundra; }
-    if leader[At].column > 32 { return Group::Wilds; }
+    if leader[At].column > RIVER { return Group::Wilds; }
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }
 

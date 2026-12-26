@@ -15,6 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
 import beasts  # noqa: E402
+import critters  # noqa: E402
 import depths  # noqa: E402
 import giants  # noqa: E402
 import grotto  # noqa: E402
@@ -40,7 +41,7 @@ FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES,
           "world_ground": functools.partial(ground.land, "world")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
 VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES}
-BODIES = {**beasts.BODIES, **giants.BODIES}
+BODIES = {**beasts.BODIES, **giants.BODIES, **critters.BODIES}
 
 
 def shoot(scene, size, at, path, squash=SQUASH, clear=True):
