@@ -1,7 +1,8 @@
 //! Instruments: declarations checked and turned into what a program carries.
 //!
 //! An instrument is written for the FM chip of the Mega Drive, and the other
-//! machines play it too, or it is a recording. A program carries only those its
+//! machines play it too, or it is a recording. With both, the Mega Drive plays the
+//! first and the others the second. A program carries only those its
 //! notes name, and for the consoles, which keep recordings as good as they are
 //! heard, at which notes. Those that come with
 //! the language are in `instruments.snd`; a program may use their names for its
@@ -74,6 +75,14 @@ impl Instruments<'_> {
         )
     }
 
+    /// Which of those in use is the instrument `name`, or one that is the same recording.
+    fn numbered(&self, name: &str, timbre: &Timbre, target: Target) -> Option<usize> {
+        // On a Mega Drive the notes of one could keep the other from being a drum.
+        let shares = target != Target::MegaDrive && matches!(timbre, Timbre::Sample(_));
+        let mut used = self.used.iter().zip(&self.carried);
+        used.position(|(used, carried)| *used == name || shares && carried == timbre)
+    }
+
     /// Whether there are any such recordings.
     pub fn has_samples(&self) -> bool {
         self.carried.iter().any(|t| matches!(t, Timbre::Sample(_)))
@@ -134,7 +143,7 @@ pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Man
         return Err(crate::context::Reported);
     };
     let manner = instrument.manner;
-    if let Some(index) = cx.instruments.used.iter().position(|used| *used == name) {
+    if let Some(index) = cx.instruments.numbered(name, &instrument.timbre, cx.target) {
         return Ok((index as u16, manner));
     }
     let index = cx.instruments.used.len();
@@ -192,17 +201,26 @@ fn instrument<'a>(
             return unknown(cx, setting, "`decay`, `slide`, `vibrato` and `note`");
         }
     }
-    let mut voice = None;
+    let (mut chip, mut recording) = (None, None);
     for part in &group.groups {
-        voice = Some(match part.name.text.as_str() {
-            "fm" if voice.is_none() => fm(cx, part)?,
-            "sample" if voice.is_none() => Timbre::Sample(recorded::sample(cx, part, files)?),
-            _ => {
-                let message = "an instrument has one part, `fm` or `sample`";
-                return cx.error_help(part.name.span, message, "every machine plays it");
+        match part.name.text.as_str() {
+            "fm" if chip.is_none() => chip = Some(fm(cx, part)?),
+            "sample" if recording.is_none() => {
+                recording = Some(Timbre::Sample(recorded::sample(cx, part, files)?));
             }
-        });
+            _ => {
+                let message = "an instrument has one `fm` part, one `sample` part, or both";
+                let help = "with both, a Mega Drive plays `fm` and the others `sample`";
+                return cx.error_help(part.name.span, message, help);
+            }
+        }
     }
+    // A Mega Drive plays few recordings at a time, so there they have to be asked for by
+    // leaving out the other part.
+    let voice = match cx.target {
+        Target::MegaDrive => chip.or(recording),
+        Target::Pc | Target::Snes => recording.or(chip),
+    };
     let Some(timbre) = voice else {
         let message = "an instrument needs an `fm` or a `sample` part";
         return cx.error(group.name.span, message);

@@ -25,6 +25,7 @@ touch push each other apart.
 | `cars.rv`, `drivers.rv` | how cars drive, and who steers them |
 | `race.rv`, `hud.rv` | laps, places and times, and the signs that show them |
 | `dust.rv`, `sound.snd` | what the wheels throw up, music and effects |
+| `instruments.snd` | what plays them, with recordings from `samples` |
 | `track.rv` | the road, made with the pictures |
 
 ## A world larger than a playfield

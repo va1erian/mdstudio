@@ -56,7 +56,7 @@ music BOSS_SONG {
             G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2 | G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2",
     }
     track {
-        volume: 13,
+        volume: 12,
         notes: "kick . kick hat snare . hat kick kick . kick hat snare . snare snare",
     }
 }
@@ -105,7 +105,7 @@ music VICTORY_SONG {
             C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
     }
     track {
-        volume: 11,
+        volume: 13,
         notes: "kick . . . hat . . . snare . . . hat . . .",
     }
 }

@@ -103,6 +103,11 @@ recorded drums in one track, let one more track have a recording, and leave the 
 other instruments. [Sampler](../../examples/sampler) does it that way. Two effects of
 recordings still take each other's place there, as they share a voice.
 
+Give an instrument both an `fm` part and a `sample` to have it recorded elsewhere without
+taking one of these two places: only the Mega Drive then plays the `fm`. The games in
+[examples](../../examples) have their instruments in `src/instruments.snd`: each song has
+its main tune from a recording alone, recorded drums, and FM for the rest on a Mega Drive.
+
 The two are added up. What is too loud together is cut off, which you hear as a rough edge:
 with both at `volume: 15` that can happen, and a few steps less for the held one avoid it.
 

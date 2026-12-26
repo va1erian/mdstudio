@@ -57,6 +57,41 @@ fn it_is_one_recording_at_all_its_notes() {
     assert_eq!((usage.instruments, usage.recordings), (2, 2));
 }
 
+#[test]
+fn with_both_parts_only_the_mega_drive_plays_fm() {
+    let sample = "sample { file: \"tone.wav\" }";
+    for parts in [
+        format!("fm {{ noise: true }} {sample}"),
+        format!("{sample} fm {{ noise: true }}"),
+    ] {
+        let sounds =
+            format!("instrument I {{ {parts} }} sound S {{ instrument: I, notes: \"C4\" }}");
+        for target in Target::ALL {
+            let assets = built(&sounds, "on start { play(S); }", target).assets;
+            let recorded = matches!(assets.instruments[..], [Timbre::Sample(_)]);
+            assert_eq!(recorded, target != Target::MegaDrive, "{target:?}");
+        }
+    }
+}
+
+/// The room for recordings is small, and how they are played is up to the notes.
+#[test]
+fn instruments_with_the_same_recording_share_it() {
+    let sounds = "instrument A { sample { file: \"tone.wav\" } }
+        instrument B { decay: 3, fm { noise: true } sample { file: \"tone.wav\" } }
+        instrument C { sample { file: \"tone.wav\", release: 3 } }
+        sound S { instrument: A, notes: \"C4\" }
+        sound T { instrument: B, notes: \"C5\" }
+        sound U { instrument: C, notes: \"C5\" }";
+    let code = "on start { play(S); play(T); play(U); }";
+    for (target, count) in [(Target::Snes, 2), (Target::Pc, 2), (Target::MegaDrive, 3)] {
+        let assets = built(sounds, code, target).assets;
+        assert_eq!(assets.instruments.len(), count, "{target:?}");
+    }
+    let range = built(sounds, code, Target::Snes).assets.ranges[0];
+    assert_eq!(range, Some(NoteRange::of(60 * 16).with(72 * 16)));
+}
+
 /// Only then can a Mega Drive play it as a drum.
 #[test]
 fn it_is_told_whether_notes_leave_their_pitch() {
@@ -125,7 +160,12 @@ fn mistakes_are_named() {
         let found = sound_messages(&sounds, "").join("\n");
         assert!(found.contains(message), "`{message}` is not in `{found}`");
     }
-    let twice = "sample { file: \"tone.wav\" }";
-    let found = sound_messages(&format!("instrument I {{ {twice} {twice} }}"), "");
-    assert!(found[0].contains("one part"), "{found:?}");
+    for part in ["sample { file: \"tone.wav\" }", "fm { noise: true }"] {
+        let found = sound_messages(&format!("instrument I {{ {part} {part} }}"), "");
+        assert!(found[0].contains("one `sample` part"), "{found:?}");
+    }
+    // The part that a machine does not play is checked all the same.
+    let both = "instrument I { fm { noise: true } sample { file: \"no.wav\" } }";
+    let found = sound_messages(both, "").join("\n");
+    assert!(found.contains("cannot read `no.wav`"), "{found}");
 }

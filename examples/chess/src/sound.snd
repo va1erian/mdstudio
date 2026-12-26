@@ -1,10 +1,10 @@
 // Music and effects.
 
-sound TICK { instrument: lead, volume: 8, speed: 2, decay: 4, notes: "C6" }
+sound TICK { volume: 9, speed: 8, notes: "STICK" }
 sound LIFT { instrument: bell, volume: 12, speed: 3, decay: 2, slide: 10, notes: "C5 E5" }
-sound SET { instrument: noise, volume: 12, speed: 4, decay: 6, slide: -20, notes: "C5" }
-sound TAKE { instrument: noise, volume: 15, speed: 5, decay: 4, slide: -16, notes: "C6 C4" }
-sound CHECK { instrument: brass, volume: 13, speed: 5, decay: 2, notes: "E5 B5 E6" }
+sound SET { volume: 10, speed: 9, notes: "BLOCK" }
+sound TAKE { volume: 13, speed: 5, notes: "STICK BLOCK -" }
+sound CHECK { volume: 14, speed: 42, notes: "HIT" }
 sound WRONG { instrument: growl, volume: 10, speed: 6, decay: 3, notes: "C3" }
 sound DRAW { instrument: reed, volume: 13, speed: 10, decay: 1, notes: "E4 D4 C4 G3" }
 

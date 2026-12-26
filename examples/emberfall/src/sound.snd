@@ -7,22 +7,22 @@ sound ACCEPT { instrument: bell, volume: 11, speed: 4, notes: "E5 B5" }
 sound CANCEL { instrument: harp, volume: 10, speed: 4, notes: "B4 E4" }
 sound LETTER { instrument: harp, volume: 6, speed: 2, decay: 2, notes: "A5" }
 // The world: a door thud, a chest jingle, dice on a table, the ground shaking.
-sound DOOR { instrument: noise, volume: 12, speed: 7, decay: 3, slide: -6, notes: "G3 . C3" }
+sound DOOR { volume: 14, speed: 16, notes: "DOOR" }
 sound CHEST { instrument: bell, volume: 12, speed: 5, notes: "G4 C5 E5 G5 . E5 G5 C6 - - -" }
-sound DICE { instrument: noise, volume: 12, speed: 3, decay: 8, notes: "C6 . G5 C6 . . A5 . C6 G5 . E5" }
-sound QUAKE { instrument: noise, volume: 15, speed: 24, decay: 1, slide: -1, notes: "C2 C1 C2 C1 - -" }
+sound DICE { volume: 11, speed: 3, notes: "STICK . STICK STICK . . STICK . STICK STICK . STICK" }
+sound QUAKE { volume: 15, speed: 30, notes: "THUNDER THUNDER THUNDER THUNDER" }
 // Combat: blows, a swing through air, the party struck.
-sound HIT { instrument: noise, volume: 13, speed: 9, decay: 6, slide: -16, notes: "C5" }
-sound CRITICAL { instrument: noise, volume: 14, speed: 6, decay: 3, slide: -20, notes: "C6 C5 C4 -" }
+sound HIT { volume: 14, speed: 15, notes: "PUNCH" }
+sound CRITICAL { volume: 15, speed: 6, notes: "PUNCH snare PUNCH - -" }
 sound MISS { instrument: growl, volume: 9, speed: 9, decay: 2, slide: 24, notes: "C5" }
 sound HURT { instrument: growl, volume: 14, speed: 5, decay: 2, slide: -20, notes: "F3 C3" }
-sound STEP_BACK { instrument: lead, volume: 11, speed: 4, decay: 2, notes: "G4 . E4 . C4 . G3" }
+sound STEP_BACK { instrument: reed, volume: 11, speed: 4, decay: 2, notes: "G4 . E4 . C4 . G3" }
 sound DEFEAT { instrument: reed, volume: 15, speed: 12, notes: "A4 - E4 - D#4 - D4 - A3 - - -" }
 // Magic and growth.
 sound SPELL { instrument: bell, volume: 12, speed: 3, slide: 8, decay: 1, notes: "A4 C#5 E5 A5 C#6 E6 A6" }
 sound FLAME { instrument: noise, volume: 13, speed: 10, decay: 1, slide: 12, notes: "C3 E3 G3 - -" }
 sound HEAL { instrument: harp, volume: 14, speed: 6, notes: "A5 E5 C#6 A5 E6 - -" }
-sound LEVEL_UP { instrument: brass, volume: 13, speed: 5, notes: "C5 E5 G5 C6 - G5 C6 E6 - - - -" }
+sound LEVEL_UP { instrument: HORN, volume: 13, speed: 5, notes: "C5 E5 G5 C6 - G5 C6 E6 - - - -" }
 
 // Title: the lost flame. A minor, the theme over rolling arpeggios, B section climbs.
 music TITLE_SONG {
@@ -54,7 +54,7 @@ music TITLE_SONG {
 music BATTLE_SONG {
     speed: 6,
     track {
-        instrument: lead, volume: 12,
+        instrument: brass, volume: 12,
         notes: "A4 - C5 - E5 - - - D5 - C5 - E5 - - - | A5 - - - - - G5 - E5 - - - . . . . |
             F5 - E5 - C5 - - - A4 - C5 - F5 - - - | G5 - - - - - F5 - D5 - - - B4 - - - |
             A4 - C5 - E5 - - - D5 - C5 - E5 - - - | A5 - - - B5 - C6 - B5 - - - A5 - - - |
@@ -99,7 +99,7 @@ music BATTLE_SONG {
             E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 .",
     }
     track {
-        volume: 12,
+        volume: 14,
         notes: "kick . hat . snare . hat kick kick . hat . snare . hat .",
     }
 }

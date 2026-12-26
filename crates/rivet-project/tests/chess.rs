@@ -195,16 +195,17 @@ fn begins(target: Target) {
         .build(target)
         .expect("it builds");
     let mut machine = game.machine().expect("it loads");
-    let pads = "150 1 start\n155 1 none\n500 1 a\n505 1 none\n520 1 up\n525 1 none
-        540 1 up\n545 1 none\n560 1 a\n565 1 none";
+    // The Super Nintendo shows nothing until it has all sounds, for more than two seconds.
+    let pads = "190 1 start\n195 1 none\n540 1 a\n545 1 none\n560 1 up\n565 1 none
+        580 1 up\n585 1 none\n600 1 a\n605 1 none";
     let pads = Script::parse(pads).expect("a script");
     let mut moves = Vec::new();
     let mut before = 0;
-    for frame in 0..1500 {
+    for frame in 0..1540 {
         machine.step(pads.pads(frame)).expect("it runs");
         // The black pieces have a little of that blue too.
         let now = marked(machine.picture());
-        if frame > 500 && now.abs_diff(before) > 100 {
+        if frame > 540 && now.abs_diff(before) > 100 {
             moves.push(frame);
         }
         before = now;

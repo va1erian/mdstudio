@@ -51,9 +51,9 @@ pub struct Instrument {
     pub note: Option<String>,
     /// The settings [`MANNER`].
     pub manner: [Value; MANNER.len()],
-    /// Its voice; none if it has a recording, or when the text has a mistake.
+    /// Its voice; none if it is only a recording, or when the text has a mistake.
     pub fm: Option<Fm>,
-    /// The recording it has instead.
+    /// Its recording, which a Mega Drive plays only if there is no voice.
     pub recorded: Option<Recorded>,
     /// What is wrong with its text.
     pub problems: Problems,
