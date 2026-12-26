@@ -10,6 +10,8 @@ PEOPLE = "ink skin tan brown dark gold white steel iron red wine blue navy green
 LAND = "g0 g1 g2 g3 g4 g5 t0 t1 p1 p2 p3 fw w1 w2 w3"
 TOWN = "ink r0 r1 r2 r3 s1 s2 s3 s4 t0 t1 p1 p2 p3 g2"
 ROOM = "ink r0 r1 r2 r3 s1 s2 s3 s4 t0 t1 p1 p2 p3"
+# The hall of the castle: its stone, gold and cloth, and the glass of its windows.
+HALL = "ink s1 s2 s3 s4 gold tan brown dark claret red k1 k2 k3 white"
 SKY = "h0 h1 h2 h3 h4 m1 m2 n0 n1 n2 g0 g1 g2"
 EVENING = "h0 h1 h2 h3 h4 m1 m2 n1 g0 g1 g2 g3 g4 g5"
 BEASTS = "ink gold white l1 l2 l3 l4 v0 v1 v2 v3 f0 f1 f2 f3"

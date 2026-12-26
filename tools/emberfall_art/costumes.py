@@ -298,3 +298,9 @@ def dress(who, name, armed=False, eyes=True, nods=False):
     COSTUMES[who](pose, eyes)
     if armed and name in POINTS:
         WEAPONS[who](pose["hands"][0], name)
+
+
+# The people of other places are dressed in files of their own, which use what is above.
+import dress_castle  # noqa: E402
+
+COSTUMES.update(dress_castle.COSTUMES)

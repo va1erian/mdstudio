@@ -99,10 +99,27 @@ THINGS = {
 # are in `swatch.py`.
 SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16)}
 
+# The inside of the castle.
+THINGS.update({
+    "throne": ((64, 80), (28, 72)), "hanging": ((72, 72), (34, 68)), "tall_window": ((36, 64), (16, 60)),
+    "banner": ((32, 56), (14, 52)), "candelabra": ((48, 56), (20, 48)), "pillar": ((44, 80), (16, 70)),
+    "arch": ((64, 60), (32, 56)), "sconce": ((16, 40), (8, 36)), "portrait": ((36, 48), (16, 44)),
+    "bookcase": ((64, 60), (28, 52)), "long_table": ((68, 44), (28, 34)), "globe": ((36, 40), (14, 32)),
+    "cold_hearth": ((84, 68), (36, 56)), "armour": ((40, 60), (16, 52)), "weapons": ((60, 56), (28, 52)),
+})
+SURFACES.update({
+    "flags": (96, 96), "flags_lit": (96, 96), "ashlar": (96, 48), "coping": (32, 32), "runner": (48, 80),
+    "dais": (80, 80), "dais_carpet": (80, 80),
+})
+
+
+CASTLE_FOLK = ("captain", "steward")
+
 
 def people() -> list[str]:
     """The names of all renders of people."""
     walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    return walks + fights + camps
+    castle = ["king-front", *(f"{who}-{view}" for who in CASTLE_FOLK for view in ("front", "back", "side"))]
+    return walks + fights + camps + castle

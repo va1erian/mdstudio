@@ -97,7 +97,11 @@ class Dots:
     shows; 0 is nothing. So an area is put together once, and both the colours that
     it has in the game and the light that there was can be looked up."""
 
-    def __init__(self):
+    def __init__(self, shades=None):
+        """`shades` says what more colours are in a shadow, for those not in `SHADES`."""
+        self._darker = DARKER.copy()
+        for light, dark in (shades or {}).items():
+            self._darker[INDEX[light]] = INDEX[dark]
         self._inks = [np.zeros(1, np.int16)]
         self._lights = [np.zeros((1, 3))]
         self._count = 1
@@ -120,7 +124,7 @@ class Dots:
         """The colours of the game."""
         colors = np.concatenate(self._inks)[picture % SHADED]
         dark = picture >= SHADED
-        colors[dark] = DARKER[colors[dark]]
+        colors[dark] = self._darker[colors[dark]]
         return colors
 
     def lights(self, picture):

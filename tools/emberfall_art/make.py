@@ -20,6 +20,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
+import castle
 import cave
 import effects
 import farm
@@ -35,7 +36,7 @@ import world
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import LAND, ROOM, STONE, TOWN, fit
+from palettes import HALL, LAND, ROOM, STONE, TOWN, fit
 
 AREAS = {
     "world": (world, LAND, TOWN),
@@ -43,7 +44,7 @@ AREAS = {
     "house": (house, ROOM, LAND),
     "cave": (cave, STONE),
     "mountains": (house, ROOM, LAND),
-    "castle": (house, ROOM, LAND),
+    "castle": (castle, HALL, ROOM),
     "coast": (house, ROOM, LAND),
     "haven": (house, ROOM, LAND),
 }

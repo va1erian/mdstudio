@@ -4,7 +4,7 @@ the renders of `costumes.py`, `beasts.py`, `giants.py` and `treasure.py`."""
 import numpy as np
 
 from develop import MIXED_LARGE, person
-from space import CAMP, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
+from space import CAMP, CASTLE_FOLK, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
@@ -27,8 +27,21 @@ def sheets():
         "house_folk": np.vstack([walking(who, views[:-1]) for who in HOUSE_FOLK]),
         "fighters": np.vstack([np.hstack([person(f"{who}-{pose}") for pose in FIGHT]) for who in HEROES]),
         "bandit": walking("bandit", views[:-1]),
+        "castle_folk": castle_folk(views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }
+
+
+def castle_folk(views):
+    """The king, who sits and is seen from before only, the captain and the steward, who
+    stand, and a guard. Only the guard walks: a Super Nintendo has no tiles for the steps
+    of all of them."""
+    standing = [view.removesuffix("_step") for view in views]
+    return np.vstack([
+        np.hstack([person("king-front")] * len(views)),
+        *[walking(who, standing) for who in CASTLE_FOLK],
+        walking("guard", views),
+    ])
 
 
 def parts(picture, size):

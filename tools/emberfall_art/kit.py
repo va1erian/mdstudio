@@ -17,9 +17,9 @@ from stage import Stage
 class Kit:
     """The renders that an area is made of, in the colours of its palettes."""
 
-    def __init__(self, *palettes):
+    def __init__(self, *palettes, shades=None):
         self.palettes = palettes
-        self.dots = develop.Dots()
+        self.dots = develop.Dots(shades)
         self._pieces = {}
 
     def piece(self, name, *palettes, dither=0.04):
