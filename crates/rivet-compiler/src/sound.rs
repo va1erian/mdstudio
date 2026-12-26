@@ -7,8 +7,8 @@
 //! end]`, `end` being the position after its last step. Before it, the `k`th
 //! from the back, is `[instrument, decay, slide, vibrato, pitch]` for each
 //! instrument struck by name. A song is `[tracks, track position...]`.
-//! The instrument of an effect may have [`ONLY_SAMPLES`] added to it. Position 0
-//! is never used, so that it can mean "nothing" in the prelude.
+//! The instrument of an effect may have [`ONLY_SAMPLES`] added to it. At position 0
+//! are only zeros, as many as a track has, so that it can mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
 //! and are numbered from 1.
@@ -33,6 +33,8 @@ pub const MAX_STEPS: usize = 1024;
 pub const DEFAULT: &str = "lead";
 /// The frames a step of a sound lasts unless it says otherwise.
 pub const SOUND_SPEED: i16 = 4;
+/// The numbers in the notes that describe a track.
+pub const TRACK_WORDS: usize = 8;
 /// Marks a step that names an instrument. MIDI note numbers end below.
 const HIT: u8 = 0x80;
 /// The most instruments a track can strike by name: what is left of a byte.
