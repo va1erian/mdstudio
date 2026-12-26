@@ -98,6 +98,16 @@ fn fill_haven_house() {
     if house == HAVEN_HOUSES + 2 { chest(10, 8, Item::Dew, 0, Flag::ChestHaven2); }
 }
 
+// The tile of a house at the corner of its fire, which is 4 wide and 3 high.
+let HEARTH_X: i16 = 12;
+let HEARTH_Y: i16 = 4;
+
+// Whether a tile has the fire of a house in a town that has none.
+fn is_cold(x: i16, y: i16) -> bool {
+    here == Area::House && house >= HAVEN_HOUSES
+        && x >= HEARTH_X && x < HEARTH_X + 4 && y >= HEARTH_Y && y < HEARTH_Y + 3
+}
+
 fn haven_innkeeper() {
     talk("Bede", "Beds are 20 gold. Three blankets each, and the goat is extra.");
     if !ask("Stay for the night?") { return; }

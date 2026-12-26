@@ -84,7 +84,8 @@ def main():
         render(sys.argv[1:])
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
-             "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo()}
+             "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo(),
+             "cold_hearth": haven.cold_hearth()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}
     for name, sheet in {**drawn, **people.sheets(), **people.monsters(), **people.things(), **scenes}.items():
         save(sheet, f"{name}.png")

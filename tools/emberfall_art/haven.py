@@ -1,8 +1,9 @@
 """Saltmere, the harbour in the snow, put together from the renders of `frost.py`."""
 
 from coast import add_firs, snowfield
+from develop import drawn
 from kit import Kit, Yard
-from palettes import FROST, HARBOUR
+from palettes import FROST, HARBOUR, ROOM
 from plans_north import HAVEN as PLAN
 from village import cells, grounds, house
 
@@ -32,3 +33,9 @@ def paint():
     yard.add("lighthouse", x * 16 + 8, y * 16 + 14)
     add_firs(yard, PLAN, "T")
     return yard.show(), grounds(PLAN, GROUND)
+
+
+def cold_hearth():
+    """The fire of `house.py` without its flames: the tiles that `is_cold` in
+    story_haven.rv replaces."""
+    return drawn("cold_hearth", [ROOM], 0.04)[0][44:68, 16:48]

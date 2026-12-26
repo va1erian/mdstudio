@@ -10,6 +10,8 @@ let MOUNTAINS = tiles("gfx/mountains.png");
 let CASTLE = tiles("gfx/castle.png");
 let COAST = tiles("gfx/coast.png");
 let HAVEN = tiles("gfx/haven.png");
+// The fireplace of a house where no fire burns.
+let COLD_HEARTH = tiles("gfx/cold_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
 let HEROES = image("gfx/heroes.png", 24, 32);
@@ -40,7 +42,7 @@ let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS);
-let IN_DEN = stage(HOUSE, HEROES, DEN_FOLK, THINGS, DIE);
+let IN_DEN = stage(HOUSE, COLD_HEARTH, HEROES, DEN_FOLK, THINGS, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS);
 let IN_COAST = stage(COAST, HEROES, THINGS, BOAT);
@@ -280,7 +282,9 @@ fn draw_area() {
 
 fn draw_cell(x: i16, y: i16) {
     let cell = AREA_MAPS[here].at(x, y);
-    back.put(x, y, if cell < 0 { blank } else { area_tile(cell) });
+    back.put(x, y, if cell < 0 { blank }
+        else if is_cold(x, y) { COLD_HEARTH.at(x - HEARTH_X + (y - HEARTH_Y) * 4) }
+        else { area_tile(cell) });
     draw_top(x, y, cell);
 }
 
