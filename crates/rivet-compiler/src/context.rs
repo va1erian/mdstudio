@@ -101,6 +101,8 @@ pub struct Pools {
     pub notes: TableId,
     pub cells: TableId,
     pub more_cells: TableId,
+    /// The steps of the tracks, a byte each.
+    pub steps: TableId,
     /// Where the lines of gradients and waves are; see `raster.rs`.
     pub rasters: TableId,
 }

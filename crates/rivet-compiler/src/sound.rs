@@ -1,16 +1,18 @@
-//! Sounds and songs, written as notes, become entries of the notes table.
+//! Sounds and songs, written as notes, become entries of two tables: the
+//! steps, a byte each, and the notes, which say what to do with them.
 //!
-//! A track is `[instrument, decay, slide, vibrato, volume, speed, steps,
-//! step...]`; a step is 0 for silence, 1 to hold, a pitch in sixteenths of a
-//! semitone, or [`HIT`] and the position of `[instrument, decay, slide,
-//! vibrato, pitch]`, for an instrument that is struck by its name. A song is
-//! `[tracks, track position...]`. Position 0 is never used, so that it can
-//! mean "nothing" in the prelude.
+//! A step is 0 for silence, 1 to hold, a MIDI note number, or [`HIT`] + `k`
+//! for the `k`th instrument that the track strikes by name. In the notes, a
+//! track is `[instrument, decay, slide, vibrato, volume, speed, first step,
+//! end]`, `end` being the position after its last step. Before it, the `k`th
+//! from the back, is `[instrument, decay, slide, vibrato, pitch]` for each
+//! instrument struck by name. A song is `[tracks, track position...]`.
+//! Position 0 is never used, so that it can mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
 //! and are numbered from 1.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rivet_mir::score::{Step, Style, Track};
 use rivet_syntax::Span;
@@ -29,9 +31,10 @@ pub const MAX_STEPS: usize = 1024;
 pub const DEFAULT: &str = "lead";
 /// The frames a step of a sound lasts unless it says otherwise.
 pub const SOUND_SPEED: i16 = 4;
-/// Marks a step that names an instrument. The table of notes has at most
-/// 16384 entries, and pitches end far below.
-const HIT: u16 = 0x8000;
+/// Marks a step that names an instrument. MIDI note numbers end below.
+const HIT: u8 = 0x80;
+/// The most instruments a track can strike by name: what is left of a byte.
+const MAX_HITS: usize = 0x100 - HIT as usize;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
@@ -98,24 +101,33 @@ fn store(cx: &mut Context<'_>, words: Vec<i32>) -> i32 {
 /// Stores a track, and before it the instruments it strikes by name, and returns
 /// its position.
 fn store_track(cx: &mut Context<'_>, track: &Track) -> i32 {
-    let mut struck = HashMap::new();
+    let mut hits = Vec::new();
+    let mut numbers = HashMap::new();
     let steps: Vec<i32> = track
         .steps
         .iter()
         .map(|&step| match step {
             Step::Silence => 0,
             Step::Hold => 1,
-            Step::Note(note) => sixteenths(note).into(),
-            Step::Hit(style, note) => *struck.entry((style, note)).or_insert_with(|| {
-                let mut words = style_words(style).to_vec();
-                words.push(sixteenths(note).into());
-                i32::from(HIT) | store(cx, words)
+            Step::Note(note) => note.into(),
+            Step::Hit(style, note) => *numbers.entry((style, note)).or_insert_with(|| {
+                hits.push((style, note));
+                i32::from(HIT) + hits.len() as i32 - 1
             }),
         })
         .collect();
+    // Backwards, so that the `k`th is found from the track's position alone.
+    for &(style, note) in hits.iter().rev() {
+        let mut words = style_words(style).to_vec();
+        words.push(sixteenths(note).into());
+        store(cx, words);
+    }
+    let pool = &mut cx.tables[cx.pools.steps.index()].data;
+    let first = pool.len() as i32;
+    pool.extend(steps);
+    let end = pool.len() as i32;
     let mut words = style_words(track.style).to_vec();
-    words.extend([track.volume.into(), track.speed.into(), steps.len() as i32]);
-    words.extend(steps);
+    words.extend([track.volume.into(), track.speed.into(), first, end]);
     store(cx, words)
 }
 
@@ -222,6 +234,14 @@ fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<Step>> {
     }
     if steps.is_empty() || steps.len() > MAX_STEPS {
         let message = format!("a track has between 1 and {MAX_STEPS} steps");
+        return cx.error(value.span, message);
+    }
+    let hits = steps.iter().filter_map(|step| match step {
+        Step::Hit(style, note) => Some((style, note)),
+        _ => None,
+    });
+    if hits.collect::<HashSet<_>>().len() > MAX_HITS {
+        let message = format!("a track names at most {MAX_HITS} different instruments");
         return cx.error(value.span, message);
     }
     Ok(steps)

@@ -202,6 +202,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         rasters: TableId(4),
         blocks: TableId(5),
         more_cells: TableId(6),
+        steps: TableId(7),
     };
     let mut cx = Context {
         target: options.target,
@@ -242,6 +243,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
         ("__BLOCKS", Ty::U16, Type::U16, empty_block),
         ("__MORE_CELLS", Ty::U16, Type::U16, vec![0]),
+        ("__STEPS", Ty::U8, Type::U8, vec![0]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -392,6 +394,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 3 | 6 => "the tiles of several palettes",
                 4 => "the gradients and waves",
                 5 => "the different blocks of the maps",
+                _ if table.name == "__STEPS" => "the sounds",
                 _ => &table.name,
             };
             let message = format!("{what} take more than 32 KiB");

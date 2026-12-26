@@ -708,7 +708,10 @@ algorithm 4 the second and fourth are heard, each bent by the one before it; of
 | `scaling` | 0 to 3 | 0 | how much faster high notes develop |
 
 `fm { noise: true }` is noise instead, and has no other settings. A program has at most
-255 instruments.
+255 instruments, and the `notes` of a track name at most 128 of them.
+
+A Mega Drive and the PC have room for 32767 steps in all sounds and songs together,
+and as much again, 32 KiB, for what tracks and songs say besides.
 
 A Super Nintendo has 64 KiB for all recordings, sounds and songs of a program; a step
 of a track takes a byte. It needs one recording for each
