@@ -131,6 +131,8 @@ fn off_a_name_there_is_no_menu_and_nowhere_to_go() {
 /// The keyword `system`, and the built-in `number`.
 const KEYWORD: (i32, i32) = (278, 109);
 const BUILT_IN: (i32, i32) = (358, 125);
+/// `PLUCK` where a sound uses it, below the sound file's switch of faces.
+const INSTRUMENT: (i32, i32) = (465, 160);
 
 /// The click's release lands on the page that the jump just showed, which must
 /// not take it for a click of its own.
@@ -164,4 +166,22 @@ fn a_click_on_a_built_in_name_opens_the_prelude() {
         press(d, BUILT_IN, MouseButton::Left, CTRL);
     });
     assert_eq!(state.current.as_deref(), Some("//prelude/playfields.rv"));
+}
+
+#[test]
+fn a_name_in_a_sound_file_can_be_clicked_too() {
+    let fixture = Fixture::new("point-sound");
+    let root = two_files(&fixture);
+    let sounds =
+        "instrument PLUCK { note: \"C2\" }\nsound HIT { instrument: PLUCK, notes: \"C4\" }\n";
+    std::fs::write(root.join("src/sound.snd"), sounds).unwrap();
+    let config = fixture.config(Some(&root));
+    let (image, state) = drive(Theme::light(), config, |d: &Driver| {
+        d.checked();
+        d.open("src/sound.snd");
+        press(d, INSTRUMENT, MouseButton::Left, CTRL);
+    });
+    save(&image, "point-sound");
+    assert_eq!(state.current.as_deref(), Some("src/sound.snd"));
+    assert_eq!(state.caret, Some((1, 12)));
 }
