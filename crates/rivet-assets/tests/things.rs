@@ -36,6 +36,15 @@ fn a_level_is_written_as_it_was_read() {
     assert_eq!(map.to_text(), LEVEL);
 }
 
+/// The map that `tools/test_maps.py` paints again has to be one the editor saves.
+#[test]
+fn the_map_the_art_tools_are_tested_with_is_as_saved() {
+    let text = include_str!("../../../tools/fixtures/edited.map");
+    let map = Map::parse(text).unwrap();
+    assert_eq!((map.snap, map.margin, map.things.len()), (16, 48, 2));
+    assert_eq!(map.to_text(), text);
+}
+
 #[test]
 fn what_a_line_cannot_hold_is_refused() {
     let mut thing = Thing::new("door", -5, 20000);

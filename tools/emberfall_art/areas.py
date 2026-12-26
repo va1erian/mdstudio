@@ -2,6 +2,7 @@
 
 import numpy as np
 
+import levels
 from core import GFX, MAPS, blank, save
 
 # What a cell of 16 pixels is, in the order that its tiles have in the picture:
@@ -66,11 +67,11 @@ def write_grounds(areas):
 
 
 def write_map(name, columns, rows, cells):
-    """The map in the format of the studio's editor; `.` is an empty cell."""
-    lines = ["# Emberfall. Painted by tools/emberfall_art.", f"# tiles gfx/{name}.png", f"map {columns} {rows}"]
-    for y in range(rows):
-        lines.append(" ".join(str(cells.get((y, x), ".")) for x in range(columns)))
-    (MAPS / f"{name}.map").write_text("\n".join(lines) + "\n", newline="\n")
+    """The map in the format of the studio's editor; `.` is an empty cell. What the
+    editor placed in the map before stays."""
+    about = ["Emberfall. Painted by tools/emberfall_art.", f"tiles gfx/{name}.png"]
+    painted = [[cells.get((y, x), ".") for x in range(columns)] for y in range(rows)]
+    levels.write(MAPS / f"{name}.map", about, painted)
 
 
 def report(name, both, total):

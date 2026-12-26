@@ -92,7 +92,7 @@ fn the_super_nintendo_keeps_up_with_the_pc() {
 /// A copy of the game with a system that logs, in a folder of this name.
 fn with_spy(name: &str, spy: &str) -> PathBuf {
     let copy = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    for folder in ["", "gfx", "maps", "src"] {
+    for folder in ["", "gfx", "maps", "samples", "src"] {
         let to = copy.join(folder);
         std::fs::create_dir_all(&to).expect("a folder");
         for file in std::fs::read_dir(Path::new(GAME).join(folder)).expect("the game") {

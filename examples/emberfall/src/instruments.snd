@@ -1,0 +1,181 @@
+// The recordings are notes of a SoundFont, made by tools/make_game_samples.py. A PC and a
+// Super Nintendo play all of them. A Mega Drive plays one recorded tune and one recorded
+// drum at a time, so it has the `fm` part of what has one: there each song has its tune
+// from a recording at most once, beside the drums.
+
+// ---- Recordings on every machine ----
+
+instrument flute {
+    sample { file: "samples/flute.wav", release: 8 }
+}
+
+instrument brass {
+    sample { file: "samples/brass.wav", release: 8 }
+}
+
+instrument SOLO_CHOIR {
+    sample { file: "samples/choir.wav", release: 6 }
+}
+
+instrument kick {
+    note: "C2",
+    sample { file: "samples/kick.wav", release: 3 }
+}
+
+instrument snare {
+    note: "D2",
+    sample { file: "samples/snare.wav", release: 3 }
+}
+
+instrument PUNCH {
+    note: "C4",
+    sample { file: "samples/punch.wav", release: 7 }
+}
+
+instrument DOOR {
+    note: "C4",
+    sample { file: "samples/door.wav", release: 10 }
+}
+
+instrument STICK {
+    note: "C#2",
+    sample { file: "samples/stick.wav", release: 5 }
+}
+
+instrument THUNDER {
+    note: "C4",
+    sample { file: "samples/thunder.wav", release: 6 }
+}
+
+// ---- FM on a Mega Drive ----
+
+instrument strings {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 20, decay: 6, sustain: 1, fade: 0, release: 6, level: 26, multiple: 1, detune: 2 }
+        operator { attack: 15, decay: 4, sustain: 0, fade: 0, release: 6, level: 9, multiple: 1, detune: 1 }
+        operator { attack: 18, decay: 6, sustain: 1, fade: 0, release: 6, level: 28, multiple: 1, detune: -2 }
+        operator { attack: 14, decay: 4, sustain: 0, fade: 0, release: 6, level: 21, multiple: 1, detune: -2 }
+    }
+    sample { file: "samples/strings.wav", release: 7 }
+}
+
+instrument choir {
+    vibrato: 2,
+    fm {
+        algorithm: 5, feedback: 3,
+        operator { attack: 18, decay: 4, sustain: 1, fade: 0, release: 6, level: 36, multiple: 1 }
+        operator { attack: 14, decay: 4, sustain: 1, fade: 0, release: 6, level: 14, multiple: 1, detune: 1 }
+        operator { attack: 15, decay: 4, sustain: 1, fade: 0, release: 6, level: 24, multiple: 2, detune: -1 }
+        operator { attack: 13, decay: 4, sustain: 1, fade: 0, release: 6, level: 16, multiple: 1, detune: -2 }
+    }
+    sample { file: "samples/choir.wav", release: 6 }
+}
+
+instrument reed {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 20, decay: 8, sustain: 2, fade: 0, release: 8, level: 34, multiple: 2 }
+        operator { attack: 19, decay: 5, sustain: 1, fade: 0, release: 8, level: 5, multiple: 1 }
+        operator { attack: 20, decay: 8, sustain: 3, fade: 0, release: 8, level: 40, multiple: 2 }
+        operator { attack: 19, decay: 8, sustain: 2, fade: 0, release: 8, level: 24, multiple: 3 }
+    }
+    sample { file: "samples/reed.wav", release: 8 }
+}
+
+instrument organ {
+    fm {
+        algorithm: 7, feedback: 2,
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 12, multiple: 1 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 2 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 18, multiple: 3 }
+        operator { attack: 31, decay: 0, sustain: 0, fade: 0, release: 10, level: 14, multiple: 0 }
+    }
+    sample { file: "samples/organ.wav", release: 6 }
+}
+
+instrument harp {
+    fm {
+        algorithm: 4, feedback: 1,
+        operator { attack: 31, decay: 15, sustain: 7, fade: 8, release: 7, level: 38, multiple: 4, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 11, release: 7, level: 7, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 44, multiple: 2, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 12, release: 7, level: 14, multiple: 2, scaling: 1 }
+    }
+    sample { file: "samples/harp.wav", release: 3 }
+}
+
+instrument guitar {
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 31, decay: 13, sustain: 5, fade: 7, release: 7, level: 24, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 11, sustain: 3, fade: 10, release: 7, level: 8, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 6, fade: 8, release: 7, level: 28, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 12, sustain: 3, fade: 11, release: 7, level: 12, multiple: 1, detune: 2, scaling: 1 }
+    }
+    sample { file: "samples/guitar.wav", release: 7 }
+}
+
+instrument piano {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 11, sustain: 5, fade: 6, release: 7, level: 30, multiple: 1, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: 1, scaling: 1 }
+        operator { attack: 31, decay: 14, sustain: 8, fade: 8, release: 7, level: 34, multiple: 3, scaling: 1 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 9, release: 7, level: 8, multiple: 1, detune: -1, scaling: 1 }
+    }
+    sample { file: "samples/piano.wav", release: 8 }
+}
+
+instrument bell {
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 31, decay: 8, sustain: 4, fade: 6, release: 6, level: 38, multiple: 7, detune: 1 }
+        operator { attack: 31, decay: 9, sustain: 2, fade: 8, release: 6, level: 10, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 5, fade: 7, release: 6, level: 34, multiple: 3 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 6, level: 10, multiple: 1 }
+    }
+    sample { file: "samples/bell.wav", release: 5 }
+}
+
+instrument bass {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 12, sustain: 6, fade: 4, release: 9, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 9, level: 5, multiple: 1 }
+        operator { attack: 31, decay: 15, sustain: 9, fade: 6, release: 9, level: 32, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 8, release: 9, level: 14, multiple: 1 }
+    }
+    sample { file: "samples/bass.wav", release: 9 }
+}
+
+instrument growl {
+    fm {
+        algorithm: 0, feedback: 6,
+        operator { attack: 31, decay: 10, sustain: 3, fade: 0, release: 9, level: 30, multiple: 1 }
+        operator { attack: 31, decay: 12, sustain: 4, fade: 0, release: 9, level: 36, multiple: 3 }
+        operator { attack: 31, decay: 9, sustain: 3, fade: 4, release: 9, level: 28, multiple: 1 }
+        operator { attack: 31, decay: 7, sustain: 1, fade: 6, release: 9, level: 7, multiple: 1 }
+    }
+    sample { file: "samples/growl.wav", release: 8 }
+}
+
+instrument hat {
+    decay: 3, note: "C7",
+    fm { noise: true }
+    sample { file: "samples/hat.wav", root: "C7", release: 6 }
+}
+
+instrument HORN {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 17, decay: 7, sustain: 2, fade: 0, release: 8, level: 20, multiple: 1 }
+        operator { attack: 22, decay: 5, sustain: 1, fade: 0, release: 8, level: 11, multiple: 1 }
+        operator { attack: 16, decay: 7, sustain: 2, fade: 0, release: 8, level: 24, multiple: 1, detune: 1 }
+        operator { attack: 21, decay: 5, sustain: 1, fade: 0, release: 8, level: 18, multiple: 1, detune: 1 }
+    }
+    sample { file: "samples/brass.wav", release: 8 }
+}

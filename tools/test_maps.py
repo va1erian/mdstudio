@@ -1,0 +1,60 @@
+"""Tests that painting a map again keeps what was placed in it in the editor.
+
+Needs `pip install numpy pillow`, as tools/emberfall_art does.
+
+    python tools/test_maps.py
+"""
+
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+TOOLS = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(TOOLS / "clay"), str(TOOLS / "emberfall_art")]
+
+import areas
+import levels
+
+# A map as the editor saves it, with `# snap` below the `map` line. A test of
+# rivet-assets holds it to that form.
+EDITED = (TOOLS / "fixtures" / "edited.map").read_text("utf-8")
+ROWS = "1 . . .\n. . . 2\n"
+PLACED = EDITED.split(ROWS)[1]
+
+
+class RepaintedMaps(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.maps = pathlib.Path(directory.name)
+        self.path = self.maps / "world.map"
+
+    def test_emberfall_keeps_things_margin_and_grid(self):
+        self.path.write_text(EDITED, "utf-8", newline="\n")
+        with mock.patch.object(areas, "MAPS", self.maps):
+            areas.write_map("world", 4, 2, {(0, 1): 7, (1, 2): 8})
+        self.assertEqual(
+            self.path.read_text("utf-8"),
+            "# Emberfall. Painted by tools/emberfall_art.\n# tiles gfx/world.png\n"
+            "map 4 2\n# snap 16\n. 7 . .\n. . 8 .\n" + PLACED,
+        )
+
+    def test_the_grid_is_found_on_either_side_of_the_map_line(self):
+        for before in ("# snap 16\nmap 4 2\n", "map 4 2\n# snap 16\n", "#snap 16\nmap 4 2\n"):
+            with self.subTest(before=before):
+                self.path.write_text(before + ROWS + PLACED, "utf-8", newline="\n")
+                levels.write(self.path, [], [[".", "."]])
+                kept = before.replace("map 4 2\n", "").strip()
+                self.assertEqual(self.path.read_text("utf-8"), f"map 2 1\n{kept}\n. .\n{PLACED}")
+
+    def test_other_comments_are_not_the_grid(self):
+        said = "# snap to the edge\nmap 4 2\n. . . .\n# snap 8\n. . . .\n"
+        self.path.write_text(said, "utf-8", newline="\n")
+        levels.write(self.path, [], [["."]])
+        self.assertEqual(self.path.read_text("utf-8"), "map 1 1\n.\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
