@@ -60,6 +60,28 @@ fn forty_kb_of_songs_build_and_play() {
     }
 }
 
+/// A variable that no sound was put in is silent, even where the table of notes has
+/// nothing else in it.
+#[test]
+fn an_unset_sound_is_silent() {
+    let files = Unsaved::from([("src/sound.snd".into(), Vec::new())]);
+    let code = "struct Foe { cry: sound, theme: music }
+        on start { let foe = spawn(Foe {}); play(foe[Foe].cry); play_music(foe[Foe].theme); }";
+    for target in Target::ALL {
+        let mut machine = machine(code, &files, target);
+        let mut audio = Vec::new();
+        for frame in 0..60 {
+            if let Err(problem) = machine.step([Pad(0); 2]) {
+                panic!("{}, frame {frame}: {problem}", target.title());
+            }
+            machine.take_audio(&mut audio);
+        }
+        // An idle Mega Drive's output is steady, but not 0.
+        let moves = |pair: &[[f32; 2]]| (pair[1][0] - pair[0][0]).abs() > 0.004;
+        assert!(!audio.windows(2).any(moves), "{}: a sound", target.title());
+    }
+}
+
 /// What is wrong with a program that has these sounds.
 fn problems(sounds: String, target: Target) -> Vec<String> {
     let files = Unsaved::from([

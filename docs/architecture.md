@@ -86,6 +86,34 @@ deploys to GitHub Pages whenever `main` changes.
   its source line; consoles do not check.
 - Variable shift counts are below the operand's width.
 
+## More than a table holds
+
+A table of a program has at most 32 KiB, so that every machine can index it. What
+outgrows one goes on in one of three ways:
+
+| | How | Where |
+|---|---|---|
+| Places of blocks, blocks, cells of paintings | up to four tables each, cut anywhere; the prelude chooses by a chain of `if`, and is told how many there are | `spill.rs` |
+| Texts | the first table by the byte, four more in steps of 4 bytes; no text is in two | `texts.rs` |
+| Steps of sounds and songs | one table of bytes, beside the 16-bit numbers of the notes | `sound.rs` |
+
+**Decided: the three stay as they are**, and neither one kind of pool for all of them
+nor code shared by `spill.rs` and `texts.rs` replaces them. They differ because the data
+does. A pool of numbers can be cut anywhere, and its positions are plain numbers. A text
+has to stay whole, and a `text` 16 bits, so its value says two things. Steps only had to
+be smaller. What the two files could share is little more than a list of tables. The
+alternative, pools that are found through a table of pointers, would be new work for
+every backend, and no program needs it: the largest one planned, Emberfall at five
+hours, fits.
+
+This is to be looked at again when a fourth way would be needed: when another table
+is too small, or when one of these pools needs more than its numbers can count (65,536
+places, cells of blocks or of paintings, 160 KiB of texts, 32,767 steps). Then pools in
+the backends should replace all three, rather than come beside them.
+
+`rivet-project/tests/together.rs` runs one program that is beyond a single table in all
+of these, and beyond 32 stages, on every machine.
+
 ## The HAL
 
 The operations of `HalOp`, and the state a runtime keeps for them.
