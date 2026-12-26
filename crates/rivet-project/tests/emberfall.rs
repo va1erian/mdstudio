@@ -133,6 +133,18 @@ fn a_party_can_sail_away() {
     bot.sail_home();
 }
 
+/// A lost fight in the Frostmark ends in Saltmere, and the boat waits where it can be boarded.
+#[test]
+fn a_beaten_party_can_sail_home() {
+    let mut bot = chapter(
+        "set(Flag::HasBoat);
+        set(Flag::MetKeeper);
+        here = Area::Coast;
+        run(wake_up);",
+    );
+    bot.sail_home();
+}
+
 /// Presses `a` again and again, and returns the sound.
 fn press_on(machine: &mut dyn Machine, frames: u32) -> Vec<[f32; 2]> {
     let mut sound = Vec::new();

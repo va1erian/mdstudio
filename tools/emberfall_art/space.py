@@ -22,8 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks")
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "tundra")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.

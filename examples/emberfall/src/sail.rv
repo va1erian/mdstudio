@@ -7,8 +7,8 @@
 // home without it: a cell of water beside the pier of the open land.
 let LANDING_X: i16 = 23;
 let LANDING_Y: i16 = 50;
-// The same in the Frostmark, below its beach.
-let FROST_LANDING_X: i16 = 13;
+// The same in the Frostmark, at the end of its pier.
+let FROST_LANDING_X: i16 = 8;
 let FROST_LANDING_Y: i16 = 21;
 
 struct Boat {
