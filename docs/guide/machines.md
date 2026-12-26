@@ -82,5 +82,8 @@ system watch {
 - **Build > Export PC program** makes a program that needs no BitStudio.
 - **Build > Export web page** makes a single page that runs in a browser.
 
+A [saved game](../language.md#saved-games) of an exported program is in a `.sav` file beside
+it, and that of a web page in the browser that played it.
+
 The ROMs are tested on emulator cores and not on real hardware yet. Games run at 60 frames
 a second, as on consoles from Japan and America; European ones are not handled.

@@ -76,8 +76,63 @@ front.map(0, 0, LEVEL, BRICKS);     // all of it at once
 let tile = LEVEL.at(x, y);          // or one tile's number; -1 is empty
 ```
 
-A map can also say where things are rather than how they look. Walk through it in `start`
-and spawn an enemy wherever tile 7 is.
+## What stands in a level
+
+Enemies, coins and doors are placed in the map editor too. Say in the code what there is to
+place: a function that takes a place in the level and makes an entity, with `@place` before it.
+
+```text
+struct Coin { x: i16, y: i16 }
+struct Torch { x: i16, y: i16, height: i16 }
+
+@place(COIN, 0, -4, -4)
+fn coin(x: i16, y: i16) -> Entity {
+    spawn(Coin { x: x, y: y })
+}
+
+@place(again, FIRE, 0, -8, -16)
+fn torch(x: i16, y: i16, height: i16 = 2) -> Entity {
+    spawn(Torch { x: x, y: y, height: height })
+}
+```
+
+In the parentheses is what the editor shows: the image, its frame, and where it is from the
+place. `again` is how long it lives; more on that below.
+
+Save, and the map editor lists `coin` and `torch` under its tool **Things** (T):
+
+- **Click** to place what is chosen in the list. It lands on the grid that is set below.
+- **Drag** a thing to move it, or use the arrow keys. **Delete** takes it away.
+- **Right-click** one to place more like it, with the same values.
+- The fields are the values of the code. One left as it is follows the code when that changes.
+
+Then tell the program which level it is, and where the camera is:
+
+```text
+on start { things.open(LEVEL); }
+
+system look {
+    things.look(camera_x, camera_y);
+    for (coin: Coin) { screen.draw(COIN, 0, coin.x - camera_x - 4, coin.y - camera_y - 4, 0); }
+}
+```
+
+That is all. A torch out of sight is not there: it costs no time and no sprite, and is made
+when the camera comes near. How long a thing lives is up to you, in the code or for one of
+them in the editor:
+
+| | |
+|---|---|
+| **near** | there while it is near the camera. A coin that was taken stays away |
+| **again** | the same, but back the next time: an enemy that returns |
+| **always** | there as long as the level is: a boss, or a villager who walks far |
+
+The tool **Camera** (C) shows it. Drag the screen over the level, or move it with the arrow
+keys: what is dimmed is not there, and the status bar counts the rest. The outer frame is how
+far **near** goes. If something appears in plain sight, make it larger.
+
+[Tether](../../examples/tether) places 46 things and never has more than a few at once. The
+rules are in [Things in a level](../language.md#things-in-a-level).
 
 ## Text
 

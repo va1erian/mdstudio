@@ -3,10 +3,11 @@
 use std::path::PathBuf;
 
 use super::file::{MapFile, load_tiles};
+use super::level::Level;
 use super::pane::{CellEvent, Pane, Pointer};
-use crate::map::{Camera, Cell, Editor, Stamp, TILE, TileSet, Tool};
+use crate::map::{Camera, Cell, Editor, Stamp, TileSet, Tool};
 
-/// A screen size in cells, drawn as an outline over the map.
+/// A screen size, drawn as an outline over the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Guide {
     /// No outline.
@@ -31,11 +32,14 @@ impl Guide {
         }
     }
 
-    /// The outline's size in cells.
-    pub fn cells(self) -> Option<(u32, u32)> {
+    /// The screen of the Mega Drive and the PC.
+    pub(super) const SCREEN: (i32, i32) = (320, 224);
+
+    /// The outline's size in pixels.
+    pub fn pixels(self) -> Option<(i32, i32)> {
         match self {
-            Guide::Wide => Some((40, 28)),
-            Guide::Narrow => Some((32, 28)),
+            Guide::Wide => Some(Guide::SCREEN),
+            Guide::Narrow => Some((256, 224)),
             Guide::None => None,
         }
     }
@@ -44,7 +48,10 @@ impl Guide {
 pub(super) struct State {
     pub root: PathBuf,
     pub editor: Editor,
+    pub level: Level,
     pub tiles: Option<TileSet>,
+    /// What `tiles` was read from: the name, and the side of a tile.
+    tiles_from: (Option<String>, u16),
     /// Counts tile set loads, so pictures of the old set are not reused.
     pub tile_sets_loaded: u64,
     pub map: Pane,
@@ -72,10 +79,12 @@ impl State {
         let mut state = State {
             root: file.root.clone(),
             editor: Editor::new(file.map.clone()),
+            level: Level::new(&file.root),
             tiles: None,
+            tiles_from: (None, file.map.block),
             tile_sets_loaded: 0,
-            map: Pane::new(Camera::new(zoom, true), cells),
-            palette: Pane::new(Camera::new(zoom, false), (0, 0)),
+            map: Pane::new(Camera::new(zoom, file.map.block, true), cells),
+            palette: Pane::new(Camera::new(zoom, file.map.block, false), (0, 0)),
             map_fitted: false,
             palette_zoomed: false,
             chosen: None,
@@ -95,8 +104,14 @@ impl State {
 
     /// Reads the tile set the map names now.
     pub(super) fn reload_tiles(&mut self) {
-        let named = self.editor.document.map().tiles.as_deref();
-        let loaded = named.map(|name| load_tiles(&self.root, name));
+        let map = self.editor.document.map();
+        let (named, side) = (map.tiles.clone(), map.block);
+        let loaded = named
+            .as_deref()
+            .map(|name| load_tiles(&self.root, name, side));
+        self.tiles_from = (named, side);
+        self.map.camera.set_side(side);
+        self.palette.camera.set_side(side);
         (self.tiles, self.message) = match loaded {
             Some(Ok(tiles)) => (Some(tiles), None),
             Some(Err(error)) => (None, Some(error)),
@@ -111,10 +126,10 @@ impl State {
     }
 
     /// Follows the document after it changed size or tile set.
-    pub(super) fn follow_document(&mut self, tiles_before: Option<String>) {
+    pub(super) fn follow_document(&mut self) {
         let map = self.editor.document.map();
         self.map.cells = (u32::from(map.width), u32::from(map.height));
-        if map.tiles != tiles_before {
+        if (&map.tiles, map.block) != (&self.tiles_from.0, self.tiles_from.1) {
             self.reload_tiles();
         }
         self.revision += 1;
@@ -126,24 +141,30 @@ impl State {
         if std::mem::replace(&mut self.map_fitted, true) {
             return;
         }
-        if let Some((columns, rows)) = self.guide.cells() {
-            let side = |room: i32, cells: u32| room / (cells as i32 * TILE as i32);
-            let fits = side(size.0, columns).min(side(size.1, rows)).max(1);
+        if let Some((width, height)) = self.guide.pixels() {
+            let fits = (size.0 / width).min(size.1 / height).max(1);
             let steps = fits.min(self.map.camera.zoom()) - self.map.camera.zoom();
             self.map.zoom_by(steps);
         }
     }
 
     pub(super) fn set_tool(&mut self, tool: Tool) {
+        self.finish_drag();
         self.editor.tool = tool;
         self.revision += 1;
     }
 
     pub(super) fn canvas_pointer(&mut self, pointer: Pointer) {
         let before = self.map.camera;
-        match self.map.handle(pointer) {
+        let event = self.map.handle(pointer);
+        if self.editor.tool.is_for_level() {
+            self.level_pointer(event);
+        }
+        match event {
             CellEvent::Press(cell, button) => {
-                self.editor.press(cell, button);
+                if !self.editor.tool.is_for_level() {
+                    self.editor.press(cell, button);
+                }
                 self.hover = Some(cell);
                 self.revision += 1;
             }
@@ -166,6 +187,7 @@ impl State {
 
     /// Ends a drag on the map, as a release does.
     pub(super) fn finish_drag(&mut self) {
+        self.finish_level_drag();
         if !self.editor.is_dragging() {
             return;
         }

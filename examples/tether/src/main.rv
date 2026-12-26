@@ -3,7 +3,7 @@
 // main.rv    what a game is, from the title to the end
 // cable.rv   the hook and its cable, which bends around corners
 // draw.rv    the robot, the cable as a chain of beads, and the counter
-// layout.rv  what is where, made with the pictures by tools/tether_art
+// layout.rv  the kinds of tiles and the corners, made with the pictures by tools/tether_art
 // robot.rv   how the robot runs, falls and swings
 // sound.snd  music and effects
 // things.rv  energy cells, drones, beacons and sparks
@@ -32,8 +32,8 @@ struct Game {
     time: u16 = 0,
     // How long the robot is under way, in frames.
     clock: i32 = 0,
-    // The beacon to go on from, counting from 1.
-    beacon: u16 = 0,
+    // The number of the beacon to go on from.
+    beacon: u8 = 0,
     cells: u16 = 0,
 }
 let mut game = Game {};
@@ -81,9 +81,8 @@ fn begin() {
     counted.tens = 0;
     counted.ones = 0;
     game.clock = 0;
-    for i in 0..CELLS { taken[i] = false; }
-    for i in 0..DRONES { broken[i] = false; }
-    place_robot(START_X, START_Y);
+    things.open(LEVEL);
+    place_robot(home.x, home.y);
     show_level();
     play_music(MARCH);
     enter(Mode::Play);
@@ -139,11 +138,7 @@ fn fall() {
 fn try_again() {
     wait(24);
     dim();
-    if game.beacon == 0 {
-        place_robot(START_X, START_Y);
-    } else {
-        place_robot(BEACON_X[game.beacon - 1], BEACON_Y[game.beacon - 1]);
-    }
+    place_robot(home.x, home.y);
     show_level();
     enter(Mode::Play);
     wait(6);
@@ -173,7 +168,7 @@ fn ending() {
     front.text(x - 11, y + 1, " THE WORLD IS SAVED.  ");
     front.text(x - 6, y + 3, "CELLS     /");
     front.number(x + 1, y + 3, game.cells as i32, 2);
-    front.number(x + 5, y + 3, CELLS as i32, 2);
+    front.number(x + 5, y + 3, things.count(LEVEL, cell), 2);
     front.text(x - 6, y + 4, "SECONDS");
     front.number(x + 4, y + 4, game.clock / 60, 3);
     wait(60);

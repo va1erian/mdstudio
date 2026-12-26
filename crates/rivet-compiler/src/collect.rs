@@ -7,6 +7,7 @@ use rivet_syntax::ast::{File, Item, Name, Param};
 use crate::context::{ConstState, Constant, Context, EnumInfo, EventInfo, FunctionInfo, Symbol};
 use crate::declared;
 use crate::structs::{self, StructInfo};
+use crate::things;
 use crate::types::Type;
 
 /// The function that runs one frame.
@@ -82,6 +83,14 @@ pub fn values<'a>(cx: &mut Context<'a>, files: &'a [File]) {
     });
     let step = Symbol::Function(cx.functions.len() - 1);
     cx.symbols.insert(STEP, (step, crate::PRELUDE_FILE));
+    // And the one that makes a thing, which it adds next.
+    cx.functions.push(FunctionInfo {
+        params: vec![Type::U16],
+        ret: Type::Entity,
+        id: FuncId(next.wrapping_add(1)),
+    });
+    let make = Symbol::Function(cx.functions.len() - 1);
+    cx.symbols.insert(things::MAKE, (make, crate::PRELUDE_FILE));
     handlers(cx, files);
     system_names(cx, files);
     // Only now, so that a value that wrongly calls a function finds it.

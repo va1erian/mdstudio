@@ -17,7 +17,7 @@ use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::trees::Trees;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound};
+use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -34,14 +34,16 @@ pub fn lower(
     problems: &mut Vec<Diagnostic>,
     table: Option<&mut DebugInfo>,
 ) -> Program {
-    let mut cx = context(options, problems);
     let (trees, sound_trees) = (&trees.code, &trees.sounds);
+    let levels = things::read(trees, files);
+    let mut cx = context(options, problems);
     collect::types(&mut cx, trees);
     let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
-    prelude_constants(&mut cx, options, &graphics);
+    prelude_constants(&mut cx, options, &graphics, &levels);
     sounds(&mut cx, sound_trees, files);
     sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
+    things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
     let lowered = functions(&mut cx, trees, &lines, table.is_some());
     let Lowered {
@@ -50,8 +52,9 @@ pub fn lower(
     } = lowered;
     let step = FuncId(funcs.len() as u16);
     funcs.push(frame(&cx, trees));
+    funcs.push(things::maker(&cx));
     funcs.push(main_loop(&cx, step));
-    records.extend([None, None]);
+    records.extend([None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
     if options.target != Target::Pc {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
@@ -101,7 +104,13 @@ fn counts_letters(sources: &[Source]) -> bool {
 }
 
 /// Declares the constants the prelude is written with.
-fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets::Graphics) {
+fn prelude_constants(
+    cx: &mut Context<'_>,
+    options: &Options,
+    graphics: &assets::Graphics,
+    levels: &[things::Level<'_>],
+) {
+    let most_things = things::most(levels);
     let widths = graphics.widths.iter().map(|w| i32::from(*w)).collect();
     let widths = cx.table("__WIDTHS".into(), Ty::U8, widths);
     let tails: Vec<i32> = graphics.tails.iter().map(|n| i32::from(*n)).collect();
@@ -167,6 +176,18 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             Symbol::Value(Type::U16, canvas_height.into()),
         ),
         ("__WIDTHS", Symbol::Table(Type::U8, widths, LETTERS as u16)),
+        (
+            "__THINGS",
+            Symbol::Value(Type::Bool, (most_things > 0).into()),
+        ),
+        (
+            "__MOST_THINGS",
+            Symbol::Value(Type::U16, most_things.max(1) as i32),
+        ),
+        (
+            "__LEVEL_COUNT",
+            Symbol::Value(Type::U16, levels.len() as i32),
+        ),
     ];
     for (name, symbol) in constants {
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
@@ -216,6 +237,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         events: Vec::new(),
         functions: Vec::new(),
         scripts: Vec::new(),
+        kinds: Vec::new(),
         images: Vec::new(),
         globals: Vec::new(),
         tables: Vec::new(),
@@ -376,27 +398,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
         None
     });
     if let Some(cycle) = circle {
-        let name = |id: &FuncId| funcs[id.index()].name.as_str();
-        // A circle through a frame begins at the system that waits.
-        let waits = cycle.iter().position(|id| *id == step);
-        let (start, message, help) = match waits {
-            Some(at) => {
-                let ring = &cycle[..cycle.len() - 1];
-                let names = ring.iter().cycle().skip(at + 1).take(ring.len() - 1);
-                let names: Vec<_> = names.collect();
-                let path: Vec<&str> = names.iter().map(|id| name(id)).collect();
-                let message = format!("a system cannot wait: {}", path.join(" calls "));
-                (*names[0], message, "call it from a function and `run` that")
-            }
-            None => {
-                let path: Vec<&str> = cycle.iter().map(name).collect();
-                let message = format!(
-                    "functions may not call themselves: {}",
-                    path.join(" calls ")
-                );
-                (cycle[0], message, "use a loop instead")
-            }
-        };
+        let (start, message, help) = explain(funcs, &cycle, step);
         let _ = cx.error_help::<()>(spans[start.index()], message, help);
     }
     for index in 0..cx.tables.len() {
@@ -415,6 +417,37 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
             let _ = cx.error::<()>(Span::default(), message);
         }
     }
+}
+
+/// What is wrong with functions that call each other in a circle, which ends
+/// with the one it begins with: the function to show it at, a message and help.
+fn explain(funcs: &[Func], cycle: &[FuncId], step: FuncId) -> (FuncId, String, &'static str) {
+    let ring = &cycle[..cycle.len() - 1];
+    let name = |id: &FuncId| funcs[id.index()].name.as_str();
+    // Those after the one at `at`, without the library's own. A program may use
+    // such names too, and is shown all of them if nothing else is left.
+    let after = |at: usize| -> Vec<FuncId> {
+        let all = ring.iter().cycle().skip(at + 1).take(ring.len() - 1);
+        let all: Vec<FuncId> = all.copied().collect();
+        let own = all.iter().filter(|id| !name(id).starts_with("__"));
+        let own: Vec<FuncId> = own.copied().collect();
+        if own.is_empty() { all } else { own }
+    };
+    let path = |ids: &[FuncId]| ids.iter().map(name).collect::<Vec<_>>().join(" calls ");
+    // A circle through a frame begins at the system that waits.
+    if let Some(at) = ring.iter().position(|id| *id == step) {
+        let names = after(at);
+        let message = format!("a system cannot wait: {}", path(&names));
+        let help = "call it from a function and `run` that";
+        return (names[0], message, help);
+    }
+    if let Some(at) = ring.iter().position(|id| name(id) == things::MAKE) {
+        let names = after(at);
+        let message = format!("a thing cannot open or look at a level: {}", path(&names));
+        return (names[0], message, "do it in a system or a script");
+    }
+    let message = format!("functions may not call themselves: {}", path(cycle));
+    (cycle[0], message, "use a loop instead")
 }
 
 /// Where a function is declared.

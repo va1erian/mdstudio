@@ -142,6 +142,25 @@ fn a_game_begins_ends_and_begins_again() {
 }
 
 #[test]
+fn a_journey_is_there_again_after_the_power_was_off() {
+    let probe = "system probe { log(if playing { stars * 1000 + ship_x as i32 } else { -1 }); }";
+    // Into the second slot, to the left, and out.
+    let script = "5 1 down\n8 1 none\n10 1 a\n12 1 none\n20 1 left\n40 1 none\n\
+                  300 1 start\n302 1 none";
+    let log = probed("saving", probe, 310, script);
+    assert_eq!(log[5], -1, "it begins with the slots");
+    assert_eq!(log[100] % 1000, 120);
+    assert_eq!(log[309], -1, "Start leads back to them");
+
+    let source = recipe("saving");
+    let mut machine = Starter::new().machine(&source, probe, Target::Pc);
+    play(machine.as_mut(), 311, script);
+    machine.reset();
+    let log = play(machine.as_mut(), 20, "5 1 down\n8 1 none\n10 1 a");
+    assert_eq!(log.last().unwrap() % 1000, 80, "{log:?}");
+}
+
+#[test]
 fn waves_follow_each_other_and_shots_do_not_pile_up() {
     // Keeps the ship under an enemy.
     let probe = "system probe {

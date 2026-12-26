@@ -27,6 +27,7 @@ mod recorded;
 pub mod settings;
 mod sound;
 mod structs;
+mod things;
 mod trees;
 mod types;
 
@@ -94,6 +95,7 @@ macro_rules! prelude {
 
 prelude!(
     "entities.rv",
+    "things.rv",
     "frames.rv",
     "playfields.rv",
     "letters.rv",
@@ -102,6 +104,7 @@ prelude!(
     "numbers.rv",
     "sound.rv",
     "canvas.rv",
+    "save.rv",
 );
 
 /// Compiles a program.

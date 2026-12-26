@@ -30,7 +30,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and tile maps |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
@@ -195,6 +195,17 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
+**Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
+program, one byte at a time; positions wrap. Slots, copies, versions and checksums are
+the prelude's business (`save.rv`). A program uses them exactly when it has one of the
+two operations (`Program::saves`), and others have no routines, no save memory and
+no word of it in their header.
+
+- **Mega Drive:** the odd bytes of `$200001`-`$203FFF`, announced at `$1B0`. A ROM above
+  2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
+- **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
+  battery) and `$FFD8` = 3 (8 KiB).
+
 **Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
@@ -273,6 +284,14 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
 
+What a game saved stays in the machine through a `reset`. A host puts it in with
+`insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
+hands it over only every 30th frame; a `reset` lets it run on until it has, so
+hosts reset the machine before they take it for the last time. `SaveFile` keeps it for
+the window and the IDE in `build/<target>/<name>.sav`, and for an exported game beside
+the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
+under the game's title. `rivet test` keeps nothing.
+
 ## Debugging
 
 Only programs for the PC are debugged. A debug build is a build of its own, so what
@@ -319,6 +338,13 @@ is run or exported otherwise is the same with and without a debugger.
 - **Maps**, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps.
+- **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
+  The compiler (`things.rs`) checks them against the functions with `@place` and turns
+  them into tables sorted by x, which `prelude/things.rv` walks as the camera
+  moves. The map editor reads the same functions with the parser alone
+  (`map/catalog.rs`), so that it shows kinds even while other code has mistakes,
+  and works out their pictures from constants. Its camera tool decides who is there
+  by the rule of the prelude, for things that have not moved.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`

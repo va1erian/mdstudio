@@ -161,8 +161,11 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         alloc.lines,
         codegen::label(program.entry)
     );
-    let has_lines = !program.assets.lines.is_empty();
-    let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, has_lines)?;
+    let needs = link::Needs {
+        lines: !program.assets.lines.is_empty(),
+        saves: program.saves(),
+    };
+    let link::Linked { code, rom } = link::link(&prelude, &init, functions, blocks, needs)?;
     let footprint = Footprint {
         areas: vec![
             rom,
@@ -180,7 +183,7 @@ pub fn build(program: &Program) -> Result<Rom, BuildError> {
         .map(|i| address(&codegen::label(FuncId(i as u16))))
         .collect();
     Ok(Rom {
-        bytes: link::image(&code, &program.title)?,
+        bytes: link::image(&code, &program.title, needs.saves)?,
         rom_used: code.len() as u32,
         footprint,
         listing: code.listing,

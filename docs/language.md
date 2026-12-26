@@ -514,7 +514,9 @@ A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
 per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the
-program chooses the tiles it really loads. The editor keeps the other comments
+program chooses the tiles it really loads. `# block 64` tells the editor that a cell
+is a square of 64 pixels of that sheet (8, 16, 32 or 64), for games that put their
+maps together from blocks, and `# snap 16` on what grid things are placed. The editor keeps the other comments
 and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
@@ -550,11 +552,120 @@ Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 all maps of a program have at most 16384 blocks, and 4096 different ones. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
+### Things in a level
+
+What stands in a level is placed in the map editor. The map can name the functions
+that have an `@place` before them:
+
+```rust
+@place(near, DRONE, 0, -8, -8)
+fn drone(x: i16, y: i16, reach: i16 = 24) -> Entity {
+    spawn(Drone { x: x, y: y, reach: reach })
+}
+```
+
+- Its first values are the place, `x: i16, y: i16`, in pixels of the level. More can
+  follow, with or without a usual value. Only a function with `@place` can have usual
+  values, and only a map can leave values out: code calls it like any function, with all
+  of them.
+- It gives the entity that it made, or `none` if it made none, or has no result.
+- In `@place(life, image, frame, x, y)` everything can be left out from the end on, and the
+  life also alone. `@place` by itself needs no parentheses.
+- The life is `near`, `again` or `always`, and says when it is there; without one, `near`.
+- The rest is how the editor shows it: the image, what frame, and where from its place. It
+  may use the function's values. It costs the program nothing, and changes nothing of what
+  the thing looks like in the game.
+
+The map has a line for each, below its rows. At most 512 fit in one map:
+
+```text
+margin 48
+thing drone 456 184 reach=40
+thing drone 900 120 always
+```
+
+A value is what a constant can be: a number, `Item::Key`, the name of a script. A life
+after the place goes before the one of the declaration.
+
+| | |
+|---|---|
+| `things.open(LEVEL)` | takes away the things of the level before, and makes the `always` things of this one |
+| `things.look(x, y)` | once per frame: the pixel of the level at the corner of the screen. Makes what comes near and takes away what is far |
+| `things.clear()` | takes away all things, and closes the level |
+| `things.count(LEVEL, drone)` | how many a level has, there or not |
+
+| Life | It is made | It is taken away |
+|---|---|---|
+| `near` | when its place comes near the screen. Once the game despawned it, never again | when it is no longer near |
+| `again` | like `near`, but what the game despawned is back the next time its place comes near | when it is no longer near |
+| `always` | when the level opens | when the level closes |
+
+Near is at most `margin` pixels beyond the screen, 64 unless the map says otherwise. A
+thing goes when neither its place in the level nor its `Pos` is near the screen, so an
+enemy that follows the player stays. A system needs no test for what is out of sight: it
+is not there. When all entities are in use, or a thing gives `none`, a `near` or `again`
+thing is tried again while it is near. When the camera moves up or down,
+looking for things is spread over some frames, so leave the margin some room.
+
 ## Input
 
 `pad.left`, `pad.right`, `pad.up`, `pad.down`, `pad.a`, `pad.b`, `pad.c` and
 `pad.start` are true while held; `pad.pressed.a` is true for the first frame.
 `pad2` is the second pad.
+
+## Saved games
+
+`save` keeps numbers for the next time the game is played: in the battery memory of a
+cartridge, in a file on a PC, in the browser's storage on a web page. There are three
+slots, and `save.slots` is that number.
+
+```rust
+let VERSION: u8 = 1;
+let mut gold: i32 = 0;
+let mut keys: [bool; 8] = [false; 8];
+
+// Writes the game or reads it, whichever was begun.
+fn record() {
+    gold = save.long(gold);
+    for i in 0..keys.len() { keys[i] = save.flag(keys[i]); }
+}
+
+fn keep(slot: u8) -> bool {
+    save.begin(slot, VERSION);
+    record();
+    save.end()
+}
+
+fn recall(slot: u8) -> bool {
+    if !save.open(slot, VERSION) { return false; }
+    record();
+    true
+}
+```
+
+| Call | Does |
+|---|---|
+| `save.found(slot, version)` | whether a slot has an undamaged saved game of this version |
+| `save.begin(slot, version)` | starts writing to a slot |
+| `save.open(slot, version)` | starts reading; `false`, with nothing to read, if there is no such game |
+| `save.flag(b)`, `save.byte(n)`, `save.word(n)`, `save.long(n)` | store a `bool`, `u8`, `i16` or `i32`, and give it back; when reading, they give the stored one |
+| `save.end()` | finishes writing, reads it all back, and tells whether the game is saved |
+
+Slots and versions are `u8`. The version is yours: raise it when what you save changes, and
+older games count as none. A slot takes up to 1352 bytes: a `bool` and a `u8` need
+one, an `i16` two, an `i32` four. With more, or a slot that does not exist, `save.end()` is
+`false`. What was saved before stays until `save.end()` succeeds, also when the power fails.
+
+When there is nothing to read, or nothing left, the calls give back the value they
+got. A checksum finds damage, but not a file that someone made on purpose, so limit
+numbers that you use as an index.
+
+A console stands still while it saves: about 3 frames for 150 bytes, 17 for a full slot.
+`save.found` and `save.open` read the slot to check it, which takes a part of that.
+
+A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
+On a PC the file ends in `.sav`. `rivet test` starts without saved games each time.
+[Saving a game](cookbook/saving.md) is a whole program.
 
 ## Sound
 

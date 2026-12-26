@@ -63,23 +63,6 @@ CITY = (
     ("slab", 0.12, 0, 24), ("slab", 0.12, 33, 25), ("slab", 0.12, 19, 26), ("slab", 0.12, 46, 26),
 )
 
-# Where the robot begins, and where it goes on after a fall: the pixel it stands on.
-START = (56, 208)
-BEACONS = ((388, 208), (768, 208), (1224, 184), (1608, 192), (1920, 176))
-
-# The middle of each thing, in pixels.
-CELLS = (
-    (144, 180), (260, 150), (300, 160), (340, 150), (430, 196),
-    (500, 150), (544, 150), (596, 130), (648, 150), (700, 130), (740, 160),
-    (844, 132), (880, 84), (912, 80), (944, 84), (980, 130),
-    (1064, 90), (1064, 136), (1120, 130), (1180, 80), (1260, 172),
-    (1344, 130), (1392, 150), (1436, 130), (1484, 150), (1528, 130), (1640, 180),
-    (1700, 140), (1736, 60), (1780, 150), (1840, 52), (1880, 130),
-)
-# Drones fly to and fro, `reach` pixels each way.
-DRONES = ((456, 184, 24), (672, 176, 24), (1000, 176, 28), (1300, 150, 24),
-          (1420, 176, 30), (1500, 100, 20), (1770, 176, 30), (1944, 130, 20))
-
 
 def grid() -> list[list[tuple[int, int] | None]]:
     """For each cell, the kind and the number of the block it belongs to."""
@@ -127,18 +110,8 @@ def source(first: dict[int, int]) -> str:
     lines = ["// Made by tools/tether_art from its layout.py: what is where in the level.", "",
              "// Tiles from these numbers on hurt, end the level, stop the robot, and hold the hook."]
     lines += [f"let {name}: i16 = {first[kind]};" for kind, name in KIND_NAMES.items()]
-    lines += ["", f"let START_X: i16 = {START[0]};", f"let START_Y: i16 = {START[1]};", ""]
-    lines.append("// The corners a cable can bend around, and the way to the solid from there.")
-    lines.append(f"let BENDS: u16 = {len(bends)};")
+    lines += ["", "// The corners a cable can bend around, and the way to the solid from there.",
+              f"let BENDS: u16 = {len(bends)};"]
     for n, name in enumerate(("BEND_X", "BEND_Y", "BEND_RIGHT", "BEND_DOWN")):
         lines += _table(name, "i16", [bend[n] for bend in bends])
-    lines += ["", f"let CELLS: u16 = {len(CELLS)};"]
-    for n, name in enumerate(("CELL_X", "CELL_Y")):
-        lines += _table(name, "i16", [cell[n] for cell in sorted(CELLS)])
-    lines += ["", f"let DRONES: u16 = {len(DRONES)};"]
-    for n, name in enumerate(("DRONE_X", "DRONE_Y", "DRONE_REACH")):
-        lines += _table(name, "i16", [drone[n] for drone in sorted(DRONES)])
-    lines += ["", f"let BEACONS: u16 = {len(BEACONS)};"]
-    for n, name in enumerate(("BEACON_X", "BEACON_Y")):
-        lines += _table(name, "i16", [beacon[n] for beacon in BEACONS])
     return "\n".join(lines) + "\n"

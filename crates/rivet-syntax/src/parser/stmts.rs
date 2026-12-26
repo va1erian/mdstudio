@@ -172,7 +172,7 @@ impl Parser<'_> {
             return self.query();
         }
         let name = self.name("a counter, or `(` and the components to visit")?;
-        if self.at("(") {
+        if self.at("(") || self.at("@") {
             let help = format!("write `for ({}: Entity, ..)`", name.text);
             self.problems
                 .push(Diagnostic::new(name.span, "expected `in`").help(help));

@@ -12,12 +12,14 @@ use crate::{BuildError, Rom, asm, codegen, tables};
 
 /// The largest cartridge without a mapper.
 const MAX_ROM: usize = 0x40_0000;
+/// The largest one that saves: its save memory begins behind this (runtime/save.s).
+const MAX_SAVING_ROM: usize = 0x20_0000;
 /// The smallest image produced.
 const MIN_ROM: usize = 0x2_0000;
 const HEADER_CHECKSUM: usize = 0x18E;
 const HEADER_END: usize = 0x1A4;
 
-const RUNTIME: [&str; 11] = [
+const RUNTIME: [&str; 12] = [
     include_str!("../runtime/boot.s"),
     include_str!("../runtime/frame.s"),
     include_str!("../runtime/video.s"),
@@ -29,6 +31,7 @@ const RUNTIME: [&str; 11] = [
     include_str!("../runtime/pad.s"),
     include_str!("../runtime/math.s"),
     include_str!("../runtime/sound.s"),
+    include_str!("../runtime/save.s"),
 ];
 
 /// A fixed-width header field of printable ASCII.
@@ -44,8 +47,14 @@ fn field(text: &str, width: usize) -> String {
     format!("    dc.b \"{text:width$}\"\n")
 }
 
+/// The header's word on save memory, at `$1B0`: that there is some with a battery on
+/// the odd bytes, and its first and last address (jgenesis
+/// genesis-components/src/cartridge/external.rs, `Ram::from_rom_header`).
+const SAVE_FIELD: &str = "    dc.b \"RA\", $F8, $20\n    dc.l SAVE_RAM, SAVE_RAM+2*SAVE_LAST\n";
+const NO_SAVE_FIELD: &str = "    dc.b \"            \"\n";
+
 /// The header from `$100`; the checksum and ROM end are filled in later.
-fn header(title: &str) -> String {
+fn header(title: &str, saves: bool) -> String {
     let title = title.to_ascii_uppercase();
     let mut out = String::new();
     out.push_str(&field("SEGA MEGA DRIVE", 16));
@@ -56,7 +65,7 @@ fn header(title: &str) -> String {
     out.push_str("    dc.w 0\n");
     out.push_str(&field("J", 16));
     out.push_str("    dc.l 0, 0, $00FF0000, $00FFFFFF\n");
-    out.push_str(&field("", 12));
+    out.push_str(if saves { SAVE_FIELD } else { NO_SAVE_FIELD });
     out.push_str(&field("", 12));
     out.push_str(&field("", 40));
     out.push_str(&field("JUE", 16));
@@ -79,6 +88,8 @@ struct Has {
     lines: bool,
     /// [`Program::at_blank`].
     blanks: bool,
+    /// [`Program::saves`].
+    saves: bool,
     samples: bool,
 }
 
@@ -94,6 +105,7 @@ fn select(text: &str, has: &Has) -> String {
             "; if blanks" => keep = has.blanks,
             "; if samples" => keep = has.samples,
             "; if no samples" => keep = !has.samples,
+            "; if saves" => keep = has.saves,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -109,12 +121,13 @@ fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String
     let has = Has {
         lines: !program.assets.lines.is_empty(),
         blanks: program.at_blank.is_some(),
+        saves: program.saves(),
         samples: driver.is_some(),
     };
     let mut out = String::from(line_constants(has.lines));
     out.push_str(include_str!("../runtime/defs.s"));
     out.push_str(include_str!("../runtime/header.s"));
-    out.push_str(&header(&program.title));
+    out.push_str(&header(&program.title, program.saves()));
     for part in RUNTIME {
         out.push_str(&select(part, &has));
     }
@@ -149,10 +162,13 @@ fn append_samples(
 }
 
 /// Pads to a power of two and writes the ROM end address and checksum.
-fn finish(mut bytes: Vec<u8>) -> Result<Vec<u8>, BuildError> {
+fn finish(mut bytes: Vec<u8>, saves: bool) -> Result<Vec<u8>, BuildError> {
     let size = bytes.len().max(MIN_ROM).next_power_of_two();
     if size > MAX_ROM {
         return Err(BuildError::RomTooLarge(bytes.len()));
+    }
+    if saves && size > MAX_SAVING_ROM {
+        return Err(BuildError::NoRoomToSave(bytes.len()));
     }
     bytes.resize(size, 0);
     let end = (size - 1) as u32;
@@ -231,7 +247,7 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         ],
     };
     Ok(Rom {
-        bytes: finish(bytes)?,
+        bytes: finish(bytes, program.saves())?,
         listing: assembly.listing,
         ram_used: generated.ram.used(),
         footprint,

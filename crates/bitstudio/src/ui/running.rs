@@ -194,6 +194,7 @@ impl Studio {
         let proxy = ui.proxy();
         let options = Options {
             sound: self.settings.sound,
+            saves: self.project.as_ref().map(|p| p.save_file(target)),
         };
         let notify: Notify = Box::new(move |signal| {
             let _ = proxy.send(Msg::Game(run, signal));

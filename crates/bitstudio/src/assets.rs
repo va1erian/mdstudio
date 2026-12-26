@@ -53,7 +53,8 @@ pub trait AssetEditors {
     /// Whether a window is editing the file at `path`, or one in that folder.
     fn is_open(&self, path: &Path) -> bool;
 
-    /// Told after any editor wrote a file: maps show pictures that may be new.
+    /// Told after any editor wrote a file: maps show pictures that may be new,
+    /// and things that code declares.
     fn reload_assets(&mut self);
 }
 

@@ -101,6 +101,8 @@ fn classify(line: &str, open: bool, sounds: bool) -> (Vec<(TokenClass, Range<usi
             TokenKind::Ident if !sounds && DECLARATIONS.contains(&token.text) && index == 0 => {
                 TokenClass::Keyword
             }
+            TokenKind::Punct if token.text == "@" => TokenClass::Keyword,
+            TokenKind::Ident if index > 0 && tokens[index - 1].text == "@" => TokenClass::Keyword,
             TokenKind::Ident if next == Some("(") => TokenClass::Function,
             TokenKind::Ident => TokenClass::Identifier,
             TokenKind::Int | TokenKind::Fix => TokenClass::Number,
@@ -135,6 +137,15 @@ mod tests {
         assert!(found.contains(&(Number, 18, 21)));
         assert_eq!(found.last(), Some(&(Comment, 23, 27)));
         assert_eq!(open, 0);
+    }
+
+    #[test]
+    fn annotations_are_like_keywords() {
+        use TokenClass::*;
+        let (found, _) = classes("@place(near) fn place(", 0);
+        assert_eq!(found[..2], [(Keyword, 0, 1), (Keyword, 1, 6)]);
+        assert!(found.contains(&(Identifier, 7, 11)));
+        assert!(found.contains(&(Function, 16, 21)));
     }
 
     #[test]

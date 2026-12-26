@@ -171,6 +171,8 @@ fn every_keyword_is_explained() {
             if page.path == "docs/keywords.md"));
         check(word, to);
     }
+    let text = "@place fn f(x: i16, y: i16) {}";
+    check("@place", find(&[], "src/main.rv", text, 1));
     for word in SOUND_WORDS {
         check(word, find(&[], "src/a.snd", word, 0));
     }

@@ -59,13 +59,15 @@ renders there are, which are in `target/tether_art`.
 
 | File | |
 |---|---|
-| `layout.py` | the level: its blocks, what stands on them, cells, drones and beacons |
+| `layout.py` | the level: its blocks, and what stands on them |
 | `models.py` | the robot in its poses, and what it meets |
 | `pieces.py` | what blocks, props and the city are made of |
 | `render.py` | runs in Blender: each model by itself, four times as large |
 | `compose.py` | puts the level together from tiles of the pieces, and chooses the colours |
 
-To change the level, change `layout.py` and run `make.py --reduce`. A block of any size is
+Cells, drones, beacons and the entrance are [things](../../docs/language.md#things-in-a-level)
+of `maps/level.map`: open it in BitStudio and drag them. The tools leave them where they are.
+To change the ground, change `layout.py` and run `make.py --reduce`. A block of any size is
 put together from the tiles of one piece: its edges, and between them 4 tiles that repeat.
 So the 8192 cells of the level take about 150 different tiles. The sky is a gradient, and
 the city a second playfield that moves more slowly.

@@ -96,6 +96,12 @@ impl Project {
         self.root.join("build").join(target.id()).join(name)
     }
 
+    /// Where what the game for `target` saved is kept while it is developed: beside
+    /// [`Project::output`].
+    pub fn save_file(&self, target: Target) -> PathBuf {
+        self.output(target).with_extension("sav")
+    }
+
     /// Checks the project and lowers it for `target`, using `unsaved` contents
     /// in place of the files on disk.
     ///

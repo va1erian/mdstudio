@@ -99,6 +99,8 @@ impl Studio {
 
     fn saved_files(&mut self) {
         self.say("Saved");
+        // An open map shows the things that the code declares.
+        self.asset_editors.reload_assets();
         self.reload_manifest();
         self.refresh_tree();
         self.request_check();

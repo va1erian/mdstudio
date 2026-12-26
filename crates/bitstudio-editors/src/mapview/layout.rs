@@ -7,14 +7,19 @@ use std::rc::Rc;
 use xui_core::app::Ui;
 use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, build as custom, button, checkbox, column, combo_box, label,
-    number_field, row, separator, spacer, split, status_bar, toggle_button, vertical_separator,
+    number_field, row, separator, spacer, split, stack, status_bar, toggle_button,
+    vertical_separator,
 };
 use xui_core::backend::Painter;
 use xui_core::widget::{ComboBox, Label, Lucide, NumberField, Split, StatusBar, ToggleButton};
 use xui_core::{Dip, Insets};
 
+use rivet_assets::Map;
+
+use super::fields::{ThingHandles, panel};
 use super::paint::{map_painter, palette_painter};
 use super::pane::Pointer;
+use super::part::{Part, part};
 use super::state::{Guide, State};
 use super::surface::Surface;
 use super::view::MapMsg;
@@ -31,14 +36,18 @@ pub(super) fn panel_width(width: Dip) -> Dip {
 
 /// The widgets the view changes after mounting.
 pub(super) struct Handles<M: 'static> {
-    pub tools: [Handle<ToggleButton<M>>; 5],
+    pub tools: [Handle<ToggleButton<M>>; 7],
     pub split: Handle<Split<M>>,
     pub canvas: Handle<Surface<M>>,
     pub palette: Handle<Surface<M>>,
     pub tile_set: Handle<ComboBox<M>>,
     pub width: Handle<NumberField<M>>,
     pub height: Handle<NumberField<M>>,
+    pub block: Handle<ComboBox<M>>,
     pub zoom: Handle<Label<M>>,
+    pub tile_part: Handle<Part<M>>,
+    pub thing_part: Handle<Part<M>>,
+    pub things: ThingHandles<M>,
     pub status: Handle<StatusBar<M>>,
 }
 
@@ -52,13 +61,17 @@ impl<M: 'static> Default for Handles<M> {
             tile_set: Handle::new(),
             width: Handle::new(),
             height: Handle::new(),
+            block: Handle::new(),
             zoom: Handle::new(),
+            tile_part: Handle::new(),
+            thing_part: Handle::new(),
+            things: ThingHandles::default(),
             status: Handle::new(),
         }
     }
 }
 
-type Lift<M> = Rc<dyn Fn(MapMsg) -> M>;
+pub(super) type Lift<M> = Rc<dyn Fn(MapMsg) -> M>;
 
 pub(super) fn build<M: 'static>(
     state: &Rc<RefCell<State>>,
@@ -72,7 +85,7 @@ pub(super) fn build<M: 'static>(
         .child(separator())
         .child(
             split(
-                tile_panel(state, handles, pictures, &lift),
+                side_panel(state, handles, pictures, &lift),
                 column().child(
                     surface(state, &handles.canvas, &lift, map_painter, MapMsg::Canvas).fill(1),
                 ),
@@ -86,9 +99,22 @@ pub(super) fn build<M: 'static>(
 }
 
 /// A message of the host for the view's `msg`.
-fn on<M: 'static>(lift: &Lift<M>, msg: MapMsg) -> impl Fn() -> Option<M> + 'static {
+pub(super) fn on<M: 'static>(lift: &Lift<M>, msg: MapMsg) -> impl Fn() -> Option<M> + 'static {
     let lift = Rc::clone(lift);
     move || Some(lift(msg))
+}
+
+/// What the button of a tool shows.
+fn icon(tool: Tool) -> Lucide {
+    match tool {
+        Tool::Pencil => Lucide::Pencil,
+        Tool::Rectangle => Lucide::Square,
+        Tool::Fill => Lucide::PaintBucket,
+        Tool::Eraser => Lucide::Eraser,
+        Tool::Picker => Lucide::Pipette,
+        Tool::Things => Lucide::Ghost,
+        Tool::Camera => Lucide::Camera,
+    }
 }
 
 fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
@@ -99,6 +125,7 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
     for (tool, handle) in Tool::ALL.into_iter().zip(&handles.tools) {
         let lift = Rc::clone(lift);
         let button = toggle_button(tool.label())
+            .icon(icon(tool))
             .on_toggle(move |_| lift(MapMsg::Tool(tool)))
             .bind(handle);
         bar = bar.child(button);
@@ -154,6 +181,25 @@ fn view_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
         )
 }
 
+/// The tiles, or in their place the things.
+fn side_panel<M: 'static>(
+    state: &Rc<RefCell<State>>,
+    handles: &Handles<M>,
+    pictures: &[String],
+    lift: &Lift<M>,
+) -> Layout<M> {
+    let tiles = tile_panel(state, handles, pictures, lift);
+    let things = panel(&handles.things, lift);
+    column().child(
+        stack()
+            .children((
+                part(tiles).bind(&handles.tile_part).fill(1),
+                part(things).bind(&handles.thing_part).fill(1),
+            ))
+            .fill(1),
+    )
+}
+
 fn tile_panel<M: 'static>(
     state: &Rc<RefCell<State>>,
     handles: &Handles<M>,
@@ -185,6 +231,7 @@ fn tile_panel<M: 'static>(
             )
             .fill(1),
         )
+        .child(block_row(handles, lift))
         .child(label("Map size in tiles").caption())
         .child(
             row()
@@ -195,6 +242,23 @@ fn tile_panel<M: 'static>(
                 .child(side(&handles.height))
                 .child(spacer())
                 .child(button("Resize").on_click_with(on(lift, MapMsg::Resize))),
+        )
+}
+
+/// How large the squares are that the map numbers.
+fn block_row<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
+    let names = Map::BLOCKS.map(|side| format!("{side} px"));
+    let changed = Rc::clone(lift);
+    row()
+        .gap(4)
+        .align(Align::Center)
+        .child(label("Side of a tile"))
+        .child(spacer())
+        .child(
+            combo_box(&names.each_ref().map(String::as_str))
+                .on_select(move |index| changed(MapMsg::Block(index)))
+                .bind(&handles.block)
+                .width(84),
         )
 }
 

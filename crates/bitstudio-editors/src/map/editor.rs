@@ -19,16 +19,22 @@ pub enum Tool {
     Eraser,
     /// Take the stamp from the map.
     Picker,
+    /// Place, move and choose things.
+    Things,
+    /// Move the camera, to see what is there with it.
+    Camera,
 }
 
 impl Tool {
     /// Every tool, in toolbar order.
-    pub const ALL: [Tool; 5] = [
+    pub const ALL: [Tool; 7] = [
         Tool::Pencil,
         Tool::Rectangle,
         Tool::Fill,
         Tool::Eraser,
         Tool::Picker,
+        Tool::Things,
+        Tool::Camera,
     ];
 
     /// The name shown on the toolbar.
@@ -39,7 +45,14 @@ impl Tool {
             Tool::Fill => "Fill",
             Tool::Eraser => "Eraser",
             Tool::Picker => "Picker",
+            Tool::Things => "Things",
+            Tool::Camera => "Camera",
         }
+    }
+
+    /// Whether it works on pixels of the level and not on the cells of the map.
+    pub fn is_for_level(self) -> bool {
+        matches!(self, Tool::Things | Tool::Camera)
     }
 }
 
@@ -112,7 +125,7 @@ impl Editor {
             Tool::Fill => {
                 tools::flood(&mut self.document, &self.stamp, cell);
             }
-            Tool::Rectangle | Tool::Picker => {}
+            Tool::Rectangle | Tool::Picker | Tool::Things | Tool::Camera => {}
         }
     }
 
@@ -130,7 +143,7 @@ impl Editor {
                 let empty = Stamp::single(Map::EMPTY);
                 tools::pencil(&mut self.document, &empty, start, from, cell);
             }
-            Tool::Rectangle | Tool::Fill | Tool::Picker => {}
+            Tool::Rectangle | Tool::Fill | Tool::Picker | Tool::Things | Tool::Camera => {}
         }
     }
 
@@ -152,7 +165,7 @@ impl Editor {
                     }
                 }
             }
-            Tool::Pencil | Tool::Eraser | Tool::Fill => {}
+            Tool::Pencil | Tool::Eraser | Tool::Fill | Tool::Things | Tool::Camera => {}
         }
         self.document.end_stroke();
     }
