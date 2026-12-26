@@ -20,7 +20,10 @@ use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
 use crate::trees::Trees;
 use crate::types::Type;
-use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
+use crate::{
+    Files, Options, PRELUDE_FILE, Source, assets, collect, copies, debug, inline, prune, sound,
+    things,
+};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 pub const MAX_TABLE_BYTES: usize = 32 * 1024;
@@ -410,10 +413,13 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
         let _ = cx.error::<()>(crossed.copied().unwrap_or_default(), message);
         return;
     }
-    let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(id)| {
+    let circle = prune::recursion(funcs).unwrap_or_else(|prune::TooDeep(chain)| {
         let message = "too many functions call each other in a row";
-        let span = spans.get(id.index()).copied().unwrap_or_default();
-        let _ = cx.error::<()>(span, message);
+        // The last of them that is the program's own: the library's have no
+        // place to be shown, and nor have the compiler's.
+        let own = chain.iter().rev().filter_map(|id| spans.get(id.index()));
+        let span = own.copied().find(|span| span.file != PRELUDE_FILE);
+        let _ = cx.error::<()>(span.unwrap_or_default(), message);
         None
     });
     if let Some(cycle) = circle {

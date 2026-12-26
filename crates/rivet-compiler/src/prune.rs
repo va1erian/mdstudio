@@ -6,8 +6,9 @@ use rivet_mir::{Expr, Func, FuncId, GlobalId, Program, Stmt, TableId};
 /// the compiler.
 const MAX_CALLS: usize = 128;
 
-/// More than [`MAX_CALLS`] functions call each other in a row, up to this one.
-pub struct TooDeep(pub FuncId);
+/// More than [`MAX_CALLS`] functions call each other in a row: those that were
+/// followed, the outermost first.
+pub struct TooDeep(pub Vec<FuncId>);
 
 /// The first circle of functions calling each other, ending where it begins.
 pub fn recursion(funcs: &[Func]) -> Result<Option<Vec<FuncId>>, TooDeep> {
@@ -37,7 +38,7 @@ fn search(
     // order of the declarations does not matter.
     let known = heights[id.index()];
     if path.len() + known.max(1) > MAX_CALLS {
-        return Err(TooDeep(id));
+        return Err(TooDeep(path.iter().copied().chain([id]).collect()));
     }
     if known > 0 {
         return Ok(None);

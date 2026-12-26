@@ -114,3 +114,23 @@ fn a_pool_that_is_too_large_is_reported_where_it_crossed_the_limit() {
     let name = &sounds[span.start as usize..span.end as usize];
     assert_eq!(name, "S31", "{problems:?}");
 }
+
+/// The chain may end in the library, whose lines are not the program's.
+#[test]
+fn a_chain_that_is_too_long_is_reported_in_the_program() {
+    let mut source: String = (0..125)
+        .map(|i| format!("fn f{i}() {{ f{}(); }}\n", i + 1))
+        .collect();
+    source += "fn f125() { front.text(2, 2, \"A\"); }\non start { f0(); }";
+    let problems = try_compile(&source, Target::Pc).expect_err("too deep");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].span.file, 0, "{problems:?}");
+}
+
+#[test]
+fn what_follows_an_arms_block_is_not_part_of_it() {
+    let found = messages("fn f() { let x = match 1 { 1 => { 5 } + 1, _ => 0 }; }");
+    assert!(found[0].contains("expected a value"), "{found:?}");
+    let body = "let v: i32 = match 1 { 1 => ({ 5 }) + 1, _ => 0 }; log(v);";
+    assert_eq!(logs("", body), [6]);
+}
