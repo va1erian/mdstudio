@@ -205,6 +205,16 @@ fn likeness(a: &[[f32; 2]], b: &[[f32; 2]]) -> f32 {
     dot(&a, &b) / (dot(&a, &a) * dot(&b, &b)).sqrt()
 }
 
+/// The same, if one may be up to half a frame later than the other: the Super Nintendo's
+/// sound processor has a clock of its own, so it drifts from the pictures.
+fn likeness_nearby(a: &[[f32; 2]], b: &[[f32; 2]]) -> f32 {
+    let half = rivet_machine::SAMPLE_RATE as usize / 120;
+    let end = a.len().min(b.len()) - half;
+    let later = likeness(&a[half..half + end], &b[..end]);
+    let earlier = likeness(&a[..end], &b[half..half + end]);
+    likeness(a, b).max(later).max(earlier)
+}
+
 /// A second of sound from the first note on.
 fn from_first(samples: &[[f32; 2]]) -> &[[f32; 2]] {
     let second = rivet_machine::SAMPLE_RATE as usize;
@@ -282,7 +292,7 @@ fn a_song_can_start_anywhere() {
         assert_eq!(start, 0);
         assert!(turned > from - 120, "{turned}");
         for (place, target) in Target::ALL.into_iter().enumerate() {
-            let same = likeness(&whole[place], &part[place]);
+            let same = likeness_nearby(&whole[place], &part[place]);
             println!("{target:?} from {from}: {same:.3}");
             assert!(same > 0.95, "{target:?} from {from}: {same}");
         }
