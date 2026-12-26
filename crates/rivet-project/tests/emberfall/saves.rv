@@ -1,0 +1,82 @@
+// Added to the game by its test of saved games.
+
+// Everything that a save holds. `start` 0 is the state of a new game; every other gives
+// each value one of its own, and none that a new game has.
+fn mix(start: i16) {
+    let new = start == 0;
+    party.size = if new { 0 } else { 3 };
+    party.gold = if new { 30 } else { 70000 as i32 + start as i32 };
+    for i in 0..3 {
+        hero.level[i] = if new { 1 } else { start + i };
+        hero.xp[i] = if new { 0 as i32 } else { 100000 as i32 * start as i32 + i as i32 };
+        hero.most_hp[i] = if new { 0 } else { 300 + start + i };
+        hero.hp[i] = if new { 0 } else { 200 + start + i };
+        hero.most_mp[i] = if new { 0 } else { 60 + start + i };
+        hero.mp[i] = if new { 0 } else { 30 + start + i };
+        hero.weapon[i] = if new { Item::Dagger } else { WEAPONS[3 + i] };
+        hero.armor[i] = if new { Item::Tunic } else { ARMORS[1 + i] };
+    }
+    for i in 0..15 { hero.stats[i] = if new { 0 } else { start + 10 + i }; }
+    for i in 0..ITEMS { bag[i] = if new { 0 as u8 } else { (start + 20 + i) as u8 }; }
+    for i in 0..flags.len() { flags[i] = !new && (i % 3 == 0 || i == 47); }
+    boat.area = if new { Area::World } else { Area::Coast };
+    boat.x = if new { 0 } else { start + 10 };
+    boat.y = if new { 0 } else { start + 11 };
+    boat.row = if new { 0 } else { start + 12 };
+    city.greeted = !new;
+    city.warned = !new;
+    den.told = !new;
+    den.won = if new { 0 } else { start + 300 };
+    den.lost = if new { 0 } else { start + 400 };
+    crystal = 0;
+}
+
+fn tell_all() {
+    log(party.size as i32);
+    log(party.gold);
+    for i in 0..3 {
+        log(hero.level[i] as i32);
+        log(hero.xp[i]);
+        log(hero.hp[i] as i32);
+        log(hero.most_hp[i] as i32);
+        log(hero.mp[i] as i32);
+        log(hero.most_mp[i] as i32);
+        log(hero.weapon[i] as i32);
+        log(hero.armor[i] as i32);
+    }
+    for i in 0..15 { log(hero.stats[i] as i32); }
+    for i in 0..ITEMS { log(bag[i] as i32); }
+    for i in 0..flags.len() { log(flags[i] as i32); }
+    log(boat.area as i32);
+    log(boat.x as i32);
+    log(boat.y as i32);
+    log(boat.row as i32);
+    log(city.greeted as i32);
+    log(city.warned as i32);
+    log(den.told as i32);
+    log(den.won as i32);
+    log(den.lost as i32);
+}
+
+// A save that is whole and makes no sense: the same two bytes over and over.
+fn nonsense(even: u8, odd: u8, bytes: i16) {
+    save.begin(0, SAVE_VERSION);
+    for i in 0..bytes { save.byte(if i & 1 == 0 { even } else { odd }); }
+    save.end();
+}
+
+// Every number that a list or a loop depends on.
+fn tell_bounds() {
+    let mut fine = standing() > 0 && crystal >= 0 && crystal < CRYSTALS && party.size >= 2 && party.size <= SEATS
+        && party.gold >= 0 && boat.x >= 0 && boat.y >= 0 && boat.row >= 0
+        && boat.x * 2 < AREA_MAPS[boat.area].width && boat.y * 2 < AREA_MAPS[boat.area].height;
+    for i in 0..SEATS {
+        fine = fine && hero.level[i] >= 1 && hero.level[i] <= MOST_LEVEL && hero.xp[i] >= 0
+            && hero.hp[i] >= 0 && hero.hp[i] <= hero.most_hp[i] && hero.most_hp[i] <= MOST_HP
+            && hero.mp[i] >= 0 && hero.mp[i] <= hero.most_mp[i] && hero.most_mp[i] <= MOST_MP
+            && ITEM_KIND[hero.weapon[i]] == Kind::Weapon && ITEM_KIND[hero.armor[i]] == Kind::Armor;
+    }
+    for i in 0..ITEMS { fine = fine && bag[i] <= MOST; }
+    for i in 0..15 { fine = fine && hero.stats[i] >= 0 && hero.stats[i] <= MOST_STAT; }
+    log(fine as i32);
+}

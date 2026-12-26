@@ -1,0 +1,74 @@
+// The crystals at which a journey is saved: a stone, and a crystal that hovers over it and
+// glitters now and then.
+//
+// Stone, crystal and glitter are sprites of their own. That takes no more video memory than
+// one picture of 32x32, and there is no more than that in a Super Nintendo's houses.
+
+let CRYSTAL = image("gfx/crystal.png", 16, 24);
+let CRYSTAL_FOOT = image("gfx/crystal_foot.png", 32, 16);
+// A small star and a large one.
+let GLINT = image("gfx/glint.png", 8, 8);
+
+// What hovers, and the pixel of the area where it is at its lowest.
+struct Hover { y: i16 }
+// A star on the crystal, and the pixel of the area that it goes around.
+struct Glitter { x: i16, y: i16 }
+
+// How high the crystal is, one after the other; it stays longest at both ends.
+let HOVER: [i16; 8] = [0, 0, 1, 2, 3, 3, 2, 1];
+// Where on the crystal the light is caught, one after the other.
+let GLINT_X: [i16; 4] = [5, -1, 9, 2];
+let GLINT_Y: [i16; 4] = [0, 9, 7, 14];
+
+// Puts a crystal into the area. `what` runs when the party looks at it.
+fn place_crystal(x: i16, y: i16, what: script) {
+    let left = x * 16;
+    let top = y * 16;
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: CRYSTAL_FOOT },
+        Depth { feet: 16 },
+        At { x: left - 8, y: top, column: x, row: y },
+        Solid,
+        Talk { what: what },
+    );
+    // Both are before the stone, and behind whoever stands below it.
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: CRYSTAL },
+        Depth { feet: 42 },
+        At { x: left, y: top - 21, column: x, row: y },
+        Hover { y: top - 21 },
+    );
+    spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: GLINT },
+        Depth { feet: 44 },
+        At { x: OUT_OF_SIGHT, y: top - 21, column: x, row: y },
+        Glitter { x: left, y: top - 21 },
+    );
+}
+
+// Left of every area.
+let OUT_OF_SIGHT: i16 = -1000;
+
+fn hover_height() -> i16 {
+    HOVER[screen.ticks >> 4 & 7]
+}
+
+system hover if view == View::Explore {
+    let up = hover_height();
+    for (at: mut At, hover: Hover) { at.y = hover.y - up; }
+}
+
+// A star grows and fades again within 16 frames, and then there is none for 48.
+system glitter if view == View::Explore {
+    let moment = screen.ticks & 63;
+    let place = screen.ticks >> 6 & 3;
+    let up = hover_height();
+    for (at: mut At, sprite: mut Sprite, star: Glitter) {
+        at.x = if moment < 16 { star.x + GLINT_X[place] } else { OUT_OF_SIGHT };
+        at.y = star.y + GLINT_Y[place] - up;
+        sprite.frame = if moment >= 5 && moment < 11 { 1 } else { 0 };
+    }
+}

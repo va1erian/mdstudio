@@ -1,9 +1,9 @@
-"""Chests, the gate of the cave, and flames, for Blender's Python: see `beasts.py`."""
+"""Chests, the crystal, the gate of the cave, and flames, for Blender's Python: see `beasts.py`."""
 
 import functools
 
 from beasts import flame
-from rig import ball, block, rod, scaled
+from rig import ball, block, frustum, group, rod, scaled
 
 WIDE, DEEP, HIGH = 26, 13, 9
 
@@ -40,6 +40,31 @@ def chest_open():
     block("eye", (WIDE - 6, 1.0, 7.4), (0, -DEEP / 2 + 0.8, HIGH + 5.0), (14, 0, 0), 0)
     for side in (-1, 1):
         block("brass", (4, 3.8, 11.8), (side * 10.6, -DEEP / 2 - 1.0, HIGH + 5.6), (14, 0, 0), 0.8)
+
+
+def spike(at, rings, lean=0):
+    """A crystal with six flat faces; `rings` says how thick it is at which heights. The
+    light catches the edge between two of its faces."""
+    side, front, up = at
+    with group(about=at, turn=(0, lean, 26)):
+        for (thick, low), (over, high) in zip(rings, rings[1:]):
+            frustum("crystal", thick, over, high - low, (side, front, up + low), sides=6)
+            ends = [(side - wide * 0.5, front + wide * 0.87, up + height)
+                    for wide, height in ((thick, low), (over, high))]
+            rod("glint", *ends, 0.45)
+
+
+def crystal():
+    """The crystal that hovers, with a point below as well."""
+    spike((0, 0, 0), ((0.1, 0), (6.2, 9.0), (6.2, 15.0), (0.1, 26.6)))
+
+
+def crystal_foot():
+    """The stone over which it hovers, with small ones that grow there."""
+    frustum("iron", 11.0, 10.0, 2.2, (0, 0, 0), flat=0.7)
+    frustum("iron", 8.4, 7.4, 2.0, (0, 0, 2.2), flat=0.7)
+    for side, high, lean in ((-7.0, 9.6, -20), (7.0, 7.6, 22)):
+        spike((side, 1.6, 1.8), ((1.9, 0), (2.8, high * 0.6), (0.1, high)), lean)
 
 
 def gate():
@@ -88,6 +113,7 @@ def small_flame(turn):
 
 PROPS = {
     "chest": chest, "chest_open": chest_open, "gate": gate,
+    "crystal": crystal, "crystal_foot": crystal_foot,
     **{f"fire{turn}": functools.partial(tongues, turn, 8.4, 30, 8.6) for turn in range(3)},
     **{f"flame{turn}": functools.partial(small_flame, turn) for turn in range(3)},
 }

@@ -56,6 +56,8 @@ LOOKS = {
     # The beasts of the snow.
     "rime": ((0.88, 0.90, 0.95), "f1 f3 white white", "f0"),
     "pale": ((0.88, 0.88, 0.95), "v2 v3 white white", "v0"),
+    # Where a journey is saved.
+    "crystal": ((0.10, 0.30, 0.90), "navy navy blue steel", "navy"),
 }
 
 # The step between the numbers of two materials in a picture, which has bytes.

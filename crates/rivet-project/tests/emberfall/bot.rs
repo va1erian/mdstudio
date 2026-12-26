@@ -111,6 +111,18 @@ impl Bot {
         }
     }
 
+    /// Switches the machine off and on; only its save memory stays.
+    pub fn reset(&mut self) {
+        self.machine.reset();
+        self.state = State::default();
+        self.cells.clear();
+    }
+
+    /// The save memory, if the game has written to it since this was last asked.
+    pub fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.machine.take_save()
+    }
+
     pub fn has(&self, flag: usize) -> bool {
         self.state.flags[flag / FLAGS] >> (flag % FLAGS) & 1 != 0
     }
@@ -139,7 +151,13 @@ impl Bot {
         }
     }
 
-    fn tap(&mut self, button: Button) {
+    pub fn wait(&mut self, frames: u32) {
+        for _ in 0..frames {
+            self.step(None);
+        }
+    }
+
+    pub fn tap(&mut self, button: Button) {
         for _ in 0..3 {
             self.step(Some(button));
         }
@@ -218,12 +236,17 @@ impl Bot {
         }
     }
 
+    /// The cell where the leader is.
+    pub fn cell(&self) -> (i32, i32) {
+        (self.state.x, self.state.y)
+    }
+
     /// Whether nothing is between the party and a cell of this area.
     pub fn can_reach(&self, x: i32, y: i32) -> bool {
         self.way_to((x, y)).is_some()
     }
 
-    fn is_at(&self, Place(area, house, x, y): Place) -> bool {
+    pub fn is_at(&self, Place(area, house, x, y): Place) -> bool {
         let here = &self.state;
         (here.area, here.x, here.y) == (area, x, y) && (area != HOUSE || here.house == house)
     }
