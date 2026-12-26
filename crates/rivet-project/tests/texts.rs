@@ -39,10 +39,15 @@ fn filler(name: &str, from: usize, count: usize) -> String {
 /// a component and a constant array. `before` and `between` are declarations that come before
 /// `MIDDLE` and `LAST`.
 fn program(before: &str, between: &str) -> String {
+    // A long filler that no longer fits leaves a hole at the end of `__TEXT`,
+    // which short texts would fall into. These fill it first.
+    let plug: Vec<String> = (0..40).map(|n| format!("\"p{n:03}\"")).collect();
+    let plug = format!("let PLUG: [text; 40] = [{}];", plug.join(", "));
     format!(
         r#"
         let OPENING = "{FIRST}";
         {before}
+        {plug}
         let CENTRE = "{MIDDLE}";
         {between}
         let END = "{LAST}";
@@ -98,8 +103,8 @@ fn picture(source: &str, target: Target) -> Vec<u8> {
     machine.picture().to_vec()
 }
 
-/// How many bytes each table of texts holds.
-fn tables(source: &str) -> Vec<usize> {
+/// The bytes of every table of texts, `__TEXT` first.
+fn tables(source: &str) -> Vec<Vec<i32>> {
     let mut unsaved = files();
     unsaved.insert("src/main.rv".into(), source.into());
     let program = project().check(Target::Pc, &unsaved).expect("it compiles");
@@ -110,11 +115,21 @@ fn tables(source: &str) -> Vec<usize> {
         "__FAR_TEXT_2",
         "__FAR_TEXT_3",
     ];
-    let size = |name: &&str| program.tables.iter().find(|t| t.name == *name);
+    let data = |name: &&str| program.tables.iter().find(|t| t.name == *name);
     names
         .iter()
-        .map(|n| size(n).map_or(0, |t| t.data.len()))
+        .map(|n| data(n).map_or(Vec::new(), |t| t.data.clone()))
         .collect()
+}
+
+/// The tables that hold `FIRST`, `MIDDLE` and `LAST`, by their places in `tables`.
+fn homes(tables: &[Vec<i32>]) -> [usize; 3] {
+    [FIRST, MIDDLE, LAST].map(|text| {
+        let mut stored = vec![text.len() as i32];
+        stored.extend(text.bytes().map(i32::from));
+        let holds = |t: &Vec<i32>| t.windows(stored.len()).any(|w| w == stored);
+        tables.iter().position(holds).expect("it is stored")
+    })
 }
 
 /// The long program looks like the short one, which keeps all its texts in the
@@ -136,9 +151,9 @@ fn looks_like_the_short_one(long: &str) {
 fn eighty_thousand_bytes_of_texts_show_on_every_machine() {
     let long = program(&filler("A", 0, 200), &filler("B", 200, 200));
     let held = tables(&long);
-    assert!(held.iter().sum::<usize>() > 80_000);
+    assert!(held.iter().map(Vec::len).sum::<usize>() > 80_000);
     // The middle text is in the first far table and the last in the second.
-    assert!(held[1] > 8000 && held[2] > 1, "{held:?}");
+    assert_eq!(homes(&held), [0, 1, 2]);
     looks_like_the_short_one(&long);
 }
 
@@ -147,7 +162,8 @@ fn texts_in_every_table_are_read() {
     // The middle text is in the second far table and the last in the fourth.
     let long = program(&filler("A", 0, 330), &filler("B", 330, 420));
     let held = tables(&long);
-    assert!(held.iter().all(|&bytes| bytes > 1), "{held:?}");
+    assert!(held.iter().all(|table| table.len() > 1));
+    assert_eq!(homes(&held), [0, 2, 4]);
     looks_like_the_short_one(&long);
 }
 

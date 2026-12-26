@@ -26,7 +26,11 @@ fn __text_len(t: text) -> i16 {
 }
 
 fn __text_at(t: text, at: i16) -> u8 {
-    if at < 0 || at >= __text_len(t) { return 0; }
-    if t as u16 >= __FAR_TEXTS { return __far_byte(t, 1 + at as u16); }
+    // The kind of text is asked once, as programs read letter by letter.
+    if t as u16 >= __FAR_TEXTS {
+        if at < 0 || at >= __far_byte(t, 0) as i16 { return 0; }
+        return __far_byte(t, 1 + at as u16);
+    }
+    if at < 0 || at >= __TEXT[t as u16] as i16 { return 0; }
     __TEXT[t as u16 + 1 + at as u16]
 }
