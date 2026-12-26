@@ -69,9 +69,9 @@ impl<'a> Lowerer<'_, 'a> {
             let mut ends = false;
             let mut failed = false;
             for stmt in &block.stmts {
-                let before = l.cx.problems.len();
+                let before = (l.cx.problems.len(), l.refused);
                 ends |= l.stmt(stmt);
-                failed |= l.cx.problems.len() != before;
+                failed |= (l.cx.problems.len(), l.refused) != before;
             }
             let value = match &block.tail {
                 Some(tail) => {

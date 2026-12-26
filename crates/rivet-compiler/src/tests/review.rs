@@ -211,11 +211,18 @@ fn a_match_with_too_many_patterns_is_refused_where_it_gets_too_long() {
         format!("match x {{ {outer} _ => {{}} }}\n let a = 1; log(a as i32);"),
         format!("match x {{ {outer} _ => {inner} }}"),
         format!("let v: i32 = match x {{ {outer} _ => 0 }}; log(v);"),
+        // As a statement of its own it has no value to be found missing.
+        format!("match x {{ {outer} _ => {{ log(1); }} }};"),
     ] {
         let source = format!("fn f(x: i32) {{ {body} }}\nfn g() {{}}\non start {{ f(1); g(); }}");
         let found = messages(&source);
         assert_eq!(found.len(), 1, "{found:?}");
     }
+    let source = format!(
+        "fn f(x: i32) -> i32 {{ match x {{ {outer} _ => {{ return 0; }} }}; }}
+        on start {{ log(f(1)); }}"
+    );
+    assert_eq!(messages(&source).len(), 1);
     // Those beside each other do not add up.
     let one = "match x { 1 | 2 | 3 => {} _ => {} }";
     let many = format!("fn f(x: i32) {{ {} }}", one.repeat(500));

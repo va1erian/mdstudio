@@ -43,7 +43,10 @@ impl<'a> Lowerer<'_, 'a> {
                 "an array can only be the value of a constant or a global",
             ),
             ExprKind::Struct(init) => self.struct_value(span, &init.name),
-            ExprKind::Broken => Err(Reported),
+            ExprKind::Broken => {
+                self.refused += 1;
+                Err(Reported)
+            }
         }
     }
 
