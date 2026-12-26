@@ -9,6 +9,34 @@
     c  counter        b  bed            _  floor          #  wall
     t  carpet         l  barrel         ,  cave floor     %  cave wall
     @  nothing        A  altar          X  crystal, and x above it
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
+    M  masonry        L  lamp           m  market stall   g  cabbages
+    a  anvil
 
 One can stand behind the uppermost pixels of a thing, but not in it, so what is
 higher than its own cell closes the cells above it as well.
@@ -24,30 +52,46 @@ def layout(text):
 
 VILLAGE = layout(
     """
-YYYYYYYYYYYYYYYYYYYYYYYYYYYY
-TY[RRRRR]TYYTYYTYYTY[RRRRR]Y
-YY[RRRRR]..*......*.[RRRRR]T
-YT[RRRRR]...........[RRRRR]Y
-TYpppppppFF..*..*...pppppppT
-YYppppppp...........pppppppY
-YTpQpDpQp...-----...pQpDpQpT
-TY.*.-------------------.*YY
-YY....---.---uu----------.YT
-YT.*......---uu----..---..TY
-TY.~~~~...--------..*....*YT
-YY~~~~~~*..------ww.*.iiiiTY
-YT~~~~~~..*.---..ww...iiiiYT
-TY.~~~~[RRRRR]-.*...[RRRRR]Y
-YY..*..[RRRRR]-.....[RRRRR]T
-YT.....[RRRRR]-...*.[RRRRR]Y
-TY.*...ppppppp-.....pppppppT
-YY.FFFFppppppp-..*..pppppppY
-YT.....pQpDpQpC-.*..pQpDpQpT
-TY.*.*...----------------.YY
-YY.FFFF..*.*..---..*.....*YT
-YYYYYYYYYYYYY.s--.YYYYYYYYYY
-YTYYTYYTYYTYYY.--YYTYYTYYTYY
-TYYTYYTYYTYYTY.--YTYYTYYTYYT
+YYYYYYYYYYYYMMMMMMMMMMMMMMMMMMMMYYYYYYYYYYYY
+TYYTYYTYYTYYMMMMMMMMMMMMMMMMMMMMYYTYYTYYTYYT
+YY[RRRRR]YTYMMMMMMMMMMMMMMMMMMMMYTY[RRRRR]YY
+YT[RRRRR]TYYMMMMMMMMMMMMMMMMMMMMYYT[RRRRR]TY
+TY[RRRRR]YYTMMMMMMMMMMMMMMMMMMMMTYY[RRRRR]YT
+YYppppppp...MMMMMMMMMMMMMMMMMMMM...pppppppYY
+YTppppppp...MMMMMMMMMDDMMMMMMMMM...pppppppTY
+TYpQpDpQp...--------------------...pQpDpQpYT
+YY...----------------------------------...YY
+YT...----------------------------------...TY
+TY.........*.L----------------L....*......YT
+YY[RRRRR].....----------------.....[RRRRR]YY
+YT[RRRRR].....----------------..*..[RRRRR]TY
+TY[RRRRR].....-------uu-------..ww.[RRRRR]YT
+YYppppppp.....-------uu-------..ww.pppppppYY
+YTppppppp..C..----------------.....pppppppTY
+TYpQpDpQp.....----------------.....pQpDpQpYT
+YY...----------------------------------...YY
+YT...----------------------------------...TY
+TY............L-mmm------mmm-L..FFFFFFFFF.YT
+YY..~~~~~~.....-mmm------mmm-...iiigggiii.YY
+YT.~~~~~~~~....--------------...gggiiiggg.TY
+TY.~~~~~~~~....-mmm------mmm-.............YT
+YY..~~~~~~..*..-mmm------mmm-.............YY
+YT.........*...*....----...*.....*........TY
+TY[RRRRR]..[RRRRR]..----..[RRRRR]..[RRRRR]YT
+YY[RRRRR]..[RRRRR]..----..[RRRRR]..[RRRRR]YY
+YT[RRRRR]..[RRRRR]..----..[RRRRR]..[RRRRR]TY
+TYppppppp..ppppppp..----..ppppppp..pppppppYT
+YYppppppp..ppppppp..----..ppppppp..pppppppYY
+YTpQpDpQp..pQpDpQp..----.spQpDpQp.apQpDpQpTY
+TY...----------------------------------...YT
+YY...----------------------------------...YY
+MMMMMMMMMMMMMMMMMMMMM--MMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMM--MMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMM--MMMMMMMMMMMMMMMMMMMMM
+MMMMMMMMMMMMMMMMMMMMM--MMMMMMMMMMMMMMMMMMMMM
+TYYTYYTYYTYYTYYTYYTY.--.YTYYTYYTYYTYYTYYTYYT
+YYTYYTYYTYYTYYTYYTYY.--.YYTYYTYYTYYTYYTYYTYY
+YTYYTYYTYYTYYTYYTYYT.--.TYYTYYTYYTYYTYYTYYTY
 """
 )
 

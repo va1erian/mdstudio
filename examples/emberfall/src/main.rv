@@ -1,10 +1,11 @@
-// Emberfall: a small role-playing game. A village has lost its flame, and a
+// Emberfall: a small role-playing game. A city has lost its flame, and a
 // party of adventurers with diced stats goes to fetch it back.
 //
 // main.rv     the title, and how a game begins
 // actions.rv  what a script can do: give, set a flag, move someone, warp, ...
 // battle.rv   a fight, round by round
 // blows.rv    what fighters do on their turn, and how it looks
+// den.rv      the dice den, a game for gold
 // foes.rv     the monsters and where they live
 // ground.rv   what one stands on; written with the pictures by tools/emberfall_art
 // items.rv    objects and equipment, each with its script
@@ -32,7 +33,7 @@ fn opening() {
     title();
     make_party();
     prologue();
-    warp(Area::Village, 14, 16, Dir::Up);
+    into_village();
 }
 
 let LOGO_WIDE: i16 = 28;
@@ -69,5 +70,5 @@ fn prologue() {
     lights_on();
     say("For three hundred years the flame of Emberfall kept the night away.");
     say("Last winter it went out. Since then the sun is pale, and things crawl out of the woods.");
-    say("Two strangers have come to the village gate...");
+    say("Two strangers have come to the gate of the city...");
 }

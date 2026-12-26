@@ -1,7 +1,8 @@
-"""The people of the castle, dressed, for Blender's Python: see `costumes.py`."""
+"""The people of the castle, dressed, for Blender's Python: see `costumes.py`. The
+captain is in `dress_city.py`."""
 
 from costumes import belt, head
-from rig import arms, ball, block, chest, face, frustum, legs, limb, rod, skirt, skull
+from rig import arms, ball, block, face, frustum, limb, rod, skirt, skull
 
 
 def king(pose, eyes):
@@ -39,32 +40,6 @@ def crown():
     ball("red", (6.4, 6.2, 3.0), (0, -1.0, 24.6))
 
 
-def captain(pose, eyes):
-    """Captain Ysra: steel, a red cape, and dark hair in a plait."""
-    legs(pose, "steel", "iron")
-    chest(pose, "steel")
-    low = pose["sink"]
-    frustum("steel", 6.0, 4.8, 3.0, (0, 0, 3.4 - low * 0.8), flat=0.86)
-    belt(pose, "gold", "red")
-    for side in (-1, 1):
-        ball("steel", (2.9, 2.8, 2.3), (side * 4.8, 0, 11.7 - low))
-    arms(pose, "iron", "steel")
-    frustum("red", 6.2, 3.8, 10.4 - low * 0.6, (0, -2.5, 1.8), flat=0.5)
-    frustum("red", 4.8, 4.0, 1.8, (0, 0, 11.4 - low), flat=0.9)
-    with head(pose):
-        skull()
-        face(eyes)
-        ball("hair", (8.0, 7.4, 7.6), (0, -1.6, 18.8))
-        for side in (-1, 1):
-            limb("hair", (side * 6.7, 0.8, 19.0), (side * 6.6, 0.6, 14.4), 1.6)
-        ball("hair", (4.2, 2.4, 2.0), (-2.4, 4.8, 22.4))
-        # The plait hangs over her left shoulder, and is held by gold.
-        for step in range(5):
-            ball("hair", (2.1, 2.0, 1.9), (5.6 + step * 0.3, -3.6 + step * 1.2, 13.6 - step * 2.2))
-        ball("gold", (1.7, 1.7, 1.2), (6.8, 2.2, 3.4))
-        frustum("gold", 7.9, 7.8, 1.3, (0, -1.0, 21.4)).rotation_euler.x = 0.14
-
-
 def steward(pose, eyes):
     """Lady Wynn, who keeps the king's house: a dark dress, high hair and many keys."""
     skirt(pose, "iron", "gold", 6.8)
@@ -88,4 +63,4 @@ def steward(pose, eyes):
         ball("ginger", (3.8, 1.8, 1.8), (1.8, 5.0, 22.0))
 
 
-COSTUMES = {make.__name__: make for make in (king, captain, steward)}
+COSTUMES = {make.__name__: make for make in (king, steward)}

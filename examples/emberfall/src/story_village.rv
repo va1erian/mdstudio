@@ -1,68 +1,125 @@
-// The city of Emberfall.
+// The city of Emberfall: its streets, its gates, and who stands about in them.
+
+// The place before the brazier, which the bell knows and where the flame comes back.
+let SQUARE_X: i16 = 21;
+let SQUARE_Y: i16 = 15;
+// The two cells below the gate of the castle, where the captain stands with a guard.
+let GATE_X: i16 = 21;
+let GATE_Y: i16 = 7;
+
+// What has been said once, and need not be said again.
+struct City { greeted: bool, warned: bool }
+let mut city = City {};
 
 fn fill_village() {
-    trap(5, 6, door_elder);
-    trap(23, 6, door_inn);
-    trap(10, 18, door_shop);
-    trap(23, 18, door_ranger);
-    trap(15, 23, village_gate);
-    trap(16, 23, village_gate);
-    // The brazier and the well are two cells wide.
-    for x in 13..15 { spot(x, 9, brazier); }
-    for x in 17..19 { spot(x, 12, well); }
-    spot(14, 21, village_sign);
-    if is(Flag::FlameBack) {
-        burning = true;
-        flame = spawn(
-            Pos { x: -64.0, y: 0.0 },
-            Sprite { image: FIRE },
-            // Whoever stands below the brazier is in front of its fire.
-            Depth { feet: 66 },
-            At { x: 208, y: 93, column: 13, row: 8 },
-        );
-        // Nobody walks through the flames.
-        for x in 13..15 { spawn(At { x: x * 16, y: 112, column: x, row: 7 }, Solid); }
+    trap(5, 7, door_elder);
+    trap(38, 7, door_inn);
+    trap(5, 16, door_shop);
+    trap(38, 16, door_den);
+    trap(5, 30, door_ranger);
+    trap(38, 30, door_smith);
+    trap(14, 30, door_baker);
+    trap(29, 30, door_nobody);
+    for x in GATE_X..GATE_X + 2 {
+        trap(x, GATE_Y - 1, castle_gate);
+        trap(x, 37, village_gate);
     }
-    person(VILLAGE_FOLK, 0, 9, 9, Dir::Down, woman).add(Wander { wait: 60 });
-    person(VILLAGE_FOLK, 1, 21, 10, Dir::Left, farmer).add(Wander { wait: 90 });
-    person(VILLAGE_FOLK, 2, 17, 21, Dir::Left, guard);
+    // The brazier and the well are two cells wide.
+    for x in 21..23 { spot(x, 14, brazier); }
+    for x in 32..34 { spot(x, 14, well); }
+    for x in 16..19 { spot(x, 20, fruit_stall); spot(x + 9, 20, fruit_stall); }
+    for x in 16..19 { spot(x, 23, root_stall); spot(x + 9, 23, root_stall); }
+    spot(25, 30, village_sign);
+    spot(11, 15, crate);
+    spot(34, 30, anvil);
+    if is(Flag::FlameBack) { light_brazier(); }
+    fill_streets();
+    fill_castle_gate();
+}
+
+fn light_brazier() {
+    burning = true;
+    flame = spawn(
+        Pos { x: -64.0, y: 0.0 },
+        Sprite { image: FIRE },
+        // Whoever stands below the brazier is in front of its fire.
+        Depth { feet: 66 },
+        At { x: 336, y: 173, column: 21, row: 13 },
+    );
+    // Nobody walks through the flames.
+    for x in 21..23 { spawn(At { x: x * 16, y: 192, column: x, row: 12 }, Solid); }
+}
+
+fn fill_streets() {
+    person(VILLAGE_FOLK, 0, 17, 14, Dir::Down, woman).add(Wander { wait: 60 });
+    person(VILLAGE_FOLK, 1, 31, 22, Dir::Up, farmer).add(Wander { wait: 90 });
+    person(VILLAGE_FOLK, 0, 19, 20, Dir::Right, market_woman);
+    person(VILLAGE_FOLK, 1, 11, 22, Dir::Left, angler);
+    person(VILLAGE_FOLK, 0, 30, 31, Dir::Left, gossip).add(Wander { wait: 120 });
+    person(VILLAGE_FOLK, 2, 27, 9, Dir::Down, watchman).add(Wander { wait: 30 });
+    person(VILLAGE_FOLK, 2, 23, 31, Dir::Left, guard);
+    if is(Flag::NewsHeard) && !is(Flag::HasBoat) {
+        person(VILLAGE_FOLK, 1, 18, 9, Dir::Down, messenger);
+    }
+}
+
+// The captain bars the gate until she trusts the party, and then stands beside it. When
+// the flame is back she is with the king.
+fn fill_castle_gate() {
+    let aside = if is(Flag::TrustWon) { 1 } else { 0 };
+    if !is(Flag::FlameBack) { person(CAPTAIN, 0, GATE_X - aside, GATE_Y, Dir::Down, captain); }
+    person(VILLAGE_FOLK, 2, GATE_X + 1 + aside, GATE_Y, Dir::Down, castle_guard);
 }
 
 let mut flame: Entity = none;
 
-// Whether a tile of the village is of the bowl of the brazier.
+// Whether a tile of the city is of the bowl of the brazier.
 fn in_bowl(x: i16, y: i16) -> bool {
-    y >> 1 == 7 && x >= 25 && x <= 30
+    y >> 1 == 12 && x >= 41 && x <= 46
 }
 
 system flicker if here == Area::Village && view == View::Explore && is(Flag::FlameBack) {
     if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
 }
 
-// The party comes in through the gate.
-fn into_village() { warp(Area::Village, 15, 22, Dir::Up); }
+// ---- Coming and going ----
 
-// The party comes out of the castle.
-fn out_of_castle() { warp(Area::Village, 15, 9, Dir::Down); }
+// The party comes in through the south gate.
+fn into_village() { warp(Area::Village, 21, 31, Dir::Up); }
+
+fn out_of_castle() { warp(Area::Village, GATE_X, GATE_Y + 1, Dir::Down); }
+
+// Where the bell rings the party home to.
+fn into_square() { warp(Area::Village, SQUARE_X, SQUARE_Y, Dir::Down); }
 
 fn enter_village() {
-    if is(Flag::MetElder) { return; }
-    say("Emberfall. The great brazier in the square is cold.");
+    if city.greeted { return; }
+    city.greeted = true;
+    say("Emberfall. The great brazier in the square is cold, and so is everybody's supper.");
 }
 
 fn leave_village() {
-    if is(Flag::MetElder) && !is(Flag::BanditBeaten) && trip.area == Area::World {
-        talk("Guard", "Stay on the road and you will be safe. Mostly.");
-    }
+    if trip.area != Area::World || city.warned { return; }
+    city.warned = true;
+    talk("Guard", "The mountains are in the north. Stay on the road and you will be safe. Mostly.");
 }
 
 fn village_gate() {
-    if !is(Flag::MetElder) {
-        talk("Guard", "The elder is waiting for you. His house has the red roof... well, the one in the north-west.");
+    if !is(Flag::MetCaptain) {
+        talk("Guard", "Leaving already? Nobody goes out these days without a word from Captain Ysra. She stands at the castle gate, up the street, past the brazier.");
         walk_party(Dir::Up);
         return;
     }
     run(out_of_village);
+}
+
+fn castle_gate() {
+    if !is(Flag::TrustWon) {
+        talk("Guard", "Not one step further!");
+        walk_party(Dir::Down);
+        return;
+    }
+    run(into_castle);
 }
 
 // Sends everybody one step back.
@@ -78,7 +135,69 @@ fn place_with_leader(e: Entity) {
     e[At].row = leader[At].row;
 }
 
-// ---- Outside ----
+// ---- The captain ----
+
+fn captain() {
+    if is(Flag::TrustWon) {
+        talk("Ysra", if is(Flag::QuestGiven) {
+            "East, over the bridge. If the wyrm eats you, I shall be very disappointed."
+        } else {
+            "The king is inside. Wipe your boots, and do not mention the cold. He knows."
+        });
+    } else if has(Item::Letter) {
+        read_letter();
+    } else if is(Flag::MetCaptain) {
+        talk("Ysra", "The camp is in the mountains, in the north. Bring me something I can hold in my hand. Stories I have.");
+    } else {
+        meet_captain();
+    }
+}
+
+fn meet_captain() {
+    talk("Ysra", "Halt. I am Ysra, captain of the guard. The king sees nobody whom I do not trust, and I do not trust anybody.");
+    talk("Ysra", "But I am short of people. There are bandits in the mountains, in the north. They have new boots and full bellies, and rob nobody. Who pays them?");
+    if ask("Will you look into their camp?") {
+        talk("Ysra", "Good. Here is something for the road. I counted it.");
+    } else {
+        talk("Ysra", "Then the gate stays shut. Take this anyway. People change their minds when they are cold.");
+    }
+    give_gold(40);
+    set(Flag::MetCaptain);
+}
+
+fn read_letter() {
+    talk("Ysra", "You are back, and in one piece. What is this?");
+    take(Item::Letter);
+    say("She reads the letter of Red Marn. Twice.");
+    talk("Ysra", "Paid to keep people away from the cave in the east. And signed with a white hand. The Pale Hand... I had hoped that was a story.");
+    set(Flag::TrustWon);
+    talk("Ysra", "The king has to hear this, and from you. I do not say this often: I was wrong. Go in.");
+    play(DOOR);
+    // Both step aside.
+    let mut other = none;
+    for (e: Entity, at: At, Person) {
+        if at.row == GATE_Y && at.column == GATE_X + 1 { other = e; }
+    }
+    step_aside(other, Dir::Right);
+    step_aside(who, Dir::Left);
+}
+
+fn step_aside(someone: Entity, dir: Dir) {
+    walk(someone, dir, 1);
+    someone[Walk].dir = Dir::Down;
+}
+
+fn castle_guard() {
+    if is(Flag::NewsHeard) && !is(Flag::HasBoat) {
+        talk("Guard", "Go right in! The king has been walking in circles since the messenger came.");
+    } else if is(Flag::TrustWon) {
+        talk("Guard", "Good day! I always said that you look honest. Not to her, of course.");
+    } else {
+        talk("Guard", "You have to speak with the captain. I only stand here.");
+    }
+}
+
+// ---- Things to look at ----
 
 fn brazier() {
     if is(Flag::FlameBack) {
@@ -101,26 +220,40 @@ fn well() {
     }
 }
 
+fn crate() {
+    if is(Flag::ChestCity) {
+        say("Carrots. Only carrots.");
+        return;
+    }
+    say("A crate of carrots. There is something below them that is not a carrot...");
+    set(Flag::ChestCity);
+    give(Item::Tonic);
+}
+
+fn anvil() {
+    say(if is(Flag::FlameBack) { "It is still warm. Hands off!" } else { "Cold iron. There is a spider's web on it." });
+}
+
+fn fruit_stall() {
+    say("Apples, carrots and melons. All of them raw, as everything this year.");
+}
+
+fn root_stall() {
+    say("A sign: Turnips, two for one. Another sign: Please.");
+}
+
 fn village_sign() {
-    say("North: the square. South: the world. Mind the woods.");
+    say("North: the market, the square, the castle. South: everything else.");
 }
 
-fn woman() {
-    if is(Flag::FlameBack) {
-        talk("Maud", "The children are playing outside again!");
-    } else {
-        talk("Maud", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
-    }
+// ---- Doors that stay shut ----
+
+fn door_baker() {
+    say(if is(Flag::FlameBack) { "There is a smell of bread! A voice: Come back in an hour!" } else { "A voice behind the door: The oven is as cold as a cellar! Go away, or bring a raw egg and an open mind!" });
+    walk_party(Dir::Down);
 }
 
-fn farmer() {
-    talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
-}
-
-fn guard() {
-    if party.size < 3 {
-        talk("Guard", "Finn the ranger lives in the house down here. A third bow would not hurt.");
-    } else {
-        talk("Guard", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
-    }
+fn door_nobody() {
+    say("Locked. A note on the door says that the key is below the mat. There is no mat.");
+    walk_party(Dir::Down);
 }

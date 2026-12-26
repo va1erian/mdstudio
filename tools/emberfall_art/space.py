@@ -54,9 +54,10 @@ FIGHT = ("idle", "ready", "strike", "cast", "kneel", "fallen")
 HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
-# Those who stand most of the time: their steps are the pictures of standing.
-STILL = ("chief",)
+# Those who never leave their place: their steps are the pictures in which they stand.
+STILL = ("chief", "captain", "steward", "gambler", "smith")
 HAVEN_FOLK = ("oona", "fisher", "child")
+DEN_FOLK = ("gambler", "smith", "sailor")
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -115,6 +116,10 @@ THINGS = {
     "cold_house": ((152, 112), (64, 104)), "cold_reeds": ((48, 40), (24, 28)),
     "lighthouse": ((80, 144), (28, 130)), "skiff": ((56, 32), (24, 24)), "smack": ((64, 64), (28, 54)),
     "nets": ((56, 40), (20, 32)),
+    "rampart": ((64, 72), (24, 68)), "bastion": ((48, 96), (20, 92)), "turret": ((64, 124), (24, 120)),
+    "gate_arch": ((40, 72), (16, 68)), "portal": ((40, 48), (16, 44)), "flame_banner": ((24, 40), (8, 38)),
+    "lamp": ((24, 48), (8, 44)), "stall": ((72, 56), (24, 48)), "anvil": ((32, 28), (12, 22)),
+    "cabbages": ((16, 16), (8, 14)), "pips": ((16, 16), (8, 12)), "hammer": ((16, 16), (8, 12)),
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
@@ -140,9 +145,8 @@ CASTLE_FOLK = ("captain", "steward")
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit", *HAVEN_FOLK, "boat") for view in WALK]
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, "bandit", "chief", "boat")
+    walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    castle = ["king-front", *(f"{who}-{view}" for who in CASTLE_FOLK for view in ("front", "back", "side"))]
-    still = [f"{who}-{view}" for who in STILL for view in ("front", "back", "side")]
-    return walks + fights + camps + castle + still
+    return ["king-front", *walks, *fights, *camps]

@@ -7,7 +7,7 @@ import numpy as np
 from frost import ROCK, berg, snow_fir
 from solids import lump, material
 from space import HORIZON
-from stagecraft import HEIGHT, WIDTH, Stamp, ground, paint, ramp, sky, size_at, sprinkle
+from stagecraft import HEIGHT, WIDTH, Stamp, ground, ramp, sky, size_at, sprinkle
 from vistas import grown, range_of
 
 

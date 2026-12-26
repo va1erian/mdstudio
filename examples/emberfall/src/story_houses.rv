@@ -1,20 +1,23 @@
 // The houses of Emberfall, and what all houses share.
 
 // All houses look alike inside. This is the door the party came through: that of the
-// elder, the inn, the shop, the ranger and the dice den, and from `HAVEN_HOUSES` on those
+// elder, the inn, the shop, the ranger, the dice den and the smith, and from `HAVEN_HOUSES` on those
 // of Haven, in `story_haven.rv`.
 let mut house: i16 = 0;
 // From this one on the people are those of `DEN_FOLK`.
 let DEN_HOUSES: i16 = 4;
 let HAVEN_HOUSES: i16 = 8;
 
-let HOUSE_X: [i16; 4] = [5, 23, 10, 23];
-let HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
+// The cells before the doors in the city.
+let HOUSE_X: [i16; 6] = [5, 38, 5, 5, 38, 38];
+let HOUSE_Y: [i16; 6] = [8, 8, 17, 31, 17, 31];
 
 fn door_elder() { go_inside(0); }
 fn door_inn() { go_inside(1); }
 fn door_shop() { go_inside(2); }
 fn door_ranger() { go_inside(3); }
+fn door_den() { go_inside(4); }
+fn door_smith() { go_inside(5); }
 
 fn go_inside(which: i16) {
     house = which;
@@ -42,9 +45,15 @@ fn fill_city_house() {
         0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
         1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
         2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
-        _ => if party.size < 3 { finn() } else { none },
+        3 => if party.size < 3 { finn() } else { none },
+        4 => person(DEN_FOLK, 0, 6, 5, Dir::Down, gambler),
+        _ => person(DEN_FOLK, 1, 6, 5, Dir::Down, smith),
     };
     if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
+    if house == 4 {
+        chest(2, 8, Item::Nothing, 35, Flag::ChestDen);
+        person(DEN_FOLK, 2, 10, 8, Dir::Left, old_sailor).add(Wander { wait: 100 });
+    }
 }
 
 // Finn at home: a hero who has not joined yet.
@@ -56,20 +65,21 @@ fn finn() -> Entity {
 }
 
 fn elder() {
-    if is(Flag::FlameBack) {
+    if is(Flag::NewsHeard) {
+        talk("Elder", "Other cities, too? Then somebody is collecting flames. In my day people collected spoons.");
+    } else if is(Flag::FlameBack) {
         talk("Elder", "Songs will be sung about you. Short ones, but still.");
     } else if has(Item::Ember) {
         talk("Elder", "You have it! Quick, to the brazier in the square!");
+    } else if is(Flag::QuestGiven) {
+        talk("Elder", "A wyrm! So that is what it was. It must be a warm wyrm by now. Follow the road to the east.");
     } else if is(Flag::MetElder) {
-        talk("Elder", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
+        talk("Elder", "The king knows more than he says. Win over his captain, and she will let you in to him.");
     } else {
-        talk("Elder", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
-        if ask("Will you bring the ember back?") {
-            talk("Elder", "Bless you. Take this for the road.");
-        } else {
-            talk("Elder", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
-        }
-        give_gold(40);
+        talk("Elder", "Strangers! Sit down. I would offer you tea, but it would be a cold one.");
+        talk("Elder", "The flame was lit three hundred years ago, by the first queen. Every hearth in the city was lit from it. One night last winter there was a wind from the east, and then there was nothing.");
+        talk("Elder", "Since then our fires are only pictures of fires. They shine, and warm nobody. The king has shut himself in. Take this, it was my wife's. It is good against the dark.");
+        give(Item::Dew);
         set(Flag::MetElder);
     }
 }
@@ -110,7 +120,7 @@ fn after_waking() {
 
 fn merchant() {
     talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
-    shop();
+    shop(Shop::Dora);
     talk("Dora", "Come back alive, dear.");
 }
 
@@ -135,4 +145,24 @@ fn ranger() {
     new.add(Follows { seat: 2 });
     walk(new, Dir::Down, 1);
     place_with_leader(new);
+}
+
+fn smith() {
+    if is(Flag::FlameBack) {
+        talk("Hagen", "Hear that? The forge! I had missed the noise. My wife had not.");
+    } else {
+        talk("Hagen", "My fire shines, but it does not burn. No heat, no forge. What you see is what I made before the winter. It is good. I made it.");
+    }
+    shop(Shop::Smith);
+    talk("Hagen", "Hold it by the end that does not cut.");
+}
+
+fn old_sailor() {
+    if is(Flag::HasBoat) {
+        talk("Old Tam", "The king's boat? She pulls to the left. Do not tell him that I know.");
+    } else if is(Flag::NewsHeard) {
+        talk("Old Tam", "Saltmere without a light... No ship finds that harbour in the dark. East, always east, that is all I can tell you.");
+    } else {
+        talk("Old Tam", "He holds at 18, always. So hold at 19, I say. Not that it ever helped me.");
+    }
 }

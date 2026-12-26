@@ -5,8 +5,6 @@ A head may look at us or away, so what is on its front is only hidden by the hea
 
 from mathutils import Vector
 
-import dress_peaks
-from dress_north import COSTUMES as NORTH
 from rig import arms, ball, block, chest, face, frustum, head, legs, limb, pose_of, rod, skirt, skull
 
 
@@ -224,8 +222,6 @@ def bandit(pose, eyes):
 
 COSTUMES = {make.__name__: make for make in (knight, ranger, mage, woman, farmer, guard, elder, innkeeper, merchant,
                                              bandit)}
-COSTUMES.update(dress_peaks.COSTUMES)
-COSTUMES.update(NORTH)
 
 
 # ---- What the heroes fight with ----
@@ -300,5 +296,9 @@ def dress(who, name, armed=False, eyes=True, nods=False):
 
 # The people of other places are dressed in files of their own, which use what is above.
 import dress_castle  # noqa: E402
+import dress_city  # noqa: E402
+import dress_north  # noqa: E402
+import dress_peaks  # noqa: E402
 
-COSTUMES.update(dress_castle.COSTUMES)
+for others in (dress_castle, dress_city, dress_north, dress_peaks):
+    COSTUMES.update(others.COSTUMES)

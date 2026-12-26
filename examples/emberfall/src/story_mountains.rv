@@ -28,7 +28,7 @@ fn fill_camp() {
     person(CHIEF, 0, 18, 7, Dir::Down, chief);
     person(BANDIT, 0, 15, 9, Dir::Down, cold_bandit);
     person(BANDIT, 0, 22, 9, Dir::Down, cook);
-    person(BANDIT, 0, 28, 8, Dir::Left, gambler);
+    person(BANDIT, 0, 28, 8, Dir::Left, camp_gambler);
     for x in 24..26 { spot(x, 5, map_table); }
     spot(27, 6, coin_box);
     spot(13, 8, carrots);
@@ -188,7 +188,7 @@ fn cook() {
     }
 }
 
-fn gambler() {
+fn camp_gambler() {
     if is(Flag::TrustWon) {
         talk("Bandit", "My cousin runs a dice den in the city. He says that nobody cheats there. He says it a lot.");
     } else if is(Flag::ChiefBeaten) {

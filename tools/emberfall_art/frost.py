@@ -16,7 +16,6 @@ from land import mount
 from solids import box, cone, lump, material
 from space import CELL, SQUASH
 from swatch import ICE, ROAD, WATER
-from yard import round_wall
 
 ROCK = np.array((0.155, 0.185, 0.27))
 SNOW = (0.88, 0.93, 1.0)

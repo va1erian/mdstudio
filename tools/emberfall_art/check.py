@@ -19,8 +19,9 @@ PARTY = ["fighters", "effects", "slash"]
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {
     "world": (["world", "heroes", "bandit", "things"], [LAND, TOWN]),
-    "village": (["village", "heroes", "village_folk", "fire"], [LAND, TOWN]),
+    "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
     "house": (["house", "heroes", "house_folk", "things"], [ROOM, LAND]),
+    "den": (["house", "heroes", "den_folk", "things"], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things"], [STONE, SCALES]),
     "castle": (["castle", "heroes", "castle_folk", "things"], [HALL, ROOM]),
     "menu": (["camp", "campers", "fire"], [NIGHT]),
