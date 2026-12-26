@@ -43,6 +43,10 @@ impl<'a> Lowerer<'_, 'a> {
                 "an array can only be the value of a constant or a global",
             ),
             ExprKind::Struct(init) => self.struct_value(span, &init.name),
+            ExprKind::Broken => {
+                self.refused += 1;
+                Err(Reported)
+            }
         }
     }
 
@@ -59,7 +63,7 @@ impl<'a> Lowerer<'_, 'a> {
         )
     }
 
-    fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
+    pub(super) fn int(&mut self, span: Span, value: i64, want: Option<Type>) -> Checked<Value> {
         let ty = match want {
             Some(ty) if ty.is_number() || ty == Type::Tile => ty,
             _ if Type::I16.int_range().contains(&value) => Type::I16,

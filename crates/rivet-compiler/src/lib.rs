@@ -152,6 +152,8 @@ fn build(
     problems.sort_by_key(|p| (p.span.file, p.span.start));
     problems.dedup();
     if problems.is_empty() {
+        // A mistake of the compiler's, shown here and not by a backend.
+        debug_assert_eq!(program.out_of_range(), None);
         Ok(program)
     } else {
         Err(problems)
