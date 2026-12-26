@@ -85,6 +85,13 @@ pub fn colors_lines(function: &str) -> bool {
     matches!(function, "__gradient" | "__bar")
 }
 
+const THINGS_METHODS: &[(&str, &str)] = &[
+    ("open", "__things_open"),
+    ("look", "__things_look"),
+    ("clear", "__things_clear"),
+    ("count", "__things_count"),
+];
+
 /// Whether a prelude function gives lines of a playfield a scroll.
 pub fn scrolls_lines(function: &str) -> bool {
     matches!(function, "__scroll_lines" | "__wave")
@@ -154,6 +161,10 @@ pub const COMPLETIONS: &[Completion] = &[
     word("save", "word", "(value: i16) -> i16"),
     word("save", "long", "(value: i32) -> i32"),
     word("save", "end", "() -> bool"),
+    word("things", "open", "(map)"),
+    word("things", "look", "(x, y), the corner of the screen"),
+    word("things", "clear", "()"),
+    word("things", "count", "(map, thing) -> i32"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
@@ -201,6 +212,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
     word("", "save", "the saved games"),
+    word("", "things", "what is placed in the level"),
     word("", "script", "the running script"),
     word("", "pad", "the first pad"),
     word("", "pad2", "the second pad"),
@@ -211,7 +223,16 @@ pub const COMPLETIONS: &[Completion] = &[
 pub fn is_object(name: &str) -> bool {
     matches!(
         name,
-        "front" | "back" | "canvas" | "screen" | "save" | "script" | "pad" | "pad2" | "target"
+        "front"
+            | "back"
+            | "canvas"
+            | "screen"
+            | "save"
+            | "things"
+            | "script"
+            | "pad"
+            | "pad2"
+            | "target"
     )
 }
 
@@ -230,6 +251,7 @@ pub fn object_method(object: &str, name: &str) -> Option<(&'static str, Option<u
         "screen" => (SCREEN_METHODS, None),
         "canvas" => (CANVAS_METHODS, None),
         "save" => (SAVE_METHODS, None),
+        "things" => (THINGS_METHODS, None),
         _ => return None,
     };
     let (_, function) = methods.iter().find(|(method, _)| *method == name)?;

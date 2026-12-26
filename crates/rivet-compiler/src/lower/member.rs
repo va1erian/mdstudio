@@ -261,6 +261,14 @@ impl<'a> Lowerer<'_, 'a> {
                 "set how many in rivet.toml: `letters = 100` under `[font]`",
             );
         }
+        if object == "things"
+            && name.text == "count"
+            && let [level, kind] = args
+        {
+            let number = Value::constant(Type::U8, self.kind(kind)?);
+            let level = Value::new(Type::Map, self.typed(level, Type::Map)?);
+            return self.call_with(name, id, vec![level, number], &[]);
+        }
         if object == "canvas" || name.text == "canvas" {
             self.canvas_size(name)?;
         }
@@ -268,6 +276,18 @@ impl<'a> Lowerer<'_, 'a> {
         self.cx.raster.scrolled |= builtins::scrolls_lines(function);
         let known = layer.map(|layer| Value::constant(Type::U8, i32::from(layer)));
         self.call_with(name, id, known.into_iter().collect(), args)
+    }
+
+    /// The number of the kind of things that `value` names.
+    fn kind(&mut self, value: &Expr) -> Checked<i32> {
+        let found = match &value.kind {
+            ExprKind::Name(name) => self.cx.kinds.iter().position(|kind| kind == name),
+            _ => None,
+        };
+        match found {
+            Some(number) => Ok(number as i32),
+            None => self.cx.error(value.span, "expected the name of a thing"),
+        }
     }
 
     /// The size of the canvas, which the project must have set.

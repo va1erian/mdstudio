@@ -7,6 +7,7 @@ from PIL import Image
 
 import inks as colors
 import layout
+import levels
 from layout import AIR, TILE
 
 # Blender's Python has `bpy`, which the models need; this one only needs their sizes.
@@ -233,8 +234,6 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
         raise SystemExit("there are too many different tiles")
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    rows = [" ".join("." if cell is None else str(cell) for cell in row) for row in cells]
-    text = ["# Made by tools/tether_art.", "# tiles gfx/land.png",
-            f"map {layout.WIDTH} {layout.HEIGHT}", *rows]
-    (project / "maps/level.map").write_text("\n".join(text) + "\n", "utf-8", newline="\n")
+    levels.write(project / "maps/level.map", ["Made by tools/tether_art.", "tiles gfx/land.png"],
+                 [["." if cell is None else cell for cell in row] for row in cells])
     (project / "src/layout.rv").write_text(layout.source(first), "utf-8", newline="\n")

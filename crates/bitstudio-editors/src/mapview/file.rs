@@ -63,10 +63,12 @@ pub(super) fn read(path: &Path) -> Result<(Vec<u8>, Map), EditorError> {
     Ok((bytes, map))
 }
 
-/// Reads the tile set `relative` names in the project at `root`.
-pub(super) fn load_tiles(root: &Path, relative: &str) -> Result<TileSet, String> {
+/// Reads the tile set `relative` names in the project at `root`, in
+/// squares of `side` pixels.
+pub(super) fn load_tiles(root: &Path, relative: &str, side: u16) -> Result<TileSet, String> {
     let bytes = std::fs::read(root.join(relative))
         .map_err(|error| format!("Cannot read {relative}: {error}"))?;
     let picture = Picture::decode_png(&bytes).map_err(|error| format!("{relative}: {error}"))?;
-    TileSet::new(picture).ok_or_else(|| format!("{relative} is smaller than one 8x8 tile"))
+    TileSet::new(picture, side)
+        .ok_or_else(|| format!("{relative} is smaller than one {side}x{side} tile"))
 }

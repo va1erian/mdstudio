@@ -10,6 +10,7 @@ mod raster;
 mod review;
 mod scripts;
 mod sound_files;
+mod things;
 mod values;
 mod world;
 

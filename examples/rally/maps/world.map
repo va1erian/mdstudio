@@ -1,4 +1,6 @@
 # Made by tools/rally_art: the block in each square of the world.
+# tiles gfx/land.png
+# block 64
 map 16 16
 0 1 2 2 2 2 3 4 5 6 7 8 3 9 10 11
 12 13 14 15 16 17 18 19 20 10 21 13 18 19 22 11
@@ -16,3 +18,9 @@ map 16 16
 48 49 74 77 68 78 14 68 15 37 68 77 63 69 11 10
 6 11 20 44 79 11 6 11 25 26 11 44 45 11 11 6
 5 11 11 11 11 50 11 11 11 10 53 11 11 10 11 11
+thing car 278 822 number=0 lane=-10
+thing car 291 842 number=1 lane=10
+thing car 304 822 number=2 lane=-10
+thing car 317 842 number=3 lane=10
+thing car 330 822 number=4 lane=-10
+thing car 343 842 number=5 lane=10

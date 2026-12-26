@@ -61,6 +61,7 @@ pub fn offer(index: &Index, text: &str, caret: usize, sounds: bool) -> Option<Of
             .cloned()
             .unwrap_or_default(),
         _ if sounds => in_sound_file(index),
+        Some("@") => vec![Entry::new("place", "annotation", CompletionKind::Keyword)],
         _ => anywhere(index, text),
     };
     (!entries.is_empty()).then_some(Offer { start, entries })
@@ -234,6 +235,7 @@ mod tests {
         assert_eq!(words("STAR."), ["width", "height", "frames"]);
         assert_eq!(words("Mode::"), ["Play", "Over"]);
         assert_eq!(words("pad.pressed.").len(), 8);
+        assert_eq!(words("@pl"), ["place"]);
         assert!(words("v.x.").contains(&"clamp".to_owned()));
         assert!(!words("screen.").contains(&"put".to_owned()));
     }

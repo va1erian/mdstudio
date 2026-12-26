@@ -8,7 +8,7 @@ use xui_core::widget::Orientation;
 use xui_core::widget::scrollbar::{Scroll, thumb};
 use xui_core::{Dip, Px};
 
-use crate::map::{Camera, Cell, PointerButton};
+use crate::map::{Camera, Cell, PointerButton, Spot};
 
 /// The thickness of a scroll bar.
 const BAR: Dip = Dip(12.0);
@@ -91,6 +91,8 @@ pub(super) struct Pane {
     /// The widget's size.
     size: (i32, i32),
     dpi: u32,
+    /// Where the pointer was last.
+    pointer: (i32, i32),
     grab: Option<Grab>,
 }
 
@@ -101,6 +103,7 @@ impl Pane {
             cells,
             size: (0, 0),
             dpi: 96,
+            pointer: (0, 0),
             grab: None,
         }
     }
@@ -182,6 +185,17 @@ impl Pane {
         self.camera.zoom_to(zoom, middle, self.cells, view);
     }
 
+    /// The pixel of the content under the pointer.
+    pub(super) fn spot(&self) -> Spot {
+        self.camera.spot_at(self.pointer.0, self.pointer.1)
+    }
+
+    /// Scrolls by pixels of the content.
+    pub(super) fn scroll(&mut self, by: Spot) {
+        let zoom = self.camera.zoom();
+        self.pan(by.0 * zoom, by.1 * zoom);
+    }
+
     fn pan(&mut self, dx: i32, dy: i32) {
         let view = self.view();
         self.camera.pan(dx, dy, self.cells, view);
@@ -189,6 +203,11 @@ impl Pane {
 
     /// Handles `event`; the cell events are for the caller to act on.
     pub(super) fn handle(&mut self, event: Pointer) -> CellEvent {
+        if let Pointer::Down { x, y, .. } | Pointer::Move { x, y } | Pointer::Wheel { x, y, .. } =
+            event
+        {
+            self.pointer = (x, y);
+        }
         match event {
             Pointer::Down { x, y, button } => return self.down(x, y, button),
             Pointer::Move { x, y } => match self.grab {

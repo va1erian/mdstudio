@@ -125,7 +125,10 @@ impl World {
     fn read() -> World {
         let gfx = std::fs::read(Path::new(GAME).join("gfx/land.png")).expect("the sheet");
         let map = std::fs::read_to_string(Path::new(GAME).join("maps/world.map")).expect("a map");
-        let rows = map.lines().filter(|line| !line.starts_with(['#', 'm']));
+        // Without the comments, the size, and the cars below the rows.
+        let rows = map
+            .lines()
+            .filter(|line| line.starts_with(|c: char| c.is_ascii_digit()));
         let numbers = |row: &str| {
             row.split(' ')
                 .map(|n| n.parse().expect("a block"))

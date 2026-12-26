@@ -14,7 +14,8 @@ mod window;
 
 pub use error::EditorError;
 pub use mapview::{
-    Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, Pointer, map_shortcut, open_map,
+    Guide, MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, Pointer, ThingMsg, map_shortcut,
+    open_map,
 };
 pub use picture::{OnMove, Picture, PictureCommand, PictureTab, PictureWindow, TabHooks};
 pub use project::pictures;

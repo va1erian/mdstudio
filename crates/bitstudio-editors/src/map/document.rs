@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use rivet_assets::Map;
+use rivet_assets::{MAX_THINGS, Map, Thing};
 
 use super::Cell;
 
@@ -14,8 +14,19 @@ const MAX_STEPS: usize = 100;
 enum Step {
     /// Cells painted: index, the tile before and the tile after.
     Cells(Vec<(usize, u16, u16)>),
-    /// The whole map replaced (a resize, another tile set).
+    /// The whole map replaced (a resize, another tile set or margin).
     Replace(Box<(Map, Map)>),
+    /// Things placed, moved, changed or taken away.
+    Things(ThingsStep),
+}
+
+/// All things before and after a change.
+#[derive(Debug)]
+struct ThingsStep {
+    before: Vec<Thing>,
+    after: Vec<Thing>,
+    /// The thing and the field being typed in, whose next change joins this.
+    field: Option<(usize, String)>,
 }
 
 /// A map being edited.
@@ -103,22 +114,80 @@ impl Document {
     /// Changes the size, keeping what fits from the top left. Sides are brought
     /// into 1..=256.
     pub fn resize(&mut self, width: u16, height: u16) {
-        let mut next = Map::new(width, height);
-        next.tiles = self.map.tiles.clone();
-        next.notes = self.map.notes.resized(next.height);
-        for y in 0..next.height.min(self.map.height) {
-            for x in 0..next.width.min(self.map.width) {
-                next.set(x, y, self.map.get(x, y).unwrap_or(Map::EMPTY));
-            }
-        }
-        self.replace(next);
+        self.replace(self.map.resized(width, height));
     }
 
     /// Names the tile set the map is drawn with.
     pub fn set_tiles(&mut self, path: Option<String>) {
+        self.change(|map| map.tiles = path);
+    }
+
+    /// Changes something of the map as a whole, as one step.
+    pub fn change(&mut self, change: impl FnOnce(&mut Map)) {
         let mut next = self.map.clone();
-        next.tiles = path;
+        change(&mut next);
         self.replace(next);
+    }
+
+    /// Places `thing`, and says at which position it is. `None` when the level
+    /// is full.
+    pub fn add_thing(&mut self, thing: Thing) -> Option<usize> {
+        let index = self.map.things.len();
+        if index >= MAX_THINGS {
+            return None;
+        }
+        self.change_things(None, |things| things.push(thing));
+        Some(index)
+    }
+
+    /// Takes the thing at `index` away.
+    pub fn remove_thing(&mut self, index: usize) {
+        if index < self.map.things.len() {
+            self.change_things(None, |things| drop(things.remove(index)));
+        }
+    }
+
+    /// Changes the thing at `index`. Changes in a row to the same `field` of it
+    /// are one step, so that typing is not undone letter by letter.
+    pub fn edit_thing(
+        &mut self,
+        index: usize,
+        field: Option<&str>,
+        change: impl FnOnce(&mut Thing),
+    ) {
+        let field = field.map(|field| (index, field.to_string()));
+        self.change_things(field, |things| {
+            if let Some(thing) = things.get_mut(index) {
+                change(thing);
+            }
+        });
+    }
+
+    fn change_things(
+        &mut self,
+        field: Option<(usize, String)>,
+        change: impl FnOnce(&mut Vec<Thing>),
+    ) {
+        self.end_stroke();
+        let before = self.map.things.clone();
+        change(&mut self.map.things);
+        if self.map.things == before {
+            return;
+        }
+        let after = self.map.things.clone();
+        if field.is_some()
+            && let Some(Step::Things(last)) = self.undo.back_mut()
+            && last.field == field
+        {
+            last.after = after;
+            self.redo.clear();
+            return;
+        }
+        self.push(Step::Things(ThingsStep {
+            before,
+            after,
+            field,
+        }));
     }
 
     fn replace(&mut self, next: Map) {
@@ -142,6 +211,7 @@ impl Document {
                     }
                 }
                 Step::Replace(maps) => self.map = maps.0.clone(),
+                Step::Things(step) => self.map.things = step.before.clone(),
             }
             self.redo.push(step);
         }
@@ -160,6 +230,7 @@ impl Document {
                     }
                 }
                 Step::Replace(maps) => self.map = maps.1.clone(),
+                Step::Things(step) => self.map.things = step.after.clone(),
             }
             self.undo.push_back(step);
         }
