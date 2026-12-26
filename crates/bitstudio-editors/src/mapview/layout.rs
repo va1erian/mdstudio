@@ -104,16 +104,16 @@ pub(super) fn on<M: 'static>(lift: &Lift<M>, msg: MapMsg) -> impl Fn() -> Option
     move || Some(lift(msg))
 }
 
-/// xui has no eraser, pipette or camera of Lucide's, so these are the nearest.
+/// What the button of a tool shows.
 fn icon(tool: Tool) -> Lucide {
     match tool {
         Tool::Pencil => Lucide::Pencil,
         Tool::Rectangle => Lucide::Square,
         Tool::Fill => Lucide::PaintBucket,
-        Tool::Eraser => Lucide::CircleX,
-        Tool::Picker => Lucide::SquareMousePointer,
+        Tool::Eraser => Lucide::Eraser,
+        Tool::Picker => Lucide::Pipette,
         Tool::Things => Lucide::Ghost,
-        Tool::Camera => Lucide::Monitor,
+        Tool::Camera => Lucide::Camera,
     }
 }
 
