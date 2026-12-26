@@ -179,3 +179,21 @@ fn the_sample_of_the_language_reference_compiles() {
         .replace("gfx/star.png", "a.png");
     super::compiled(&source);
 }
+
+/// Entity 0 is a real one, so it is not what a field starts as.
+#[test]
+fn an_entity_field_without_a_value_is_none() {
+    let declarations = "struct Game { target: Entity, team: [Entity; 3], n: u8 }
+        let mut game = Game {}; let mut other = Game { n: 1 };
+        struct Aim { at: Entity, then: Entity } struct Tag;";
+    let body = "let first = spawn(Tag);
+        log((game.target == none) as i32); log(game.target.alive() as i32);
+        game.target.despawn(); log(first.alive() as i32);
+        let mut none_of = 0;
+        for i in 0..3 { if game.team[i] == none && other.team[i] == none { none_of += 1; } }
+        log(none_of as i32);
+        let a = spawn(Aim); log((a[Aim].at == none && a[Aim].then == none) as i32);
+        let b = spawn(Aim { at: first }); log((b[Aim].then == none) as i32);
+        first.add(Aim {}); log((first[Aim].at == none) as i32);";
+    assert_eq!(logs(declarations, body), [1, 0, 1, 3, 1, 1, 1]);
+}

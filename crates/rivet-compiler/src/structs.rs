@@ -6,7 +6,7 @@ use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Field, Name, StructInit, Variable};
 
 use crate::context::{Checked, ComponentInfo, Context, FieldInfo, Reported, Symbol};
-use crate::types::Type;
+use crate::types::{NO_ENTITY, Type};
 
 /// Component masks have 32 bits, one of which means "alive".
 const MAX_COMPONENTS: usize = 31;
@@ -32,6 +32,7 @@ pub struct StructField<'a> {
     /// The length of an array.
     pub len: Option<u16>,
     /// The default: one value, or an array's elements; empty means zeros.
+    /// Never empty for an `Entity`, as 0 is one.
     pub init: Vec<i32>,
 }
 
@@ -49,18 +50,26 @@ pub fn resolve(cx: &mut Context<'_>) {
                 let message = format!("the field `{name}` is there twice");
                 let _ = cx.error::<()>(field.name.span, message);
             }
-            let init = field
-                .value
-                .as_ref()
-                .map_or(Ok(Vec::new()), |value| values(cx, value, ty, len));
+            let init = match &field.value {
+                Some(value) => values(cx, value, ty, len).unwrap_or_default(),
+                None => unwritten(ty, len),
+            };
             fields.push(StructField {
                 name,
                 ty,
                 len,
-                init: init.unwrap_or_default(),
+                init,
             });
         }
         cx.structs[id].fields = fields;
+    }
+}
+
+/// What a field without a value of its own starts as.
+fn unwritten(ty: Type, len: Option<u16>) -> Vec<i32> {
+    match ty {
+        Type::Entity => vec![NO_ENTITY; len.map_or(1, usize::from)],
+        _ => Vec::new(),
     }
 }
 
