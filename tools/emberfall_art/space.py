@@ -22,7 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks", "tundra")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -53,6 +53,10 @@ FIGHT = ("idle", "ready", "strike", "cast", "kneel", "fallen")
 HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
+# Those who never leave their place: their steps are the pictures in which they stand.
+STILL = ("chief", "captain", "steward", "gambler", "smith")
+HAVEN_FOLK = ("oona", "fisher", "child")
+DEN_FOLK = ("gambler", "smith", "sailor")
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -61,6 +65,9 @@ MONSTERS = {
     "wolf": ((64, 48), (28, 44), -58), "wisp": ((48, 56), (22, 52), -8),
     "golem": ((64, 64), (32, 59), -22), "bandit_armed": ((48, 64), (20, 59), -40),
     "wyrm": ((96, 96), (42, 90), -48), "wyrm_asleep": ((64, 64), (32, 54), 0),
+    "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
+    "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
+    "spider": ((48, 40), (23, 34), -30), "boar": ((64, 48), (28, 44), -58),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -90,19 +97,55 @@ THINGS = {
     "potion": ((16, 16), (8, 13)), "book": ((16, 16), (8, 12)),
     "crown": ((40, 40), (17, 30)), "sapling": ((32, 32), (13, 24)), "fir": ((48, 60), (16, 50)),
     "peak": ((72, 72), (28, 66)), "peak_other": ((72, 72), (28, 66)), "crag": ((60, 60), (24, 54)),
-    "hill": ((40, 28), (16, 22)), "cave_mouth": ((56, 56), (22, 48)), "hamlet": ((88, 64), (36, 54)),
-    "shrine": ((64, 64), (24, 54)),
+    "hill": ((40, 28), (16, 22)), "cave_mouth": ((56, 56), (22, 48)), "city": ((104, 88), (44, 78)),
+    "shrine": ((64, 64), (24, 54)), "broken_pillar": ((40, 40), (14, 32)),
     "cluster": ((48, 48), (18, 40)), "altar": ((64, 48), (24, 40)), "stairs": ((48, 48), (20, 42)),
     "pebbles": ((16, 16), (8, 10)), "sprouts": ((16, 16), (8, 13)), "caps": ((16, 16), (8, 13)),
+    "boulder": ((40, 36), (16, 28)), "boulder_snowy": ((40, 36), (16, 28)), "fir_snowy": ((48, 60), (16, 50)),
+    "grave": ((40, 40), (16, 32)), "hut": ((88, 72), (36, 62)), "tent": ((72, 56), (28, 48)),
+    "pavilion": ((128, 96), (52, 84)), "stakes": ((88, 40), (40, 32)), "gatepost": ((32, 48), (12, 42)),
+    "firepit": ((40, 32), (16, 28)), "log": ((56, 24), (24, 18)), "lookout": ((80, 96), (32, 86)),
+    "table": ((44, 32), (18, 24)), "strongbox": ((32, 28), (12, 22)), "span": ((40, 48), (20, 24)),
+    "mooring": ((48, 32), (20, 26)),
+    "snow_fir": ((48, 60), (16, 50)), "snow_crown": ((32, 40), (13, 32)), "snow_sapling": ((24, 32), (10, 25)),
+    "drift": ((40, 28), (16, 22)), "straws": ((16, 16), (8, 13)), "berg": ((40, 32), (16, 26)),
+    "cold_peak": ((72, 72), (28, 66)), "cold_peak_other": ((72, 72), (28, 66)), "cold_crag": ((60, 60), (24, 54)),
+    "spire": ((64, 104), (26, 94)), "ruin": ((72, 72), (28, 62)), "saltmere": ((88, 80), (36, 70)),
+    "dead_hearth": ((72, 72), (32, 60)),
+    "cold_house": ((152, 112), (64, 104)), "cold_reeds": ((48, 40), (24, 28)),
+    "lighthouse": ((80, 144), (28, 130)), "skiff": ((56, 32), (24, 24)), "smack": ((64, 64), (28, 54)),
+    "nets": ((56, 40), (20, 32)),
+    "rampart": ((64, 72), (24, 68)), "bastion": ((48, 96), (20, 92)), "turret": ((64, 124), (24, 120)),
+    "gate_arch": ((40, 72), (16, 68)), "portal": ((40, 48), (16, 44)), "flame_banner": ((24, 40), (8, 38)),
+    "lamp": ((24, 48), (8, 44)), "stall": ((72, 56), (24, 48)), "anvil": ((32, 28), (12, 22)),
+    "cabbages": ((16, 16), (8, 14)), "pips": ((16, 16), (8, 12)), "hammer": ((16, 16), (8, 12)),
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
-SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16)}
+SURFACES = {"bridge": (32, 24), "pier": (16, 32), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16),
+            "scarp": (64, 32), "flight": (32, 32), "fall": (32, 40)}
+
+# The inside of the castle.
+THINGS.update({
+    "throne": ((64, 80), (28, 72)), "hanging": ((72, 72), (34, 68)), "tall_window": ((36, 64), (16, 60)),
+    "banner": ((32, 56), (14, 52)), "candelabra": ((48, 56), (20, 48)), "pillar": ((44, 80), (16, 70)),
+    "arch": ((64, 60), (32, 56)), "sconce": ((16, 40), (8, 36)), "portrait": ((36, 48), (16, 44)),
+    "bookcase": ((64, 60), (28, 52)), "long_table": ((68, 44), (28, 34)), "globe": ((36, 40), (14, 32)),
+    "cold_hearth": ((84, 68), (36, 56)), "armour": ((40, 60), (16, 52)), "weapons": ((60, 56), (28, 52)),
+})
+SURFACES.update({
+    "flags": (96, 96), "flags_lit": (96, 96), "ashlar": (96, 48), "coping": (32, 32), "runner": (48, 80),
+    "dais": (80, 80), "dais_carpet": (80, 80),
+})
+
+
+CASTLE_FOLK = ("captain", "steward")
 
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
+    folk = (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, *DEN_FOLK, *CASTLE_FOLK, *HAVEN_FOLK, "bandit", "chief", "boat")
+    walks = [f"{who}-{view}" for who in folk for view in (("front", "back", "side") if who in STILL else WALK)]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    return walks + fights + camps
+    return ["king-front", *walks, *fights, *camps]

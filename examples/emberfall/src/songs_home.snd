@@ -1,0 +1,148 @@
+// The songs of the village and the land around it.
+
+// Village: a gentle waltz in F, melody over a sung second voice and soft off-beats.
+// The middle turns to D minor over a rolling guitar before the tune comes home.
+music VILLAGE_SONG {
+    speed: 14,
+    track {
+        instrument: flute, volume: 12,
+        notes: "A4 - C5 - F5 - | E5 - - - D5 C5 | D5 - - - A4 - | C5 - - - - - |
+            D5 - F5 - A#5 - | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - G4 - |
+            F5 - - - E5 D5 | E5 - - - C5 - | D5 - - - F5 - | C5 - - - A4 - |
+            A#4 - D5 - G5 - | F5 - - - D5 . | D5 - C5 - A#4 - | C5 - E5 - G4 - |
+            D5 - - - E5 F5 | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - C5 - |
+            F5 - - - C5 A4 | D5 - - - A#4 - | D5 - C5 - A#4 - | C5 - - - - - |
+            A4 - C5 - F5 - | G5 - - - F5 E5 | F5 - - - D5 - | D5 - - - F5 - |
+            A5 - - - G5 F5 | G5 - - - D5 - | E5 - D5 - E5 - | F5 - - - . .",
+    }
+    track {
+        instrument: guitar, volume: 10,
+        notes: ". . A3 . C4 . | . . E3 . G3 . | . . F3 . A3 . | . . C4 . E4 . |
+            . . D4 . F4 . | . . A3 . C4 . | . . A#3 . D4 . | . . E3 . G3 . |
+            . . F3 . A3 . | . . C4 . E4 . | . . D4 . F4 . | . . A3 . C4 . |
+            . . A#3 . D4 . | . . F3 . A3 . | . . A#3 . D4 . | . . E3 . G3 . |
+            . F3 A3 D4 A3 F3 | . F3 A3 D4 A3 F3 | . G3 A#3 D4 A#3 G3 | . E3 G3 C4 G3 E3 |
+            . A3 C4 F4 C4 A3 | . F3 A#3 D4 A#3 F3 | . G3 A#3 D4 A#3 G3 | . E3 G3 C4 G3 E3 |
+            . . A3 . C4 . | . . E3 . G3 . | . . F3 . A3 . | . . F3 . A#3 . |
+            . . A3 . C4 . | . . G3 . A#3 . | . . E3 . G3 . | . . A3 . C4 .",
+    }
+    track {
+        instrument: reed, volume: 9,
+        notes: "A3 - - - C4 - | E3 - - - G3 - | F3 - - - A3 - | C4 - - - E4 - |
+            D4 - - - F4 - | A3 - - - C4 - | A#3 - - - D4 - | E3 - - - G3 - |
+            F3 - - - A3 - | C4 - - - E4 - | D4 - - - F4 - | A3 - - - C4 - |
+            A#3 - - - D4 - | F3 - - - A3 - | A#3 - - - D4 - | E3 - - - G3 - |
+            A3 - - - - - | D4 - - - - - | A#3 - - - - - | G3 - - - - - |
+            A3 - - - - - | F4 - - - D4 - | D4 - - - - - | E4 - - - - - |
+            A3 - - - C4 - | G3 - - - E4 - | D4 - - - F4 - | A#3 - - - D4 - |
+            C4 - - - A3 - | A#3 - - - D4 - | G3 - - - A#3 - | A3 - - - . .",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "F2 - - - . . | C2 - - - . . | D2 - - - . . | A2 - - - . . |
+            A#2 - - - . . | F2 - - - . . | G2 - - - . . | C2 - - - . . |
+            D2 - - - . . | A2 - - - . . | A#2 - - - . . | F2 - - - . . |
+            G2 - - - . . | D2 - - - . . | G2 - - - . . | C2 - - - . . |
+            D2 - - - . . | D2 - - - . . | G2 - - - . . | C2 - - - . . |
+            F2 - - - . . | A#2 - - - . . | G2 - - - . . | C2 - - - . . |
+            F2 - - - . . | C2 - - - . . | D2 - - - . . | A#2 - - - . . |
+            F2 - - - . . | G2 - - - . . | C2 - - - . . | F2 - - - . .",
+    }
+}
+
+// Overworld: a marching adventure theme in C; the B section opens up on the IV chord,
+// and a thoughtful bridge in A minor climbs back to the march.
+music FIELD_SONG {
+    speed: 7,
+    track {
+        instrument: brass, volume: 13,
+        notes: "G4 - . G4 C5 - - - E5 - - - G5 - - - | D5 - - - - - B4 - G4 - - - D5 - - - |
+            C5 - . C5 E5 - - - A5 - - - - - G5 - | F5 - - - - - E5 - F5 - - - A4 - - - |
+            G4 - . G4 C5 - - - E5 - - - G5 - - - | B5 - - - - - G5 - A5 - - - - - F5 - |
+            D5 - - - F5 - - - B4 - - - D5 - - - | C5 - - - - - - - - - - - . . . . |
+            A5 - - - - - G5 - F5 - - - C5 - - - | G5 - - - - - F5 - D5 - - - B4 - - - |
+            E5 - - - G5 - - - B5 - - - - - A5 . | A5 - - - - - - - E5 - - - - - - - |
+            F5 - - E5 F5 - - - A5 - - - C6 - - - | A5 - - - - - F5 - D5 - - - F5 - - - |
+            G5 - - - D5 - E5 - F5 - - - D5 - - - | G5 - - - - - - - B4 - - - D5 - - - |
+            A4 - - - C5 - - - E5 - - - - - D5 - | B4 - - - - - - - G4 - - - B4 - - - |
+            A4 - - - C5 - - - F5 - - - - - E5 - | G5 - - - - - E5 - C5 - - - - - - - |
+            F5 - - - - - E5 - D5 - - - F5 - - - | E5 - - - - - - - G#5 - - - B5 - - - |
+            A5 - - - C6 - - - A5 - - - F5 - - - | G5 - - - - - - - D5 - - - B4 - - -",
+    }
+    track {
+        instrument: guitar, volume: 10,
+        notes: "C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | G3 - B3 - D4 - B3 - G3 - B3 - D4 - B3 - |
+            A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - | F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - |
+            C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | E3 - G3 - B3 - G3 - F4 - A3 - C4 - A3 - |
+            D3 - F3 - A3 - F3 - G4 - B3 - D4 - B3 - | C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - |
+            E3 - G3 - B3 - G3 - E4 - G3 - B3 - G3 - | A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | D3 - F3 - A3 - F3 - D4 - F3 - A3 - F3 - |
+            G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - |
+            A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - | E3 - G3 - B3 - G3 - E4 - G3 - B3 - G3 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - |
+            D3 - F3 - A3 - F3 - D4 - F3 - A3 - F3 - | E3 - G#3 - B3 - G#3 - E4 - G#3 - B3 - G#3 - |
+            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 -",
+    }
+    track {
+        instrument: bass, volume: 14,
+        notes: "C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
+            A2 - - - E3 - - - A2 - - - E3 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
+            C2 - - - G2 - - - C2 - - - G2 - - - | E2 - - - B2 - - - F2 - - - C3 - - - |
+            D2 - - - A2 - - - G2 - - - D3 - - - | C2 - - - G2 - - - C2 - - - G2 - - - |
+            F2 - - - C3 - - - F2 - - - C3 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
+            E2 - - - B2 - - - E2 - - - B2 - - - | A2 - - - E3 - - - A2 - - - E3 - - - |
+            F2 - - - C3 - - - F2 - - - C3 - - - | D2 - - - A2 - - - D2 - - - A2 - - - |
+            G2 - - - D3 - - - G2 - - - D3 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
+            A2 - - - - - - - E3 - - - - - - - | E2 - - - - - - - B2 - - - - - - - |
+            F2 - - - - - - - C3 - - - - - - - | C2 - - - - - - - G2 - - - - - - - |
+            D2 - - - A2 - - - D2 - - - A2 - - - | E2 - - - B2 - - - E2 - - - B2 - - - |
+            F2 - - - C3 - - - F2 - - - C3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
+    }
+    track {
+        volume: 11,
+        notes: "kick . . . hat . . . snare . . . hat . hat .",
+    }
+}
+
+// Cave: a thin wandering line, a low drone, and water drops with their echo. Near the
+// end the voices remember the theme of the lost flame.
+music CAVE_SONG {
+    speed: 13,
+    track {
+        instrument: choir, volume: 12,
+        notes: "B4 - - - - - C5 - | B4 - - - . . . . | . . F5 - - - E5 - | . . . . . . . . |
+            A#4 - - - - - B4 - | G4 - - - - - - - | . . F4 - - F#4 - - | E4 - - - - - . . |
+            . . . . E4 - - - | A4 - - - - - A#4 - | A4 - - - - - - - | . . . . . . . . |
+            . . C5 - - - B4 - | G#4 - - - - - - - | A4 - - - E4 - - - | - - - - . . . . |
+            E4 - - - B4 - - - | - - - - A4 - F#4 - | G4 - - - - - - - | . . . . . . . . |
+            . . B4 - - - C5 - | E5 - - - D#5 - - - | B4 - - - - - - - | . . . . . . . .",
+    }
+    track {
+        instrument: harp, volume: 11,
+        notes: ". . . E6 . . . . | . . . . . . B5 . | . F6 . . . . . . | . . . . . E6 . . |
+            . . . . A#5 . . . | . . . . . . . E6 | . . C6 . . . . . | . . . . . . . . |
+            . E6 . . . . . . | . . . . . . . . | . . . C6 . . . . | . . A5 . . . E6 . |
+            . . . . . . . . | . . . . E6 . . . | . . . . . . C6 . | . . . B5 . . . . |
+            . . . . . . E6 . | . . . . . . . . | . . B5 . . . . . | . . . . E6 . . B5 |
+            . . . . . . . . | . B5 . . . . . . | . . . . G5 . . . | . . E6 . . . . F6",
+    }
+    track {
+        instrument: bell, volume: 9,
+        notes: ". . . . . E6 . . | . . . . . . . . | B5 . . F6 . . . . | . . . . . . . E6 |
+            . . . . . . A#5 . | . . . . . . . . | . E6 . . C6 . . . | . . . . . . . . |
+            . . . E6 . . . . | . . . . . . . . | . . . . . C6 . . | . . . . A5 . . . |
+            C6 . . . . . . . | . . . . . . E6 . | . . . . . . . . | C6 . . . . B5 . . |
+            . . . . . . . . | E6 . . . . . . . | . . . . B5 . . . | . . . . . . E6 . |
+            . B5 . . . . . . | . . . B5 . . . . | . . . . . . G5 . | . . . . E6 . . .",
+    }
+    track {
+        instrument: strings, volume: 12,
+        notes: "E2 - - - - - - - | . . . . . . . . | F2 - - - - - - - | . . . . . . . . |
+            E2 - - - - - - - | D#2 - - - - - - - | D2 - - - - - - - | . . . . . . . . |
+            A2 - - - - - - - | . . . . . . . . | A2 - - - - - - - | . . . . . . . . |
+            F2 - - - - - - - | E2 - - - - - - - | A2 - - - - - - - | . . . . . . . . |
+            E2 - - - - - - - | . . . . . . . . | E2 - - - - - - - | . . . . . . . . |
+            G2 - - - - - - - | B2 - - - - - - - | E2 - - - - - - - | . . . . . . . .",
+    }
+}

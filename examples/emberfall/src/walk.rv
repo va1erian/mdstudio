@@ -6,16 +6,16 @@ let DIR_X: [i16; 4] = [0, 0, -1, 1];
 let DIR_Y: [i16; 4] = [1, -1, 0, 0];
 let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
-enum Ground { Open, Path, Tall, Woods, Door, Closed, Counter }
+enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter }
 
-let GROUNDS: i16 = 7;
-let GROUND_KINDS: [Ground; 7] = [
+let GROUNDS: i16 = 8;
+let GROUND_KINDS: [Ground; 8] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
-    Ground::Door, Ground::Closed, Ground::Counter,
+    Ground::Door, Ground::Water, Ground::Closed, Ground::Counter,
 ];
 
 // Which kinds of ground can be walked on.
-let OPEN: [bool; 7] = [true, true, true, true, true, false, false];
+let OPEN: [bool; 8] = [true, true, true, true, true, false, false, false];
 
 // Whether the leader is on the way to a cell.
 let mut stepping: bool = false;
@@ -71,13 +71,21 @@ system steer if view == View::Explore && !script.running {
 }
 
 fn try_step(dir: Dir) {
+    if boat.aboard { sail(dir); return; }
     leader[Walk].dir = dir;
+    let x = leader[At].column + DIR_X[dir];
+    let y = leader[At].row + DIR_Y[dir];
+    if boat_at(x, y) { run(board); return; }
+    if !free(x, y) { return; }
+    step_party(dir);
+    stepping = true;
+}
+
+// The leader goes to the next cell, and everyone takes the place of the one before them.
+fn step_party(dir: Dir) {
     let x = leader[At].column;
     let y = leader[At].row;
-    if !free(x + DIR_X[dir], y + DIR_Y[dir]) { return; }
     begin_step(leader, dir);
-    stepping = true;
-    // Everyone takes the place of the one before them.
     let mut to_x = x;
     let mut to_y = y;
     for seat in 1..party.size {
@@ -105,8 +113,9 @@ fn follow(e: Entity, dx: i16, dy: i16) {
     }
 }
 
-// The leader has reached a cell.
+// The leader has reached a cell. Nothing waits for them at sea.
 fn arrive() {
+    if boat.aboard { return; }
     let x = leader[At].column;
     let y = leader[At].row;
     for (e: Entity, at: At, tread: Tread) {
@@ -120,9 +129,10 @@ fn arrive() {
 }
 
 // `a` was pressed: whatever is in front of the leader runs its script. One can
-// talk over a counter.
+// talk over a counter. From the boat they go ashore there.
 fn look_ahead() {
     let dir = leader[Walk].dir;
+    if boat.aboard { land(dir); return; }
     let mut x = leader[At].column + DIR_X[dir];
     let mut y = leader[At].row + DIR_Y[dir];
     if block_at(x, y) == Ground::Counter {
@@ -165,14 +175,18 @@ system wander if view == View::Explore && !script.running {
 }
 
 system move_all if view == View::Explore {
+    // The sea is wide, so the boat is fast.
+    let pace: u8 = if boat.aboard { 4 } else { 2 };
     for (at: mut At, walk: mut Walk) {
         if walk.left > 0 {
-            walk.left -= 2;
-            at.x += DIR_X[walk.dir] * 2;
-            at.y += DIR_Y[walk.dir] * 2;
+            // Somebody may be on the way when the party goes aboard.
+            let step = pace.min(walk.left);
+            walk.left -= step;
+            at.x += DIR_X[walk.dir] * step as i16;
+            at.y += DIR_Y[walk.dir] * step as i16;
         }
     }
-    for (walk: Walk, at: At, person: Person, sprite: mut Sprite) {
+    for (walk: Walk, at: At, person: Person, sprite: mut Sprite, !Afloat) {
         // A foot is out for the first half of the way to a cell, and the other
         // one on the way to the next.
         let mut foot = walk.left >> 3 & 1;

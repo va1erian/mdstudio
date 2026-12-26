@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use rivet_assets::Map;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
@@ -12,6 +13,7 @@ use rivet_syntax::{Diagnostic, LineIndex, Span};
 use crate::context::{Context, Pools, START, Symbol};
 use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
+use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::trees::Trees;
 use crate::types::Type;
@@ -125,6 +127,10 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
         ),
         (
+            "__FIRST_CELLS",
+            Symbol::Value(Type::U16, assets::FIRST_CELLS as i32),
+        ),
+        (
             "__PLAYS_SCORES",
             Symbol::Value(Type::Bool, options.target.plays_scores().into()),
         ),
@@ -173,6 +179,8 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         notes: TableId(2),
         cells: TableId(3),
         rasters: TableId(4),
+        blocks: TableId(5),
+        more_cells: TableId(6),
     };
     let mut cx = Context {
         target: options.target,
@@ -203,12 +211,15 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
     };
     // Position 0 is what variables start as: an empty text, an empty map (it
     // has two sides), silence, no gradient, and a sheet of one blank tile.
+    let empty_block = vec![i32::from(Map::EMPTY); BLOCK_CELLS];
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
         ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
         ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
+        ("__BLOCKS", Ty::U16, Type::U16, empty_block),
+        ("__MORE_CELLS", Ty::U16, Type::U16, vec![0]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -376,8 +387,9 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 0 => "the texts",
                 1 => "the maps",
                 2 => "the sounds",
-                3 => "the tiles of several palettes",
+                3 | 6 => "the tiles of several palettes",
                 4 => "the gradients and waves",
+                5 => "the different blocks of the maps",
                 _ => &table.name,
             };
             let message = format!("{what} take more than 32 KiB");

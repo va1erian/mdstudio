@@ -59,30 +59,60 @@ fn compare(mega_drive: &dyn Machine, snes: &dyn Machine, lines: usize) -> Result
     Ok(())
 }
 
+/// Opens the game in the same way on both consoles and compares what they show.
+fn same(scene: &str, opening: &str) {
+    let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
+        let mut machine = opens_with(target, opening, "");
+        for _ in 0..300 {
+            machine.step(Default::default()).expect("it runs");
+        }
+        machine
+    });
+    alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+}
+
 #[test]
-fn the_consoles_draw_the_same_scenes() {
-    // In the areas, the camera is far enough from the sides for both.
-    let scenes = [
-        ("the wyrm", "battle(Group::Wyrm);"),
-        ("the bridge", "battle(Group::Bandit);"),
-        (
-            "the cave",
-            "enter_area(Area::Cave, 12, 9, Dir::Up); lights_on();",
-        ),
-        (
-            "the coast",
-            "enter_area(Area::World, 27, 25, Dir::Up); lights_on();",
-        ),
+fn the_consoles_draw_the_same_fights() {
+    // Which foes come is a matter of luck, so these are put there by hand.
+    let fights = [
+        ("Meadow", vec!["Slime", "Bat", "Boar"]),
+        ("Woods", vec!["Bat", "Wolf", "Spider"]),
+        ("Wilds", vec!["Wolf", "Spider", "Wisp"]),
+        ("Cave", vec!["Wisp", "Golem", "Spider"]),
+        ("Bandit", vec!["Bandit"]),
+        ("Wyrm", vec!["Wyrm"]),
+        ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
+        ("Chief", vec!["Chief", "Outlaw"]),
+        ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
     ];
-    for (scene, opening) in scenes {
-        let [mega_drive, mut snes] = [Target::MegaDrive, Target::Snes].map(|target| {
-            let mut machine = opens_with(target, opening, "");
-            for _ in 0..300 {
-                machine.step(Default::default()).expect("it runs");
-            }
-            machine
-        });
-        alike_in_time(scene, mega_drive.as_ref(), snes.as_mut());
+    for (group, foes) in fights {
+        let foes: String = foes
+            .iter()
+            .map(|foe| format!("add_foe(Foe::{foe});"))
+            .collect();
+        same(group, &format!("{foes} enter_battle(Group::{group});"));
+    }
+}
+
+#[test]
+fn the_consoles_draw_the_same_areas() {
+    // The camera is far enough from the sides for both.
+    let places = [
+        ("World", 17, 39),
+        ("Village", 21, 9),
+        ("Castle", 14, 8),
+        ("Cave", 31, 8),
+        ("Mountains", 22, 9),
+        ("Coast", 37, 10),
+        ("Haven", 17, 14),
+    ];
+    for (area, x, y) in places {
+        // People walk about, and not in step.
+        let opening = format!(
+            "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on();
+            for (e: Entity, Wander) {{ e.remove(Wander); }}"
+        );
+        same(area, &opening);
     }
 }
 

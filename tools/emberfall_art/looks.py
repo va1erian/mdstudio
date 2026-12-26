@@ -53,6 +53,9 @@ LOOKS = {
     "plate": ((0.90, 0.62, 0.25), "brown tan gold white", "x0"),
     "wing": ((0.36, 0.03, 0.05), "x0 x1 x1 x2", "x0"),
     "horn": ((0.85, 0.75, 0.55), "brown tan white white", "x0"),
+    # The beasts of the snow.
+    "rime": ((0.88, 0.90, 0.95), "f1 f3 white white", "f0"),
+    "pale": ((0.88, 0.88, 0.95), "v2 v3 white white", "v0"),
 }
 
 # The step between the numbers of two materials in a picture, which has bytes.

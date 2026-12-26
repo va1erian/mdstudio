@@ -1,23 +1,27 @@
 
 // Added to the game by its test: tells the bot what a player would see.
-struct Probe { area: i16 = -1, house: i16, flags: i32 = -1 }
+struct Probe { area: i16 = -1, house: i16, flags: i32 = -1, more: i32 = -1 }
 let mut probe = Probe {};
 
-fn flag_bits() -> i32 {
+// 30 flags from `first` on, as the bits of a number.
+fn flag_bits(first: i16) -> i32 {
     let mut bits = 0 as i32;
-    for i in 0..flags.len() {
-        if flags[i] { bits += (1 as i32) << i; }
+    for i in 0..30 {
+        let flag = first + i;
+        if flag < flags.len() && flags[flag] { bits += (1 as i32) << i; }
     }
     bits
 }
 
 system report {
-    let bits = flag_bits();
+    let bits = flag_bits(0);
+    let more = flag_bits(30);
     let area = here as i16;
-    if view == View::Explore && !script.running && (probe.area != area || probe.house != house || probe.flags != bits) {
+    if view == View::Explore && !script.running && (probe.area != area || probe.house != house || probe.flags != bits || probe.more != more) {
         probe.area = area;
         probe.house = house;
         probe.flags = bits;
+        probe.more = more;
         report_cells();
     }
     let mut weakest = 100 as i16;
@@ -36,26 +40,27 @@ system report {
     log((if leader.has(At) { leader[At].row } else { 0 }) as i32);
     log((if leader.has(Walk) { leader[Walk].left as i16 } else { 0 }) as i32);
     log(bits);
+    log(more);
     log(party.size as i32);
     log(weakest as i32);
     log(lowest as i32);
     log(richest as i32);
 }
 
-// 0 is closed, 1 open, and 2 open with a script on it. Four cells share a
+// 0 is closed, 1 open, and 2 open with a script on it. Twelve cells share a
 // number, because a frame can only log so many lines; what is beyond the last
 // column of an area is closed.
 fn report_cells() {
-    let fours = (AREA_MAPS[here].width / 2 + 3) / 4;
+    let dozens = (AREA_MAPS[here].width / 2 + 11) / 12;
     let height = AREA_MAPS[here].height / 2;
     for y in 0..height {
-        for x in 0..fours {
-            let mut four = 0 as i32;
-            for i in 0..4 { four = four * 4 + cell_kind(x * 4 + i, y); }
-            log(four);
+        for x in 0..dozens {
+            let mut dozen = 0 as i32;
+            for i in 0..12 { dozen = dozen * 4 + cell_kind(x * 12 + i, y); }
+            log(dozen);
         }
     }
-    log((fours * 4) as i32);
+    log((dozens * 12) as i32);
     log(-1000);
 }
 

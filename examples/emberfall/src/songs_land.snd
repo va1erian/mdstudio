@@ -1,0 +1,233 @@
+// The songs of the mountains, the castle and the land beyond the sea.
+
+// Mountains: a rugged climb in E minor, twelve steps a bar. The last part creeps between
+// two chords a semitone apart: somebody is watching from the rocks.
+music MOUNTAIN_SONG {
+    speed: 8,
+    track {
+        instrument: brass, volume: 12,
+        notes: "B4 - - E5 - - G5 - F#5 E5 - - | B5 - - - - - G5 - - E5 - - |
+            C5 - - E5 - - G5 - A5 G5 - - | F#5 - - - - - D5 - - A4 - - |
+            B4 - - E5 - - G5 - A5 B5 - - | B5 - - A5 - G5 E5 - - - - - |
+            C6 - - - - B5 A5 - - E5 - - | F#5 - - - - - D#5 - - B4 - - |
+            D5 - - G5 - - B5 - - - - A5 | A5 - - - - - F#5 - - D5 - - |
+            C5 - - E5 - - A5 - - - - G5 | G5 - - - - - E5 - - B4 - - |
+            E5 - - G5 - - C6 - - - - B5 | B5 - - - - - G5 - - D5 - - |
+            A5 - B5 C6 - - A5 - G5 E5 - - | F#5 - - - - - - - - . . . |
+            E5 . E5 . . . B4 . . E5 . . | F5 . F5 . . . C5 . . F5 . . |
+            E5 . E5 . . . G5 . . B5 . . | A5 - - - - - F5 - - C5 - - |
+            C5 . C5 E5 . . A5 . . E5 . . | C5 . C5 E5 . . G5 . . C6 . . |
+            B5 - - - - - A5 - - F#5 - - | D#5 - - F#5 - - B5 - - D#5 - -",
+    }
+    track {
+        instrument: guitar, volume: 10,
+        notes: "E3 G3 B3 G3 B3 G3 E3 G3 B3 G3 B3 G3 | E3 G3 B3 G3 B3 G3 E3 G3 B3 G3 B3 G3 |
+            E3 G3 C4 G3 C4 G3 E3 G3 C4 G3 C4 G3 | F#3 A3 D4 A3 D4 A3 F#3 A3 D4 A3 D4 A3 |
+            E3 G3 B3 G3 B3 G3 E3 G3 B3 G3 B3 G3 | E3 G3 B3 G3 B3 G3 E3 G3 B3 G3 B3 G3 |
+            E3 A3 C4 A3 C4 A3 E3 A3 C4 A3 C4 A3 | F#3 B3 D#4 B3 D#4 B3 F#3 B3 D#4 B3 D#4 B3 |
+            G3 B3 D4 B3 D4 B3 G3 B3 D4 B3 D4 B3 | F#3 A3 D4 A3 D4 A3 F#3 A3 D4 A3 D4 A3 |
+            E3 A3 C4 A3 C4 A3 E3 A3 C4 A3 C4 A3 | E3 G3 B3 G3 B3 G3 E3 G3 B3 G3 B3 G3 |
+            E3 G3 C4 G3 C4 G3 E3 G3 C4 G3 C4 G3 | G3 B3 D4 B3 D4 B3 G3 B3 D4 B3 D4 B3 |
+            E3 A3 C4 A3 C4 A3 E3 A3 C4 A3 C4 A3 | F#3 B3 D#4 B3 D#4 B3 F#3 B3 D#4 B3 D#4 B3 |
+            E3 . G3 B3 . . E3 . G3 B3 . . | F3 . A3 C4 . . F3 . A3 C4 . . |
+            E3 . G3 B3 . . E3 . G3 B3 . . | F3 . A3 C4 . . F3 . A3 C4 . . |
+            E3 . A3 C4 . . E3 . A3 C4 . . | E3 . G3 C4 . . E3 . G3 C4 . . |
+            F#3 . B3 D#4 . . F#3 . B3 D#4 . . | F#3 . B3 D#4 . . F#3 . B3 D#4 . .",
+    }
+    track {
+        instrument: bass, volume: 14,
+        notes: "E2 - . E2 . E2 B2 - . E2 . E2 | E2 - . E2 . E2 B2 - . E2 . E2 |
+            C2 - . C2 . C2 G2 - . C2 . C2 | D2 - . D2 . D2 A2 - . D2 . D2 |
+            E2 - . E2 . E2 B2 - . E2 . E2 | E2 - . E2 . E2 B2 - . E2 . E2 |
+            A2 - . A2 . A2 E3 - . A2 . A2 | B2 - . B2 . B2 F#3 - . B2 . B2 |
+            G2 - . G2 . G2 D3 - . G2 . G2 | D2 - . D2 . D2 A2 - . D2 . D2 |
+            A2 - . A2 . A2 E3 - . A2 . A2 | E2 - . E2 . E2 B2 - . E2 . E2 |
+            C2 - . C2 . C2 G2 - . C2 . C2 | G2 - . G2 . G2 D3 - . G2 . G2 |
+            A2 - . A2 . A2 E3 - . A2 . A2 | B2 - . B2 . B2 F#3 - . B2 . B2 |
+            E2 - - - - . B2 - - E2 . . | F2 - - - - . C3 - - F2 . . |
+            E2 - - - - . B2 - - E2 . . | F2 - - - - . C3 - - F2 . . |
+            A2 - - - - . E3 - - A2 . . | C2 - - - - . G2 - - C2 . . |
+            B2 - - - - . F#3 - - B2 . . | B2 - - - - . F#3 - - B2 . .",
+    }
+    track {
+        volume: 11,
+        notes: "kick . . hat . kick snare . . hat . hat",
+    }
+}
+
+// Castle: a stately march in D with dotted rhythms, as pleased with itself as the court.
+music CASTLE_SONG {
+    speed: 10,
+    track {
+        instrument: brass, volume: 12,
+        notes: "A4 - - A4 D5 - - - F#5 - - D5 A5 - - - | G5 - - F#5 E5 - - - C#5 - - - E5 - - - |
+            F#5 - - E5 D5 - - - B4 - - - D5 - - - | G5 - - - - - F#5 - G5 - - - B5 - - - |
+            A5 - - A5 A5 - - - F#5 - - G5 A5 - - - | B5 - - A5 G5 - - - D5 - - - G5 - - - |
+            E5 - - F#5 G5 - - - E5 - - - C#5 - - - | D5 - - - - - - - - - - - . . . . |
+            B4 - - - D5 - - - F#5 - - - - - E5 D5 | C#5 - - - - - - - A4 - - - C#5 - - - |
+            D5 - - - G5 - - - B5 - - - - - A5 G5 | A5 - - - - - - - F#5 - - - D5 - - - |
+            G5 - - F#5 E5 - - - B4 - - - E5 - - - | C#5 - - D5 E5 - - - A5 - - - G5 - - - |
+            F#5 - - G5 A5 - - - D6 - - - A5 - - - | E5 - - - - - - - A4 - - A4 B4 - C#5 -",
+    }
+    track {
+        instrument: strings, volume: 11,
+        notes: "F#3 - - F#3 F#3 - - - A3 - - A3 A3 - - - | E3 - - E3 E3 - - - C#4 - - C#4 C#4 - - - |
+            F#3 - - F#3 F#3 - - - B3 - - B3 B3 - - - | G3 - - G3 G3 - - - B3 - - B3 B3 - - - |
+            F#3 - - F#3 F#3 - - - A3 - - A3 A3 - - - | G3 - - G3 G3 - - - B3 - - B3 B3 - - - |
+            E3 - - E3 E3 - - - C#4 - - C#4 C#4 - - - | F#3 - - F#3 F#3 - - - A3 - - A3 A3 - - - |
+            F#3 - - - - - - - B3 - - - - - - - | F#3 - - - - - - - A3 - - - - - - - |
+            G3 - - - - - - - B3 - - - - - - - | F#3 - - - - - - - A3 - - - - - - - |
+            G3 - - - - - - - B3 - - - - - - - | E3 - - - - - - - C#4 - - - - - - - |
+            F#3 - - - - - - - A3 - - - - - - - | E3 - - - - - - - C#4 - - - - - - -",
+    }
+    track {
+        instrument: bass, volume: 14,
+        notes: "D2 - - D2 D2 - - - A2 - - - D2 - - - | A2 - - A2 A2 - - - E3 - - - A2 - - - |
+            B2 - - B2 B2 - - - F#3 - - - B2 - - - | G2 - - G2 G2 - - - D3 - - - G2 - - - |
+            D2 - - D2 D2 - - - A2 - - - D2 - - - | G2 - - G2 G2 - - - D3 - - - G2 - - - |
+            A2 - - A2 A2 - - - E3 - - - A2 - - - | D2 - - D2 D2 - - - A2 - - - D2 - - - |
+            B2 - - - F#3 - - - B2 - - - F#3 - - - | F#2 - - - C#3 - - - F#2 - - - C#3 - - - |
+            G2 - - - D3 - - - G2 - - - D3 - - - | D2 - - - A2 - - - D2 - - - A2 - - - |
+            E2 - - - B2 - - - E2 - - - B2 - - - | A2 - - - E3 - - - A2 - - - E3 - - - |
+            D2 - - - A2 - - - D2 - - - A2 - - - | A2 - - - E3 - - - A2 - - - E3 - - -",
+    }
+    track {
+        volume: 10,
+        notes: "kick . . kick kick . . . snare . . snare snare . snare .",
+    }
+}
+
+// Frostmark: a thin tune over still voices, and ice that rings. It begins with the theme of
+// the lost flame, in D minor.
+music COAST_SONG {
+    speed: 15,
+    track {
+        instrument: flute, volume: 12,
+        notes: "D5 - A5 - - - G5 E5 | F5 - - - D5 - - - | D5 - - - - - F5 - | C5 - - - - - . . |
+            . . A#4 - D5 - G5 - | F5 - - - - - D5 - | E5 - - - - - - - | - - - - . . . . |
+            A5 - - - F5 - - - | G5 - - - E5 - - - | F5 - - - D5 - - - | C5 - F5 - A5 - - - |
+            A#5 - - - - - A5 G5 | A5 - - - E5 - - - | D5 - - - - - - - | - - - - . . . . |
+            . . D5 - F5 - A#5 - | G5 - - - D5 - - - | C#5 - - - E5 - - - | A4 - - - - - . .",
+    }
+    track {
+        instrument: harp, volume: 9,
+        notes: ". . . F5 . D5 . A4 | . . . F5 . D5 . A4 | . . . F5 . D5 . A#4 | . . . F5 . C5 . A4 |
+            . . . G5 . D5 . A#4 | . . . F5 . D5 . A4 | . . . E5 . C#5 . A4 | . . . E5 . C#5 . A4 |
+            . . . F5 . D5 . A4 | . . . G5 . E5 . C5 | . . . F5 . D5 . A#4 | . . . F5 . C5 . A4 |
+            . . . G5 . D5 . A#4 | . . . E5 . C#5 . A4 | . . . F5 . D5 . A4 | . . . F5 . D5 . A4 |
+            . . . F5 . D5 . A#4 | . . . G5 . D5 . A#4 | . . . E5 . C#5 . A4 | . . . E5 . C#5 . A4",
+    }
+    track {
+        instrument: choir, volume: 9,
+        notes: "F4 - - - - - - - | F4 - - - - - - - | F4 - - - - - - - | F4 - - - - - - - |
+            G4 - - - - - - - | F4 - - - - - - - | E4 - - - - - - - | E4 - - - - - - - |
+            F4 - - - - - - - | E4 - - - - - - - | F4 - - - - - - - | F4 - - - - - - - |
+            G4 - - - - - - - | E4 - - - - - - - | F4 - - - - - - - | F4 - - - - - - - |
+            F4 - - - - - - - | G4 - - - - - - - | E4 - - - - - - - | E4 - - - - - - -",
+    }
+    track {
+        instrument: strings, volume: 11,
+        notes: "D2 - - - - - - - | D2 - - - - - - - | A#2 - - - - - - - | F2 - - - - - - - |
+            G2 - - - - - - - | D2 - - - - - - - | A2 - - - - - - - | A2 - - - - - - - |
+            D2 - - - - - - - | C3 - - - - - - - | A#2 - - - - - - - | F2 - - - - - - - |
+            G2 - - - - - - - | A2 - - - - - - - | D2 - - - - - - - | D2 - - - - - - - |
+            A#2 - - - - - - - | G2 - - - - - - - | A2 - - - - - - - | A2 - - - - - - -",
+    }
+}
+
+// Saltmere: the waltz of the village in F minor, slower, for a town without a light. The
+// last part hopes for a moment.
+music HAVEN_SONG {
+    speed: 17,
+    track {
+        instrument: flute, volume: 12,
+        notes: "G#4 - C5 - F5 - | D#5 - - - C#5 C5 | C#5 - - - G#4 - | C5 - - - - - |
+            C#5 - F5 - A#5 - | G#5 - - - F5 - | F5 - D#5 - C#5 - | E5 - - - G4 - |
+            F5 - - - D#5 C#5 | D#5 - - - C5 - | C#5 - - - F5 - | C5 - - - G#4 - |
+            A#4 - C#5 - F5 - | G#5 - - - F5 - | G5 - E5 - C5 - | F5 - - - - . |
+            G#4 - C#5 - F5 - | G5 - - - D#5 - | C5 - D#5 - G#5 - | G#5 - - - F5 - |
+            F5 - C#5 - A#4 - | C5 - - - - - | G4 - C5 - E5 - | C5 - - - - -",
+    }
+    track {
+        instrument: harp, volume: 10,
+        notes: ". . C4 . F4 . | . . C4 . D#4 . | . . C#4 . F4 . | . . C4 . D#4 . |
+            . . C#4 . F4 . | . . C4 . F4 . | . . C#4 . F4 . | . . C4 . E4 . |
+            . . C#4 . F4 . | . . C4 . D#4 . | . . C#4 . F4 . | . . C4 . F4 . |
+            . . C#4 . F4 . | . . C4 . F4 . | . . C4 . E4 . | . . C4 . F4 . |
+            . G#3 C#4 F4 C#4 G#3 | . G3 A#3 D#4 A#3 G3 | . G#3 C4 D#4 C4 G#3 | . G#3 C4 F4 C4 G#3 |
+            . A#3 C#4 F4 C#4 A#3 | . G#3 C4 F4 C4 G#3 | . G3 C4 E4 C4 G3 | . G3 C4 E4 C4 G3",
+    }
+    track {
+        instrument: reed, volume: 9,
+        notes: "G#3 - - - C4 - | G3 - - - D#4 - | F3 - - - G#3 - | C4 - - - D#4 - |
+            C#4 - - - F4 - | G#3 - - - C4 - | C#4 - - - F4 - | E3 - - - G3 - |
+            F3 - - - G#3 - | C4 - - - D#4 - | C#4 - - - F4 - | G#3 - - - C4 - |
+            C#4 - - - F4 - | G#3 - - - C4 - | E3 - - - G3 - | G#3 - - - C4 - |
+            G#3 - - - - - | G3 - - - - - | D#4 - - - - - | C4 - - - - - |
+            F4 - - - - - | C4 - - - - - | G3 - - - - - | G3 - - - - -",
+    }
+    track {
+        instrument: bass, volume: 12,
+        notes: "F2 - - - . . | C2 - - - . . | C#2 - - - . . | G#2 - - - . . |
+            A#2 - - - . . | F2 - - - . . | A#2 - - - . . | C2 - - - . . |
+            C#2 - - - . . | G#2 - - - . . | A#2 - - - . . | F2 - - - . . |
+            A#2 - - - . . | F2 - - - . . | C2 - - - . . | F2 - - - . . |
+            C#2 - - - . . | D#2 - - - . . | G#2 - - - . . | F2 - - - . . |
+            A#2 - - - . . | F2 - - - . . | C2 - - - . . | C2 - - - . .",
+    }
+}
+
+// The boat: a swinging tune in G for a fair wind. The last part looks out over the open
+// water, and hears the theme of the lost flame there.
+music SEA_SONG {
+    speed: 9,
+    track {
+        instrument: flute, volume: 13,
+        notes: "D5 - B4 G4 - B4 D5 - - G5 - - | B5 - A5 G5 - - D5 - - - - - |
+            E5 - - G5 - E5 C5 - D5 E5 - - | D5 - - - - - B4 - - D5 - - |
+            D5 - B4 G4 - B4 D5 - - G5 - - | B5 - A5 G5 - - E5 - - G5 - - |
+            A5 - G5 E5 - - C5 - - E5 - - | D5 - - - - - F#5 - - A5 - - |
+            G5 - - - - E5 C5 - - E5 - - | D5 - - - - G5 B5 - - G5 - - |
+            A5 - - - - F#5 D5 - - F#5 - - | G5 - - - - F#5 E5 - - B4 - - |
+            E5 - - - - D5 E5 - - G5 - - | B5 - - A5 - G5 D5 - - - - - |
+            F#5 - - E5 - D5 A5 - - F#5 - - | G5 - - - - - - - - . . . |
+            E5 - - - - - B5 - - - - - | A5 - - - - F#5 D5 - - - - - |
+            G5 - - - - - E5 - - - - - | D5 - - - - - - - - B4 - - |
+            C5 - - E5 - - A5 - - - - G5 | G5 - - E5 - - C5 - - E5 - - |
+            F#5 - - - - - A5 - - - - - | D5 - - F#5 - - A5 - F#5 E5 - -",
+    }
+    track {
+        instrument: guitar, volume: 10,
+        notes: "G3 . B3 D4 . B3 G3 . B3 D4 . B3 | G3 . B3 D4 . B3 G3 . B3 D4 . B3 |
+            G3 . C4 E4 . C4 G3 . C4 E4 . C4 | G3 . B3 D4 . B3 G3 . B3 D4 . B3 |
+            G3 . B3 D4 . B3 G3 . B3 D4 . B3 | G3 . B3 E4 . B3 G3 . B3 E4 . B3 |
+            A3 . C4 E4 . C4 A3 . C4 E4 . C4 | F#3 . A3 D4 . A3 F#3 . A3 D4 . A3 |
+            G3 . C4 E4 . C4 G3 . C4 E4 . C4 | G3 . B3 D4 . B3 G3 . B3 D4 . B3 |
+            F#3 . A3 D4 . A3 F#3 . A3 D4 . A3 | G3 . B3 E4 . B3 G3 . B3 E4 . B3 |
+            G3 . C4 E4 . C4 G3 . C4 E4 . C4 | G3 . B3 D4 . B3 G3 . B3 D4 . B3 |
+            F#3 . A3 D4 . A3 F#3 . A3 D4 . A3 | G3 . B3 D4 . B3 G3 . B3 D4 . B3 |
+            G3 B3 E4 B3 E4 B3 G3 B3 E4 B3 E4 B3 | F#3 B3 D4 B3 D4 B3 F#3 B3 D4 B3 D4 B3 |
+            G3 C4 E4 C4 E4 C4 G3 C4 E4 C4 E4 C4 | G3 B3 D4 B3 D4 B3 G3 B3 D4 B3 D4 B3 |
+            A3 C4 E4 C4 E4 C4 A3 C4 E4 C4 E4 C4 | G3 C4 E4 C4 E4 C4 G3 C4 E4 C4 E4 C4 |
+            F#3 A3 D4 A3 D4 A3 F#3 A3 D4 A3 D4 A3 | F#3 A3 D4 A3 D4 A3 F#3 A3 D4 A3 D4 A3",
+    }
+    track {
+        instrument: bass, volume: 13,
+        notes: "G2 - - - . G2 D3 - - - . D3 | G2 - - - . G2 D3 - - - . D3 |
+            C2 - - - . C2 G2 - - - . G2 | G2 - - - . G2 D3 - - - . D3 |
+            G2 - - - . G2 D3 - - - . D3 | E2 - - - . E2 B2 - - - . B2 |
+            A2 - - - . A2 E3 - - - . E3 | D2 - - - . D2 A2 - - - . A2 |
+            C2 - - - . C2 G2 - - - . G2 | G2 - - - . G2 D3 - - - . D3 |
+            D2 - - - . D2 A2 - - - . A2 | E2 - - - . E2 B2 - - - . B2 |
+            C2 - - - . C2 G2 - - - . G2 | G2 - - - . G2 D3 - - - . D3 |
+            D2 - - - . D2 A2 - - - . A2 | G2 - - - . G2 D3 - - - . D3 |
+            E2 - - - - - B2 - - - - - | B2 - - - - - F#3 - - - - - |
+            C2 - - - - - G2 - - - - - | G2 - - - - - D3 - - - - - |
+            A2 - - - - - E3 - - - - - | C2 - - - - - G2 - - - - - |
+            D2 - - - - - A2 - - - - - | D2 - - - - - A2 - - - - -",
+    }
+    track {
+        volume: 9,
+        notes: "kick . . hat . hat snare . . hat . hat",
+    }
+}

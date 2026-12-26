@@ -131,4 +131,35 @@ def wilds():
     sprinkle([Stamp(tuft)], 80, 23)
 
 
-SCENES = {make.__name__: make for make in (meadow, woods, wilds)}
+def frosted(x, row):
+    """Bare ground with snow in its hollows, more of it where it is far."""
+    height, color = grown(x, row, (0.27, 0.14, 0.075), 61, 0.40)
+    hollow = rolling(x, row, 63, 3, 9) + 0.45 * rolling(x, row, 64, 9, 18)
+    far = 1 - np.clip((row - HORIZON) / 60, 0, 1)
+    snow = 1 / (1 + np.exp(-(hollow - 0.42 + 0.5 * far) * 26))
+    white = paint("fw") * (0.80 + 0.10 * hollow[..., None])
+    # Its rim is in its own blue shade.
+    rim = 0.75 * np.exp(-((snow - 0.45) / 0.26) ** 2)[..., None]
+    color = color * (1 - snow[..., None]) + white * snow[..., None]
+    return height + 3.0 * snow, color * (1 - rim) + 0.8 * paint("w3") * rim
+
+
+def pillar(seed):
+    """A needle of rock with a cap of snow."""
+    mount(9, 44, seed, (0.20, 0.095, 0.055), 0.70, 0.8)
+
+
+def peaks():
+    """High in the mountains, before walls of rock and snow."""
+    evening()
+    range_of(HORIZON - 8, 46, 71, tuple(paint("m2") * 0.95), 0.50, (26, 44))
+    range_of(HORIZON + 2, 30, 74, (0.20, 0.095, 0.055), 0.58, (16, 30))
+    ground(frosted)
+    hedge(("t1", "t0"), HORIZON + 1, 9, 0.36)
+    needles = [Stamp(functools.partial(pillar, seed)) for seed in (41, 47)]
+    for i, (column, row) in enumerate(((14, 76), (31, 82), (236, 78), (120, 73))):
+        needles[i % 2].put(column, row, size_at(row) * 1.5)
+    sprinkle([Stamp(functools.partial(boulders, 4))], 9, 27, HORIZON + 14)
+
+
+SCENES = {make.__name__: make for make in (meadow, woods, wilds, peaks)}

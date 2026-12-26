@@ -1,37 +1,58 @@
 // Buying and resting.
 
-let WARES: [Item; 7] = [
+enum Shop { Dora, Smith, Haven }
+
+// What all shops sell, one after the other: each has `WARES_COUNT` of them, from
+// `WARES_FIRST` on.
+let WARES: [Item; 19] = [
     Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
+    Item::Axe, Item::Plate, Item::Cloak, Item::Tonic, Item::Bomb,
+    // Nothing here burns.
+    Item::Herb, Item::Dew, Item::Tonic, Item::Bell, Item::Axe, Item::Cloak, Item::Plate,
+];
+let WARES_FIRST: [i16; 3] = [0, 7, 12];
+let WARES_COUNT: [i16; 3] = [7, 5, 7];
+
+// Who sells, and what they say if the bag is full, or the purse empty.
+let SELLERS: [text; 3] = ["Dora", "Hagen", "Runa"];
+let BAG_IS_FULL: [text; 3] = [
+    "You cannot carry more of those, dear.", "You have enough of those for an army.", "Your bag is full. Mine would like to be.",
+];
+let TOO_POOR: [text; 3] = [
+    "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "Not enough. I am cold, not generous.",
 ];
 
-fn shop() {
+fn shop(which: Shop) {
+    let first = WARES_FIRST[which];
+    let count = WARES_COUNT[which];
     let mut line = 0;
     window(LEFT + 20, 0, 12, 3);
     label(LEFT + 21, 1, "Gold");
     while line >= 0 {
         tally(LEFT + 25, 1, party.gold, 6);
-        window(LEFT, 0, 20, 16);
-        for i in 0..WARES.len() {
-            label(LEFT + 3, 1 + i * LINE, ITEM_NAMES[WARES[i]]);
-            tally(LEFT + 15, 1 + i * LINE, ITEM_PRICE[WARES[i]] as i32, 3);
+        window(LEFT, 0, 20, high(count));
+        for i in 0..count {
+            let item = WARES[first + i];
+            label(LEFT + 3, 1 + i * LINE, ITEM_NAMES[item]);
+            tally(LEFT + 15, 1 + i * LINE, ITEM_PRICE[item] as i32, 3);
         }
-        line = pick(LEFT + 1, 1, WARES.len(), line);
-        if line >= 0 { buy(WARES[line]); }
+        line = pick(LEFT + 1, 1, count, line);
+        if line >= 0 { buy(which, WARES[first + line]); }
     }
-    close(LEFT, 0, 32, 16);
+    close(LEFT, 0, 32, high(count));
 }
 
-fn buy(item: Item) {
+fn buy(which: Shop, item: Item) {
     if !ask(ITEM_NOTES[item]) { return; }
     if bag[item] == MOST {
-        talk("Dora", "You cannot carry more of those, dear.");
+        talk(SELLERS[which], BAG_IS_FULL[which]);
         return;
     }
     if pay(ITEM_PRICE[item]) {
         play(CHEST);
         put_in_bag(item);
     } else {
-        talk("Dora", "Come back with more gold, dear.");
+        talk(SELLERS[which], TOO_POOR[which]);
     }
 }
 

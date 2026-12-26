@@ -63,6 +63,8 @@ hal_draw_letter:
 ; show a tile before it is there: if some remain, rt_letters_late keeps the rows
 ; back. Three blanks are enough for all tiles, so rows go up in every third one
 ; whatever remains, and no program can stop them for good.
+; The second of the three sends the end of the run and not its beginning: a tile
+; that is drawn into all the time holds one of the two back, and never both.
 upload_letters:
     move.w (rt_letters_from).w,d0
     move.w (rt_letters_to).w,d2
@@ -71,13 +73,19 @@ upload_letters:
     cmpi.w #LETTERS_PER_BLANK,d2
     bls .last
     move.w #LETTERS_PER_BLANK,d2
+    addq.w #1,(rt_letters_late).w
+    cmpi.w #2,(rt_letters_late).w
+    beq .end
     move.w d0,d1
     add.w d2,d1
     move.w d1,(rt_letters_from).w
-    addq.w #1,(rt_letters_late).w
     cmpi.w #3,(rt_letters_late).w
     bne .send
     clr.w (rt_letters_late).w
+    bra .send
+.end:
+    sub.w d2,(rt_letters_to).w
+    move.w (rt_letters_to).w,d0
     bra .send
 .last:
     move.w #$FFFF,(rt_letters_from).w

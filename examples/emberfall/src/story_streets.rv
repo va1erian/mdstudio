@@ -1,0 +1,67 @@
+// What people in the streets of Emberfall talk about, which changes with the story.
+
+fn woman() {
+    if is(Flag::NewsHeard) {
+        talk("Maud", "No fire in Saltmere? I have sent my sister a blanket. She will say it is the wrong colour.");
+    } else if is(Flag::FlameBack) {
+        talk("Maud", "The children are playing outside again!");
+    } else {
+        talk("Maud", "The high grass is full of slimes since the flame went out. They are slow, so even a mage can run.");
+    }
+}
+
+fn farmer() {
+    if is(Flag::FlameBack) {
+        talk("Olaf", "Cabbage soup! Hot cabbage soup! I had forgotten how bad it is.");
+    } else {
+        talk("Olaf", "Start or C opens your bag. That is what my grandfather used to say. Nobody knew why.");
+    }
+}
+
+fn market_woman() {
+    if is(Flag::FlameBack) {
+        talk("Greta", "Baked apples! The first ones for a year! I ate them. All of them.");
+    } else if is(Flag::MetCaptain) {
+        talk("Greta", "You work for Ysra now? Then ask her who bought all the lamp oil last autumn. A gentleman with one white glove, that is who.");
+    } else {
+        talk("Greta", "Fresh apples! Cold, but fresh! The castle? Up the street. The captain bites, my apples do not.");
+    }
+}
+
+fn angler() {
+    if is(Flag::HasBoat) {
+        talk("Per", "The king's own boat? And I may not even stand on the bridge.");
+    } else {
+        talk("Per", "There is one fish in this pond. We have known each other for eleven years.");
+    }
+}
+
+fn gossip() {
+    if is(Flag::NewsHeard) {
+        talk("Ilse", "First our fire, and now theirs. That is no wyrm. That is somebody with a plan.");
+    } else if is(Flag::SentryBeaten) {
+        talk("Ilse", "You were up in the mountains? With the bandits? Tell me everything! No, wait, I tell you what I heard.");
+    } else {
+        talk("Ilse", "They roll dice in the house with the grey roof, by the well. My husband says that he only watches. He has watched his boots away.");
+    }
+}
+
+fn watchman() {
+    if is(Flag::FlameBack) {
+        talk("Guard", "I can see my own feet at night! I have new boots, too. Look!");
+    } else {
+        talk("Guard", "The house with the hammer over the door is the smith's, by the south wall. His forge has been cold since winter, but Hagen still has things to sell.");
+    }
+}
+
+fn guard() {
+    if !is(Flag::MetCaptain) {
+        talk("Guard", "New here? Then speak with Captain Ysra, at the gate of the castle. It is up the street. You cannot miss it, it is a castle.");
+    } else if party.size < 3 {
+        talk("Guard", "Finn the ranger lives in the west, in the house with a bow over the door. A third bow would not hurt.");
+    } else if is(Flag::HasBoat) {
+        talk("Guard", "The boat lies at the landing, in the south. I have been told to salute it.");
+    } else {
+        talk("Guard", "Three is a good number. If you go east, watch the bridge: there is a man who takes a toll.");
+    }
+}

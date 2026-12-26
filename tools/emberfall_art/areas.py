@@ -6,7 +6,7 @@ from core import GFX, MAPS, blank, save
 
 # What a cell of 16 pixels is, in the order that its tiles have in the picture:
 # `walk.rv` tells the ground by the number of the first tile of a cell.
-GROUNDS = ["open", "path", "tall", "woods", "door", "closed", "counter"]
+GROUNDS = ["open", "path", "tall", "woods", "door", "water", "closed", "counter"]
 # Those that one can walk on, as in `walk.rv`.
 OPEN = ["open", "path", "tall", "woods", "door"]
 WIDTH = 32

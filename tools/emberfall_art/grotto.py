@@ -3,7 +3,7 @@
 import math
 import random
 
-from ground import rock, worn
+from ground import rock, shore, worn
 from solids import box, cone, lump, material
 
 ROCK = (0.27, 0.165, 0.215)
@@ -96,4 +96,4 @@ def cliff():
         box(rough(2.1), (7.6, 8, 5), (again * 8 + 4, 0, 26.6), bevel=1.4)
 
 
-SURFACES = {"cliff": cliff, "worn": worn, "rim": rock}
+SURFACES = {"cliff": cliff, "worn": worn, "rim": rock, "shore": shore}

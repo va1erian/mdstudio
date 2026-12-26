@@ -178,6 +178,8 @@ left_mask:
 ; show a tile before it is there: if some remain, LETTERS_LATE keeps the rows
 ; back. Three blanks are enough for all tiles, so rows go up in every third one
 ; whatever remains, and no program can stop them for good.
+; The second of the three sends the end of the run and not its beginning: a tile
+; that is drawn into all the time holds one of the two back, and never both.
 ; The data bank is 0.
 upload_letters:
     lda.l $7E0000+LETTERS_FROM
@@ -186,13 +188,12 @@ upload_letters:
     sec
     sbc.b T0
     beq @none
-    bcc @none
+    bcs @some
+@none:
+    rts
+@some:
     cmp #LETTERS_PER_BLANK+1
     bcc @last
-    lda.b T0
-    clc
-    adc #LETTERS_PER_BLANK
-    sta.l $7E0000+LETTERS_FROM
     lda.l $7E0000+LETTERS_LATE
     inc
     cmp #3
@@ -200,6 +201,20 @@ upload_letters:
     lda #0
 @wait:
     sta.l $7E0000+LETTERS_LATE
+    cmp #2
+    beq @end
+    lda.b T0
+    clc
+    adc #LETTERS_PER_BLANK
+    sta.l $7E0000+LETTERS_FROM
+    bra @full
+@end:
+    lda.l $7E0000+LETTERS_TO
+    sec
+    sbc #LETTERS_PER_BLANK
+    sta.l $7E0000+LETTERS_TO
+    sta.b T0
+@full:
     lda #LETTERS_PER_BLANK
     bra @send
 @last:
@@ -236,5 +251,4 @@ upload_letters:
     sta $420B
     rep #$20
     .a16
-@none:
     rts
