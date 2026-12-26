@@ -137,8 +137,9 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers. Lines of the picture can have their own backdrop colour and
   sideways scroll, nothing else.
-- Sound is six voices. A Mega Drive plays one recorded sample at a time, at about
-  10.5 kHz, and has five voices for the rest in a program with samples.
+- Sound is six voices. A Mega Drive plays two recorded samples at a time, at about
+  10.5 kHz: one at any pitch, and one drum that always has the same. It has five voices
+  for the rest in a program with samples.
 - No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not
   ship yet.

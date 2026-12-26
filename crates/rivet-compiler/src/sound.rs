@@ -193,7 +193,7 @@ fn track<'a>(
         _ => None,
     });
     if instrument.is_some() || pitches.clone().next().is_some() {
-        instruments::struck(cx, span, number, pitches);
+        instruments::struck(cx, span, (number, manner), pitches);
     }
     Ok(Track {
         style: style(number, manner),
@@ -251,7 +251,7 @@ fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<Step> {
         return cx.error_help(span, format!("`{name}` is not a note"), help);
     };
     let (number, manner) = instruments::number(cx, span, name)?;
-    instruments::struck(cx, span, number, [sixteenths(note)].into_iter());
+    instruments::struck(cx, span, (number, manner), [sixteenths(note)].into_iter());
     Ok(Step::Hit(style(number, manner), note))
 }
 

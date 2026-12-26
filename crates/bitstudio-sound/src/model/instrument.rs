@@ -36,6 +36,8 @@ pub struct Recorded {
     pub file: String,
     /// The settings [`SAMPLE`].
     pub settings: [Value; SAMPLE.len()],
+    /// Whether a Mega Drive plays it as a drum, beside another recording.
+    pub drum: bool,
 }
 
 /// An instrument.
@@ -101,6 +103,7 @@ impl Instrument {
             place,
             file: string(part, "file").unwrap_or_default(),
             settings: values.all(part, &SAMPLE),
+            drum: values.sounds.drums.contains(&group.name.text),
         });
         Instrument {
             name: group.name.text.clone(),

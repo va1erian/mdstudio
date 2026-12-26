@@ -19,17 +19,17 @@ const Z80_CLOCK: f64 = 53_693_175.0 / 15.0;
 const ROM_WAIT: f64 = 3.3;
 /// The cycles of a picture: 262 lines of 228 (jgenesis genesis-core/src/timing.rs).
 const PICTURE: f64 = 262.0 * 228.0;
-/// Those of them that the driver does not get: an interrupt has 70, and the 68000 stops
+/// Those of them that the driver does not get: an interrupt has 66, and the 68000 stops
 /// the Z80 for some 400 of its own cycles while it reads the pads. Together they were
-/// measured as 0.43 %. What it writes to the YM2612 comes on top, a fourteenth of this
+/// measured as 0.41 %. What it writes to the YM2612 comes on top, a fourteenth of this
 /// each time.
-const LOST: f64 = 255.0;
+const LOST: f64 = 243.0;
 /// The samples the DAC gets in a second.
 pub(crate) const RATE: f64 = Z80_CLOCK / (SLOT as f64 + ROM_WAIT) * (1.0 - LOST / PICTURE);
 
 /// Where things are in the 8 KiB of the Z80. The queue has three pages: which half of
 /// the YM2612, the register and the value.
-const LAYOUT: [(&str, u16); 22] = [
+const LAYOUT: [(&str, u16); 29] = [
     ("QUEUE", 0x0A00),
     ("RING", 0x0D00),
     ("SILENCE", 0x0E00),
@@ -38,10 +38,11 @@ const LAYOUT: [(&str, u16); 22] = [
     // What the 68000 says of a note, up to `M_FALL` in the order of its record.
     ("M_BANK", 0x0E90),
     ("M_START", 0x0E91),
-    ("M_JUMP", 0x0E93),
-    ("M_LAST", 0x0E95),
-    ("M_AFTER", 0x0E97),
-    ("M_PARTS", 0x0E99),
+    ("M_END", 0x0E93),
+    ("M_AFTER", 0x0E94),
+    ("M_JUMP", 0x0E96),
+    ("M_PARTS", 0x0E98),
+    ("M_LAST", 0x0E99),
     ("M_FALL", 0x0E9A),
     ("M_FRACTION", 0x0EA0),
     ("M_STEP", 0x0EA2),
@@ -49,23 +50,33 @@ const LAYOUT: [(&str, u16); 22] = [
     ("M_STRIKE", 0x0EA4),
     ("M_TUNE", 0x0EA5),
     ("M_RELEASE", 0x0EA6),
-    ("STACK", 0x1000),
+    // And of a drum, up to `B_FALL` in the order of its record.
+    ("B_BANK", 0x0EB0),
+    ("B_START", 0x0EB1),
+    ("B_END", 0x0EB3),
+    ("B_FALL", 0x0EB4),
+    ("B_PAGE", 0x0EB8),
+    ("B_STRIKE", 0x0EB9),
+    ("B_TUNE", 0x0EBA),
+    ("B_RELEASE", 0x0EBB),
+    // Above it is a word that `ex (sp),hl` may use.
+    ("STACK", 0x0FFE),
     ("VOLUMES_PAGE", 0x10),
-    // The samples that are silence, and from their end back to their beginning.
-    ("SILENCE_LENGTH", SILENCE as u16),
-    ("SILENCE_JUMP", (SILENCE as u16).wrapping_neg()),
 ];
 /// The end of the driver's own bytes.
 const DRIVER_END: usize = 0x0A00;
-const RING: usize = 0x0D00;
-const SILENCE_AT: usize = 0x0E00;
+const SILENCE: usize = 0x0E00;
 const VOLUMES: usize = 0x1000;
-const SILENCE: usize = 64;
+/// Its parts.
+const SOURCES: [(&str, &str); 4] = [
+    ("z80.s", include_str!("../../runtime/z80.s")),
+    ("z80_ring.s", include_str!("../../runtime/z80_ring.s")),
+    ("z80_note.s", include_str!("../../runtime/z80_note.s")),
+    ("z80_drum.s", include_str!("../../runtime/z80_drum.s")),
+];
 
-/// The value of the DAC that is silence.
+/// The byte of a sample that is silence.
 const MIDDLE: u8 = 128;
-/// The bytes after a sample that mark its end: a step is below this.
-const END: usize = 4;
 
 /// What the Z80 has in its memory when it starts, and its names.
 pub(crate) struct Driver {
@@ -76,27 +87,26 @@ pub(crate) struct Driver {
 /// Puts together the memory of the Z80.
 pub(crate) fn driver() -> Result<Driver, String> {
     let mut symbols: Symbols = LAYOUT.map(|(name, at)| (name.to_owned(), at)).into();
-    let mut memory = assemble(include_str!("../../runtime/z80.s"), &mut symbols)?;
+    let mut memory = assemble(&SOURCES, &mut symbols)?;
     if memory.len() > DRIVER_END {
         return Err(format!("the driver has {} bytes", memory.len()));
     }
     memory.resize(VOLUMES, 0);
-    memory[RING..RING + 0x100].fill(MIDDLE);
-    memory[SILENCE_AT..SILENCE_AT + SILENCE].fill(MIDDLE);
+    memory[SILENCE] = MIDDLE;
     memory[usize::from(LAYOUT[4].1) + 1] = (LAYOUT[0].1 >> 8) as u8;
     memory.extend((0..16).flat_map(volume));
     Ok(Driver { memory, symbols })
 }
 
-/// What the DAC gets for each byte of a sample, at a volume: as on the other
-/// machines, each step is 2 dB.
+/// What the ring gets for each byte of a sample, at a volume: a number with a sign. As on
+/// the other machines, each step is 2 dB.
 fn volume(volume: u8) -> impl Iterator<Item = u8> {
     let gain = match volume {
         0 => 0.0,
         _ => 10f64.powf(-f64::from(15 - volume) / 10.0),
     };
     let middle = f64::from(MIDDLE);
-    (0..=255u8).map(move |sample| ((f64::from(sample) - middle) * gain + middle).round() as u8)
+    (0..=255u8).map(move |sample| ((f64::from(sample) - middle) * gain).round() as i8 as u8)
 }
 
 impl Driver {

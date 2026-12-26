@@ -55,16 +55,33 @@ fn a_file_that_is_not_there_is_the_instruments_problem() {
 }
 
 #[test]
-fn two_recordings_at_once_are_too_many_for_one_machine() {
+fn two_recordings_at_once_are_too_many_for_one_machine_unless_one_is_a_drum() {
+    let snare = "track { notes: \". SNARE .\" }";
+    let choir = "track { instrument: CHOIR, notes: \"C4 - -\" }";
+    let string = "track { instrument: STRING, notes: \". C4 D4\" }";
+    let kick = "track { notes: \"KICK - .\" }";
+    for (tracks, found) in [
+        ([kick, snare], 2),
+        ([choir, snare], 0),
+        ([choir, string], 2),
+    ] {
+        assert_eq!(
+            met(&tracks.concat()),
+            vec![Limit::OneSample; found],
+            "{tracks:?}"
+        );
+    }
+}
+
+/// The limits that a song with these tracks meets.
+fn met(tracks: &str) -> Vec<Limit> {
     let book = sampler();
     let text = book.text("src/sound.snd").expect("the file");
-    let song =
-        "music TWO { speed: 1, track { notes: \"KICK - .\" } track { notes: \". SNARE .\" } }";
+    let song = format!("music TWO {{ speed: 1, {tracks} }}");
     let book = book.with("src/sound.snd", &format!("{text}\n{song}"));
     let pieces = book.pieces("src/sound.snd");
     let two = pieces.iter().find(|p| p.name == "TWO").expect("the song");
     assert_eq!(two.problems.everywhere(), None);
     let found = limits(&Roll::new(two, 0, &[]), two, &book.band());
-    let found: Vec<Limit> = found.into_iter().map(|(_, limit)| limit).collect();
-    assert_eq!(found, [Limit::OneSample, Limit::OneSample]);
+    found.into_iter().map(|(_, limit)| limit).collect()
 }

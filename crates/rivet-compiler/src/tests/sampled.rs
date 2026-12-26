@@ -57,6 +57,21 @@ fn it_is_one_recording_at_all_its_notes() {
     assert_eq!((usage.instruments, usage.recordings), (2, 2));
 }
 
+/// Only then can a Mega Drive play it as a drum.
+#[test]
+fn it_is_told_whether_notes_leave_their_pitch() {
+    let bends = |manner: &str| {
+        let sounds = format!(
+            "instrument TONE {{ note: \"C4\", {manner} sample {{ file: \"tone.wav\" }} }}
+            sound A {{ notes: \"TONE\" }} sound B {{ notes: \"C4 TONE\" }}"
+        );
+        let assets = built(&sounds, "on start { play(A); play(B); }", Target::MegaDrive).assets;
+        assets.ranges[0].expect("it is struck").bends
+    };
+    assert!(!bends("") && !bends("decay: 2,"));
+    assert!(bends("slide: -3,") && bends("vibrato: 2,"));
+}
+
 /// Which voices the effects of a program strike.
 fn voices(sounds: &str, target: Target) -> Vec<i32> {
     let code = "let ALL: [sound; 5] = [FIRST, FIRST, HITS, HIGH, FIRST];

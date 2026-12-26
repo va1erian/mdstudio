@@ -16,8 +16,8 @@ pub enum Limit {
     /// The Mega Drive has one noise generator, which follows the loudest voice
     /// (`noise_update` in `rivet-m68k/runtime/voice.s`).
     OneNoise,
-    /// The Mega Drive plays one recording at a time, the last one struck
-    /// (`rivet-m68k/runtime/sample.s`).
+    /// The Mega Drive plays one recording at a time, the last one struck, and beside it
+    /// one that is a drum (`rivet-m68k/runtime/sample.s`).
     OneSample,
     /// The note is above [`TOP`].
     TooHigh,
@@ -49,7 +49,9 @@ impl Limit {
         let notes = if count == 1 { "note" } else { "notes" };
         match self {
             Limit::OneNoise => format!("{count} {notes} at once for the one noise generator"),
-            Limit::OneSample => format!("{count} recorded {notes} at once, of which one is heard"),
+            Limit::OneSample => {
+                format!("{count} recorded {notes} at once, of which one is heard, and one drum")
+            }
             Limit::TooHigh => format!("{count} {notes} above G#8, which sound as that"),
             Limit::OnePitch => format!("{count} noise {notes} at once, which get one pitch"),
         }
@@ -71,14 +73,15 @@ pub fn limits(roll: &Roll, piece: &Piece, band: &[Arc<Instrument>]) -> Vec<(usiz
     let mut order: Vec<usize> = (0..roll.marks.len()).collect();
     order.sort_by_key(|at| roll.marks[*at].frames.start);
     let mut sounding: Vec<Noise> = Vec::new();
-    let mut recorded: Option<(usize, u32)> = None;
+    // The last recording at any pitch, and the last drum.
+    let mut recorded: [Option<(usize, u32)>; 2] = [None; 2];
     for at in order {
         let mark = &roll.marks[at];
         let Some((instrument, pitch)) = played(mark, roll, piece, band) else {
             continue;
         };
-        if instrument.recorded.is_some() {
-            let old = recorded.replace((at, mark.frames.end));
+        if let Some(recording) = &instrument.recorded {
+            let old = recorded[usize::from(recording.drum)].replace((at, mark.frames.end));
             if let Some((old, _)) = old.filter(|(_, end)| *end > mark.frames.start) {
                 found.extend([(old, Limit::OneSample), (at, Limit::OneSample)]);
             }

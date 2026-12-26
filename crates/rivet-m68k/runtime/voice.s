@@ -23,7 +23,7 @@ hal_voice:
     adda.l d0,a3
 ; if samples
     cmpi.b #2,I_NOISE(a3)
-    bne .no_sample
+    bcs .no_sample
     jsr sample_note
     bra .done
 .no_sample:

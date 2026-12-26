@@ -237,13 +237,24 @@ files; the compiler knows nothing of SoundFonts.
 - Super Nintendo: they are BRR blocks beside the recordings of the FM instruments, and
   share their room.
 - Mega Drive: only the Z80 is regular enough to feed the DAC, so in a program with samples
-  it runs `runtime/z80.s`, and all writes to the YM2612 go through a queue that it
+  it runs `runtime/z80*.s`, and all writes to the YM2612 go through a queue that it
   empties. Its slots all take 336 cycles, which `src/samples/asm.rs` counts while it
   assembles them. It keeps a ring of samples ahead, and in a blank lives on that, as a DMA
   would stop it if it read the ROM. The 68000 holds its bus only for a few writes: each
   hold makes the sample a little late. The samples go behind
   everything else in the ROM (`src/samples/data.rs`). Programs without samples have none
-  of this. `src/samples/tests.rs` runs the driver on an emulated Z80.
+  of this. `src/samples/tests` runs the driver on an emulated Z80.
+
+  It plays two samples: one at any pitch, and a drum (`Sample::is_drum`), which is stored
+  at the rate of the DAC and so needs no fractions. The ring is filled in blocks of 16.
+  The drum goes in first, in four slots that also switch to its bank and back (`z80_drum.s`);
+  then the other sample is added to it, two bytes a slot (`z80_ring.s`). Without a drum
+  the second does all alone, as if there were none. Sums are clipped, not halved, so neither
+  gets quieter when the other begins. A picture has some 151 slots outside of the blank on
+  NTSC; 178 samples take 89 of them for one sample, and about 135 for both.
+  The queue of the YM2612 gets the rest and the blank: some 80 writes a picture, or 35 while
+  a drum sounds.
+  Samples end with a page of 256 bytes, so that the end is only looked for after a carry.
 
 **Scores.** On the Super Nintendo (`Target::plays_scores`) the program does not play
 its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say which to
