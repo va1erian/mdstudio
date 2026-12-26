@@ -54,6 +54,9 @@ In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 
 gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
 loses 9%.
 
+How it could go on for five hours, and end, is in [the design of the whole game](design/README.md).
+It gives the story away.
+
 ## Adding to the story
 
 Whatever happens is a script, a function that may wait. Put someone in an area (`fill_village` and its
