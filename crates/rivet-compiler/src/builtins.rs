@@ -69,6 +69,17 @@ const SCREEN_METHODS: &[(&str, &str)] = &[
     ("stage", "__stage"),
 ];
 
+const SAVE_METHODS: &[(&str, &str)] = &[
+    ("found", "__save_found"),
+    ("begin", "__save_begin"),
+    ("open", "__save_open"),
+    ("end", "__save_finish"),
+    ("flag", "__save_flag"),
+    ("byte", "__save_byte"),
+    ("word", "__save_word"),
+    ("long", "__save_long"),
+];
+
 /// Whether a prelude function gives lines of the picture a colour.
 pub fn colors_lines(function: &str) -> bool {
     matches!(function, "__gradient" | "__bar")
@@ -134,6 +145,15 @@ pub const COMPLETIONS: &[Completion] = &[
     word("screen", "bar", "(gradient, y), for this frame"),
     word("screen", "draw", "(image, frame: u8, x, y, flip: u8)"),
     word("screen", "stage", "(stage)"),
+    word("save", "slots", "u8"),
+    word("save", "found", "(slot: u8, version: u8) -> bool"),
+    word("save", "begin", "(slot: u8, version: u8)"),
+    word("save", "open", "(slot: u8, version: u8) -> bool"),
+    word("save", "flag", "(value: bool) -> bool"),
+    word("save", "byte", "(value: u8) -> u8"),
+    word("save", "word", "(value: i16) -> i16"),
+    word("save", "long", "(value: i32) -> i32"),
+    word("save", "end", "() -> bool"),
     word("script", "running", "bool"),
     word("target", "pc", "bool"),
     word("target", "megadrive", "bool"),
@@ -180,6 +200,7 @@ pub const COMPLETIONS: &[Completion] = &[
     word("", "back", "the playfield behind"),
     word("", "canvas", "the bitmap to draw into"),
     word("", "screen", "the picture"),
+    word("", "save", "the saved games"),
     word("", "script", "the running script"),
     word("", "pad", "the first pad"),
     word("", "pad2", "the second pad"),
@@ -190,7 +211,7 @@ pub const COMPLETIONS: &[Completion] = &[
 pub fn is_object(name: &str) -> bool {
     matches!(
         name,
-        "front" | "back" | "canvas" | "screen" | "script" | "pad" | "pad2" | "target"
+        "front" | "back" | "canvas" | "screen" | "save" | "script" | "pad" | "pad2" | "target"
     )
 }
 
@@ -208,6 +229,7 @@ pub fn object_method(object: &str, name: &str) -> Option<(&'static str, Option<u
         "front" => (LAYER_METHODS, Some(1)),
         "screen" => (SCREEN_METHODS, None),
         "canvas" => (CANVAS_METHODS, None),
+        "save" => (SAVE_METHODS, None),
         _ => return None,
     };
     let (_, function) = methods.iter().find(|(method, _)| *method == name)?;
@@ -246,6 +268,8 @@ pub fn hal(name: &str) -> Option<HalOp> {
         "flip_canvas" => HalOp::FlipCanvas,
         "show_canvas" => HalOp::ShowCanvas,
         "canvas_left" => HalOp::CanvasLeft,
+        "read_save" => HalOp::ReadSave,
+        "write_save" => HalOp::WriteSave,
         _ => return None,
     })
 }

@@ -4,6 +4,7 @@
 // An exported game is not a console program.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use rivet_machine::SaveFile;
 use rivet_pc::{Image, PcMachine, bundle};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -22,14 +23,16 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let own = std::fs::read(std::env::current_exe()?)?;
-    let image = match (bundle::attached(&own), std::env::args_os().nth(1)) {
-        (Some(game), _) => Image::from_bytes(game)?,
-        (None, Some(path)) => Image::from_bytes(&std::fs::read(path)?)?,
+    let program = std::env::current_exe()?;
+    let own = std::fs::read(&program)?;
+    let (image, file) = match (bundle::attached(&own), std::env::args_os().nth(1)) {
+        (Some(game), _) => (Image::from_bytes(game)?, program),
+        (None, Some(path)) => (Image::from_bytes(&std::fs::read(&path)?)?, path.into()),
         (None, None) => return Err("usage: rivet-player <game.rvx>".into()),
     };
     let title = image.title().to_owned();
-    rivet_machine::window::run_window(Box::new(PcMachine::new(image)), &title, 3)?;
+    let machine = Box::new(PcMachine::new(image));
+    rivet_machine::window::run_window(machine, &title, 3, SaveFile::beside(&file))?;
     Ok(())
 }
 

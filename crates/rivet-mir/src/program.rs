@@ -289,13 +289,20 @@ pub enum HalOp {
     /// [`Score`](crate::score::Score), counted from 1; 0 starts none. Only where
     /// [`Target::plays_scores`].
     Song,
+    /// `(at U16) -> U16`: a byte of the memory that outlasts the program, of
+    /// [`SAVE_BYTES`](crate::SAVE_BYTES) bytes. `at` wraps at its end.
+    ReadSave,
+    /// `(at U16, value U8)`: writes a byte of that memory.
+    WriteSave,
 }
 
 impl HalOp {
     /// The type of the result, if there is one.
     pub const fn result(self) -> Option<Ty> {
         match self {
-            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad | HalOp::CanvasLeft => Some(Ty::U16),
+            HalOp::EndFrame | HalOp::GetCell | HalOp::Pad | HalOp::CanvasLeft | HalOp::ReadSave => {
+                Some(Ty::U16)
+            }
             _ => None,
         }
     }
@@ -312,7 +319,8 @@ impl HalOp {
             HalOp::Fade | HalOp::Stage | HalOp::Pad => &[Ty::U8],
             HalOp::FillCanvas | HalOp::FlipCanvas => &[Ty::U8],
             HalOp::Voice => &[Ty::U8, Ty::U8, Ty::U16, Ty::U8],
-            HalOp::Effect | HalOp::Song => &[Ty::U16],
+            HalOp::Effect | HalOp::Song | HalOp::ReadSave => &[Ty::U16],
+            HalOp::WriteSave => &[Ty::U16, Ty::U8],
             HalOp::Log => &[Ty::I32],
             HalOp::DrawLetter => &[Ty::U16, Ty::U8, Ty::I16],
             HalOp::Lines => &[Ty::U8, Ty::U16, Ty::U16, Ty::U16, Ty::I16],
@@ -401,16 +409,27 @@ impl Program {
     /// An operation of the program that its machine does not have, if any. The
     /// front end never makes such a program.
     pub fn foreign_operation(&self) -> Option<HalOp> {
-        fn find(body: &[Stmt], target: Target) -> Option<HalOp> {
+        self.find_operation(|op| !op.is_on(self.target))
+    }
+
+    /// Whether the program uses the memory that outlasts it. Others need none.
+    pub fn saves(&self) -> bool {
+        let found = self.find_operation(|op| matches!(op, HalOp::ReadSave | HalOp::WriteSave));
+        found.is_some()
+    }
+
+    /// The first operation that is `wanted`.
+    fn find_operation(&self, wanted: impl Fn(HalOp) -> bool) -> Option<HalOp> {
+        fn find(body: &[Stmt], wanted: &impl Fn(HalOp) -> bool) -> Option<HalOp> {
             body.iter().find_map(|stmt| match stmt {
-                Stmt::Hal(_, op, _) => (!op.is_on(target)).then_some(*op),
-                Stmt::If(_, then, other) => find(then, target).or_else(|| find(other, target)),
-                Stmt::Loop { body, step, .. } => find(body, target).or_else(|| find(step, target)),
+                Stmt::Hal(_, op, _) => wanted(*op).then_some(*op),
+                Stmt::If(_, then, other) => find(then, wanted).or_else(|| find(other, wanted)),
+                Stmt::Loop { body, step, .. } => find(body, wanted).or_else(|| find(step, wanted)),
                 _ => None,
             })
         }
         let mut bodies = self.funcs.iter().map(|func| &func.body);
-        bodies.find_map(|body| find(body, self.target))
+        bodies.find_map(|body| find(body, &wanted))
     }
 
     /// The type an expression in `func` evaluates to.

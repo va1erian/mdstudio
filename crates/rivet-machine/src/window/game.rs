@@ -2,23 +2,33 @@
 
 use super::message;
 use crate::audio::Audio;
-use crate::{Machine, MachineError, Pad};
+use crate::{Machine, MachineError, Pad, SaveFile};
 
 /// A machine and what becomes of its output, independent of any window.
 pub(super) struct Game {
     machine: Box<dyn Machine>,
     sound: Option<Audio>,
     samples: Vec<[f32; 2]>,
+    saves: Option<SaveFile>,
     /// Why the machine stopped, and the picture that says so.
     stopped: Option<(MachineError, Vec<u8>)>,
 }
 
 impl Game {
-    pub(super) fn new(machine: Box<dyn Machine>, sound: Option<Audio>) -> Game {
+    /// A game about to start, with what it saved before.
+    pub(super) fn new(
+        mut machine: Box<dyn Machine>,
+        sound: Option<Audio>,
+        saves: Option<SaveFile>,
+    ) -> Game {
+        if let Some(bytes) = saves.as_ref().and_then(SaveFile::read) {
+            machine.insert_save(&bytes);
+        }
         Game {
             machine,
             sound,
             samples: Vec::new(),
+            saves,
             stopped: None,
         }
     }
@@ -42,9 +52,19 @@ impl Game {
             sound.push(&self.samples);
         }
         self.samples.clear();
+        self.keep_save();
         let error = outcome.err()?;
         let shown = message::picture(self.machine.size(), &error.to_string());
         Some(&self.stopped.insert((error, shown)).0)
+    }
+
+    fn keep_save(&mut self) {
+        let saved = self.machine.take_save();
+        if let Some(saves) = &self.saves
+            && let Err(problem) = saves.keep(saved)
+        {
+            eprintln!("{problem}");
+        }
     }
 
     /// Starts the program again; a stopped machine stays stopped.
@@ -66,8 +86,11 @@ impl Game {
         }
     }
 
-    /// The machine's failure, if it had one.
-    pub(super) fn into_result(self) -> Result<(), MachineError> {
+    /// Ends the game: the machine's failure, if it had one.
+    pub(super) fn into_result(mut self) -> Result<(), MachineError> {
+        // Some machines hand over the last of what was saved only now.
+        self.machine.reset();
+        self.keep_save();
         self.stopped.map_or(Ok(()), |(error, _)| Err(error))
     }
 }
@@ -75,6 +98,60 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Counts its starts in what it saves, and like an emulator hands that over late.
+    struct Counter {
+        saved: Vec<u8>,
+        ready: bool,
+        picture: Vec<u8>,
+    }
+
+    impl Machine for Counter {
+        fn size(&self) -> (u32, u32) {
+            (64, 32)
+        }
+
+        fn step(&mut self, _: [Pad; 2]) -> Result<(), MachineError> {
+            self.saved[0] += 1;
+            Ok(())
+        }
+
+        fn picture(&self) -> &[u8] {
+            &self.picture
+        }
+
+        fn take_audio(&mut self, _: &mut Vec<[f32; 2]>) {}
+
+        fn reset(&mut self) {
+            self.ready = true;
+        }
+
+        fn insert_save(&mut self, bytes: &[u8]) {
+            self.saved = bytes.to_vec();
+        }
+
+        fn take_save(&mut self) -> Option<Vec<u8>> {
+            std::mem::take(&mut self.ready).then(|| self.saved.clone())
+        }
+    }
+
+    #[test]
+    fn a_closed_window_leaves_the_last_save_for_the_next() {
+        let path = std::env::temp_dir().join(format!("rivet-game-{}.sav", std::process::id()));
+        for runs in 1..=3 {
+            let machine = Counter {
+                saved: vec![0],
+                ready: false,
+                picture: vec![0; 64 * 32 * 4],
+            };
+            let saves = Some(SaveFile::at(&path));
+            let mut game = Game::new(Box::new(machine), None, saves);
+            game.step([Pad::default(); 2]);
+            assert_eq!(game.into_result(), Ok(()));
+            assert_eq!(std::fs::read(&path).unwrap(), [runs]);
+        }
+        std::fs::remove_file(&path).unwrap();
+    }
 
     /// Works for one frame, then fails.
     struct Fragile {
@@ -113,7 +190,7 @@ mod tests {
             frames: 0,
             picture: picture.clone(),
         };
-        let mut game = Game::new(Box::new(machine), None);
+        let mut game = Game::new(Box::new(machine), None, None);
         assert_eq!(game.step([Pad::default(); 2]), None);
         assert_eq!(game.picture(), picture);
         let reason = game.step([Pad::default(); 2]).cloned();

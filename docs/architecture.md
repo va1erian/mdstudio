@@ -194,6 +194,17 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
+**Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
+program, one byte at a time; positions wrap. Slots, copies, versions and checksums are
+the prelude's business (`save.rv`). A program uses them exactly when it has one of the
+two operations (`Program::saves`), and others have no routines, no save memory and
+no word of it in their header.
+
+- **Mega Drive:** the odd bytes of `$200001`-`$203FFF`, announced at `$1B0`. A ROM above
+  2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
+- **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
+  battery) and `$FFD8` = 3 (8 KiB).
+
 **Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
@@ -254,6 +265,14 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 `rivet_machine::Machine` is one step-by-step machine: pads in, a picture and
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
+
+What a game saved stays in the machine through a `reset`. A host puts it in with
+`insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
+hands it over only every 30th frame; a `reset` lets it run on until it has, so
+hosts reset the machine before they take it for the last time. `SaveFile` keeps it for
+the window and the IDE in `build/<target>/<name>.sav`, and for an exported game beside
+the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
+under the game's title. `rivet test` keeps nothing.
 
 ## Debugging
 

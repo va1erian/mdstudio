@@ -46,6 +46,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "script" => "scripts",
         "front" | "back" | "screen" => "the-screen",
         "canvas" => "the-canvas",
+        "save" => "saved-games",
         "pad" | "pad2" => "input",
         "target" => "the-machine",
         _ => return None,

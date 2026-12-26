@@ -16,6 +16,10 @@ Z80_BUSREQ  equ $00A11100
 Z80_RESET   equ $00A11200
 TMSS_PORT   equ $00A14000
 
+; Every other byte from here on, and the number of the last (runtime/save.s).
+SAVE_RAM    equ $00200001
+SAVE_LAST   equ $1FFF
+
 ; Video memory map (docs/architecture.md, "Memory maps").
 VRAM_PLANE_A equ $C000
 VRAM_SPRITES equ $D800

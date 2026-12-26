@@ -6,10 +6,13 @@ usage: python tools/test_site.py [path of a Chromium]
 """
 
 import pathlib
+import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import build_site
 from playwright.sync_api import Browser, CDPSession, Page, sync_playwright
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "target/site"
@@ -202,6 +205,34 @@ def takes_fingers(page: Page) -> None:
     check(held(page) == 0, "a mouse that leaves a button lets go of it")
 
 
+# Counts in a saved game how often it was started.
+COUNTER = """let mut runs: u8 = 0;
+on start {
+    if save.open(1, 1) { runs = save.byte(0); }
+    save.begin(1, 1); save.byte(runs + 1); save.end();
+    log(runs as i32);
+}
+"""
+
+
+def keeps_saves(browser: Browser) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        project = pathlib.Path(folder) / "counter"
+        subprocess.run([build_site.RIVET, "new", project], check=True)
+        (project / "src/main.rv").write_text(COUNTER, "utf-8")
+        for sound in project.glob("src/*.snd"):
+            sound.unlink()
+        subprocess.run([build_site.RIVET, "build", project, "--web"], check=True)
+        game, = project.glob("build/**/*.html")
+        with opened(browser, game.as_uri()) as page:
+            for runs in range(3):
+                with page.expect_console_message(lambda line: line.text == str(runs), timeout=10_000):
+                    page.keyboard.press("Enter")
+                page.wait_for_function("Object.keys(localStorage).length === 1")
+                page.reload()
+    check(True, "a saved game is there when the page is loaded again")
+
+
 def main() -> int:
     chromium = sys.argv[1] if len(sys.argv) > 1 else None
     with sync_playwright() as playwright:
@@ -215,6 +246,7 @@ def main() -> int:
         for test in (leaves_buttons_their_keys, survives_errors):
             with opened(browser) as page:
                 test(page)
+        keeps_saves(browser)
         browser.close()
         browser = playwright.chromium.launch(executable_path=chromium, args=FINGERS)
         with opened(browser, touch=True) as page:

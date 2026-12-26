@@ -1,3 +1,5 @@
+SAVE_RAM = $306000      ; the cartridge's memory (save.s), and its last byte's number
+SAVE_LAST = $1FFF
 ; Addresses shared by the runtime. See alloc.rs for the whole map.
 HAL0 = $00              ; arguments of the hardware operations
 HAL1 = $02
