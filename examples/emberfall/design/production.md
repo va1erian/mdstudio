@@ -142,16 +142,13 @@ show the same, the foe far away is not made, and it costs 200 bytes of RAM. So:
 | doors and other cells that act when stepped on | `near` | |
 | people whom a script calls from far away, bosses | in code, or `always` | a script must not wait for somebody who is not there |
 
-It replaces a part of the program, but four things need care:
+It replaces a part of the program, but three things need care:
 
-1. **`write_map` in `tools/emberfall_art/areas.py` writes the whole file anew**, and so would
-   delete all that was placed. Clay Rally and Tether use `tools/clay/levels.py`, which keeps it.
-   Emberfall has to do the same *before* the first thing is placed.
-2. **A level forgets.** `things.open` makes everything wait again, so what is taken or beaten for
+1. **A level forgets.** `things.open` makes everything wait again, so what is taken or beaten for
    good stays in `flags`.
-3. **Who depends on a flag** gives `none` as long as it is not set, and is asked again while the
+2. **Who depends on a flag** gives `none` as long as it is not set, and is asked again while the
    camera is near. An `always` thing is asked only once.
-4. **Houses share one map.** A thing in it needs the number of its house, or its people stay in
+3. **Houses share one map.** A thing in it needs the number of its house, or its people stay in
    code, as today.
 
 `enter_area` calls `things.open` after it has cleared the area, and `follow_leader` calls
@@ -198,7 +195,7 @@ Each step ends with a game that can be played from the start to a real end.
 
 | Step | What | Done when |
 |---|---|---|
-| **0. Room** | the five limits above; saving merged; `areas.py` keeps things | a test program with 80 KB of text, 33000 blocks, 45 stages and 20 songs runs on all three machines |
+| **0. Room** | the five limits above; saving merged | a test program with 80 KB of text, 33000 blocks, 45 stages and 20 songs runs on all three machines |
 | **1. One scale** | the two miniatures [go](world.md#taking-the-miniatures-out); the map of the world and the deck | the game of today plays to its end, and the bot too; nobody has asked for a shorter way |
 | **2. The rules** | saving, embers, breaking, trials, dice, the notebook, all in chapters 1 to 3; what stands in the areas moves to the maps | someone plays those with pleasure, and the times are known |
 | **3. One city** | Brightholm, with its mirrors, boss, song and spell | it is as good as the game is going to be; its cost is measured, and the estimates are corrected |

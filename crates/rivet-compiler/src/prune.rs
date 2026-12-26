@@ -37,19 +37,24 @@ fn search(
     if path.len() == MAX_CALLS {
         return Err(TooDeep(id));
     }
-    path.push(id);
-    let mut found = Ok(None);
+    // The calls are listed first: following one from inside the statements
+    // would put their depth on the stack once for every call that is open.
+    let mut callees = Vec::new();
     for stmt in &funcs[id.index()].body {
         visit_stmt(stmt, &mut |stmt| {
-            if let Stmt::Call(_, callee, _) = stmt
-                && matches!(found, Ok(None))
-            {
-                found = search(funcs, *callee, path, done);
+            if let Stmt::Call(_, callee, _) = stmt {
+                callees.push(*callee);
             }
         });
     }
+    path.push(id);
+    for callee in callees {
+        if let Some(circle) = search(funcs, callee, path, done)? {
+            return Ok(Some(circle));
+        }
+    }
     path.pop();
-    found
+    Ok(None)
 }
 
 /// Calls `see` for a statement and those inside it.

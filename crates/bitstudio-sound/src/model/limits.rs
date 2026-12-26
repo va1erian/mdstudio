@@ -64,6 +64,8 @@ struct Noise {
     end: u32,
     /// Its rate on the Super Nintendo.
     rate: u8,
+    /// Whether that plays a recording in its place.
+    recorded: bool,
 }
 
 /// What is wrong with the notes of `roll`, by their position in
@@ -80,7 +82,8 @@ pub fn limits(roll: &Roll, piece: &Piece, band: &[Arc<Instrument>]) -> Vec<(usiz
         let Some((instrument, pitch)) = played(mark, roll, piece, band) else {
             continue;
         };
-        if let Some(recording) = &instrument.recorded {
+        // With a voice too, it is not a recording that the Mega Drive plays.
+        if let (Some(recording), None) = (&instrument.recorded, &instrument.fm) {
             let old = recorded[usize::from(recording.drum)].replace((at, mark.frames.end));
             if let Some((old, _)) = old.filter(|(_, end)| *end > mark.frames.start) {
                 found.extend([(old, Limit::OneSample), (at, Limit::OneSample)]);
@@ -101,11 +104,12 @@ pub fn limits(roll: &Roll, piece: &Piece, band: &[Arc<Instrument>]) -> Vec<(usiz
             end: mark.frames.end,
             // Three rates make an octave, so four notes share one.
             rate: pitch / 4,
+            recorded: instrument.recorded.is_some(),
         };
         sounding.retain(|noise| noise.end > mark.frames.start);
         for old in &sounding {
             found.extend([(old.mark, Limit::OneNoise), (at, Limit::OneNoise)]);
-            if old.rate != new.rate {
+            if old.rate != new.rate && !old.recorded && !new.recorded {
                 found.extend([(old.mark, Limit::OnePitch), (at, Limit::OnePitch)]);
             }
         }

@@ -80,7 +80,7 @@ the one it is joined to, which makes that brighter or rougher.
 
 - **`noise`** makes a hiss instead, for drums, and leaves only the settings above.
 
-An instrument that is a [recording](language.md#recorded-instruments) has only `release`
+An instrument that is a [recording](language.md#recorded-instruments) shows `release`
 here. Its file and its note are written on the Code face.
 
 [The language](language.md#your-own-instruments) has the limits of every number.

@@ -3,8 +3,8 @@
 sound BOUNCE { instrument: lead, volume: 11, speed: 4, decay: 3, notes: "E4" }
 sound BREAK { instrument: bell, volume: 13, speed: 3, decay: 2, slide: 6, notes: "G5 C6" }
 sound PING { instrument: bell, volume: 15, speed: 6, decay: 1, notes: "B6 F#6" }
-sound BOOM { instrument: noise, volume: 15, speed: 30, decay: 2, slide: -12, notes: "C4" }
-sound ZAP { instrument: growl, volume: 10, speed: 7, decay: 3, slide: -40, notes: "C6" }
+sound BOOM { volume: 15, speed: 50, notes: "EXPLOSION" }
+sound ZAP { instrument: LASER, volume: 12, speed: 10, decay: 1, slide: -20, notes: "D5" }
 sound POWER_UP { instrument: harp, volume: 12, speed: 4, notes: "C5 E5 G5 C6" }
 sound LOST { instrument: reed, volume: 13, speed: 9, decay: 1, slide: -8, notes: "G4 E4 C4 G3" }
 sound CLEARED { instrument: brass, volume: 13, speed: 7, notes: "C5 C5 G5 - E5 G5 C6 - -" }
@@ -40,11 +40,11 @@ music STORM {
             A2 . A2 . A3 . A2 . | C3 . C3 . C4 . C3 . | F2 . F2 . F3 . F2 . | E2 . E2 . E3 . E2 .",
     }
     track {
-        volume: 12,
+        volume: 14,
         notes: "kick . hat . snare . hat .",
     }
     track {
-        instrument: guitar, volume: 10,
+        instrument: OVERDRIVE, volume: 9,
         notes: "E4 - C4 - E4 - C4 - | E4 - C4 - E4 - D4 - | C4 - A3 - C4 - A3 - | D4 - B3 - D4 - B3 -",
     }
 }

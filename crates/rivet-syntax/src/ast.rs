@@ -289,6 +289,9 @@ pub enum ExprKind {
     Match(Box<Expr>, Vec<Arm>),
     /// `{ .. }`
     Block(Block),
+    /// What could be read to its end but was refused, which is reported. A tree
+    /// with it is not lowered to anything.
+    Broken,
 }
 
 /// A struct with the values of some fields.

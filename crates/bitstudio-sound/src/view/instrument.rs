@@ -35,6 +35,7 @@ pub(super) struct InstrumentView<M: 'static> {
     title: Handle<Label<M>>,
     copy: Handle<Surface<M, Buttons>>,
     manner: Handle<Surface<M, Fields>>,
+    sample_fields: Handle<Surface<M, Fields>>,
     fm_fields: Handle<Surface<M, Fields>>,
     algorithms: Handle<Surface<M, Algorithms>>,
     operators: Handle<Surface<M, Envelopes>>,
@@ -52,6 +53,7 @@ impl<M: 'static> Default for InstrumentView<M> {
             title: Handle::new(),
             copy: Handle::new(),
             manner: Handle::new(),
+            sample_fields: Handle::new(),
             fm_fields: Handle::new(),
             algorithms: Handle::new(),
             operators: Handle::new(),
@@ -74,6 +76,7 @@ impl<M: Clone + 'static> InstrumentView<M> {
         let all = column().padding(6).gap(6).children((
             title.height(BUTTON),
             surface(&self.manner, map.clone()).height(FIELDS),
+            surface(&self.sample_fields, map.clone()).height(FIELDS),
             self.fm_layout(map),
         ));
         scroll(all).bind(&self.scroll)
@@ -97,11 +100,12 @@ impl<M: Clone + 'static> InstrumentView<M> {
     /// Hides what the instrument does not have, or what cannot be done with it.
     fn show_parts(&self, ui: &Ui<M>, instrument: &Instrument) {
         let fm = instrument.fm.as_ref().map(|fm| fm.noise.on);
-        let has_voice = fm.is_some() || instrument.recorded.is_some();
         let copy = vec![("Make my own copy", Action::Copy)];
         self.copy.get().with(|face| face.show(copy));
         ui.set_visible(self.copy.get().id(), instrument.builtin);
-        ui.set_visible(self.fm_fields.get().id(), has_voice);
+        let recorded = instrument.recorded.is_some();
+        ui.set_visible(self.sample_fields.get().id(), recorded);
+        ui.set_visible(self.fm_fields.get().id(), fm.is_some());
         let tone = fm == Some(false);
         ui.set_visible(self.algorithms.get().id(), tone);
         ui.set_visible(self.operators.get().id(), tone);
@@ -141,7 +145,7 @@ impl<M: Clone + 'static> InstrumentView<M> {
         }
         if let Some(recorded) = &instrument.recorded {
             let cells = cells::recorded(recorded);
-            let fields = self.fm_fields.get();
+            let fields = self.sample_fields.get();
             fields.with(|fields| fields.show(cells, fixed));
         }
         self.scroll.get().relayout();

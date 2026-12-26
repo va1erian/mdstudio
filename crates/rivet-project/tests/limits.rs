@@ -240,3 +240,37 @@ fn the_first_number_past_a_table_is_read() {
         }
     }
 }
+
+/// A program whose `match`es have `patterns` patterns in all: arms, then `|`
+/// patterns, then a `match` inside the last arm, inside 55 blocks, about as
+/// many as may be nested around them.
+fn matches(patterns: usize) -> String {
+    let outer = patterns / 2;
+    let arms: String = (0..outer - 1)
+        .map(|i| format!("{i} => {{ log({i}); }}\n"))
+        .collect();
+    // The inner `match` has the rest, one of them its `_`.
+    let inner: Vec<String> = (0..patterns - outer - 1).map(|i| i.to_string()).collect();
+    let inner = format!(
+        "match x {{ {} => {{ log(1); }} _ => {{}} }}",
+        inner.join(" | ")
+    );
+    let chain = format!("match x {{ {arms} _ => {{ {inner} }} }}");
+    let (open, close) = ("if x == 0 { ".repeat(55), "} ".repeat(55));
+    format!("let mut x: i32 = 0;\non start {{ {open}{chain}{close} }}")
+}
+
+/// Every pass over a program recurses as deeply as its `match`es are long, so the
+/// longest there may be is built where the least stack is: the 1 MiB of a main
+/// thread on Windows.
+#[test]
+fn the_longest_match_builds_on_every_machine_with_a_small_stack() {
+    let build = || {
+        for target in Target::ALL {
+            machine(&matches(512), &Unsaved::new(), target);
+        }
+    };
+    let thread = std::thread::Builder::new().stack_size(1 << 20);
+    let done = thread.spawn(build).expect("a thread").join();
+    assert!(done.is_ok(), "it did not build");
+}
