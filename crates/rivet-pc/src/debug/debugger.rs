@@ -9,7 +9,7 @@ use super::image::{DebugImage, Table};
 use super::probe::{Control, Hooked, Stepping, Watcher};
 use super::view::{Scope, View};
 use super::watch::Watch;
-use crate::machine::PcMachine;
+use crate::machine::{Output, PcMachine};
 
 /// How [`Debugger::run`] is to go on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -133,7 +133,7 @@ impl Debugger {
             interrupt: &self.interrupt,
         };
         let mut probe = Hooked { watcher, hook };
-        let result = self.machine.advance(&mut left, &mut probe);
+        let result = self.machine.advance(&mut left, &mut probe, Output::Shown);
         let vm = self.machine.vm();
         match result {
             Ok(true) => {

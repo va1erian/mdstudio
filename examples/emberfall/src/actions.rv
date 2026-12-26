@@ -20,7 +20,9 @@ enum Flag {
     WatchBeaten, StoneSearched,
 }
 
-let mut flags: [bool; 48] = [false; 48];
+// Room for every `Flag`.
+let FLAGS: u16 = 48;
+let mut flags: [bool; FLAGS] = [false; FLAGS];
 
 fn set(flag: Flag) {
     flags[flag] = true;
