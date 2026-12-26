@@ -4,7 +4,7 @@ the renders of `costumes.py`, `beasts.py`, `giants.py` and `treasure.py`."""
 import numpy as np
 
 from develop import MIXED_LARGE, person
-from space import CAMP, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
+from space import CAMP, FIGHT, HAVEN_FOLK, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
@@ -27,6 +27,8 @@ def sheets():
         "house_folk": np.vstack([walking(who, views[:-1]) for who in HOUSE_FOLK]),
         "fighters": np.vstack([np.hstack([person(f"{who}-{pose}") for pose in FIGHT]) for who in HEROES]),
         "bandit": walking("bandit", views[:-1]),
+        "haven_folk": np.vstack([walking(who, views[:-1]) for who in HAVEN_FOLK]),
+        "boat": walking("boat", views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }
 

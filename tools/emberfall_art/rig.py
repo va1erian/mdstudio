@@ -148,6 +148,12 @@ def pose_of(name):
     return {"sink": 0.0, "head": (0, 0, 0), **POSES[name]}
 
 
+def head(pose):
+    """Everything made within is a part of the head."""
+    side, front, up = pose["head"]
+    return group((side, front, up - pose["sink"]), (0, 0, 11), pose.get("nod", (0, 0, 0)))
+
+
 def legs(pose, trousers, boots):
     """Two short legs and large boots."""
     low = pose["sink"]

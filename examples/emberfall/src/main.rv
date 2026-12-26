@@ -11,6 +11,7 @@
 // menu.rv     the party's menu
 // party.rv    the heroes, their stats and levels
 // roll.rv     the dice that make them
+// sail.rv     the boat, and the way across the sea
 // scenes.rv   the title and the landscapes behind a fight
 // shop.rv     buying and resting
 // sound.snd   music and effects

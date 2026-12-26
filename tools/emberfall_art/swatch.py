@@ -8,9 +8,10 @@ Imported by Blender's Python and by the other one.
 import numpy as np
 
 from plans import CAVE, VILLAGE, WORLD
+from plans_north import COAST, HAVEN
 from space import CELL
 
-TURF, ROAD, WATER, SAND = range(4)
+TURF, ROAD, WATER, SAND, ICE = range(5)
 ROOM, ROCK = range(2)
 
 # What the ground is below each letter of a plan; it is 0 below all others.
@@ -18,9 +19,12 @@ KINDS = {
     "village": (VILLAGE, {"-": ROAD, "u": ROAD, "~": WATER}),
     "world": (WORLD, {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, ":": SAND}),
     "cave": (CAVE, {"@": ROCK}),
+    "coast": (COAST, {"-": ROAD, "t": ROAD, "~": WATER, "=": WATER, "o": WATER, "I": ICE}),
+    "haven": (HAVEN, {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
 }
 # The renders of the sheets, and the area that each is for.
-SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave"}
+SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave",
+          "coast_ground": "coast", "haven_ground": "haven"}
 # Swatches in a row of the sheet.
 ACROSS = 12
 SWATCH = 2 * CELL

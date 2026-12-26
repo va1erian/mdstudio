@@ -21,8 +21,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "clay"))
 
 import cave
+import coast
 import effects
 import farm
+import haven
 import house
 import people
 import scenery
@@ -35,7 +37,7 @@ import world
 from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
-from palettes import LAND, ROOM, STONE, TOWN, fit
+from palettes import FROST, HARBOUR, LAND, ROOM, STONE, TOWN, fit
 
 AREAS = {
     "world": (world, LAND, TOWN),
@@ -44,9 +46,12 @@ AREAS = {
     "cave": (cave, STONE),
     "mountains": (house, ROOM, LAND),
     "castle": (house, ROOM, LAND),
-    "coast": (house, ROOM, LAND),
-    "haven": (house, ROOM, LAND),
+    "coast": (coast, FROST, HARBOUR),
+    "haven": (haven, FROST, HARBOUR),
 }
+
+# Where the boat goes: see `sail.rv`.
+SAILED = ("world", "coast")
 
 
 def render(names):
@@ -61,7 +66,9 @@ def save_area(name):
     """The tiles and the map of an area; returns what `write_grounds` needs of it."""
     area, *colors = AREAS[name]
     stage, grounds = area.paint()
-    ground, tops = stage.layers(np.isin(grounds, OPEN))
+    # The boat passes behind the trees of a shore.
+    free = [*OPEN, "water"] if name in SAILED else OPEN
+    ground, tops = stage.layers(np.isin(grounds, free))
     return cut(fit(ground, *colors), fit(tops, *colors), grounds, name)
 
 

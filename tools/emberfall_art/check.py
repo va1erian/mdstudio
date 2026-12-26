@@ -12,7 +12,7 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import BEASTS, EVENING, FIRE, LAND, NIGHT, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, HARBOUR, LAND, NIGHT, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 PARTY = ["fighters", "effects", "slash"]
 
@@ -29,6 +29,9 @@ STAGES = {
     "wilds": (["wilds", "bat", "wolf", "wisp", *PARTY], [WILDS, BEASTS]),
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
     "cavern": (["cavern", "bat", "wisp", "golem", *PARTY], [STONE, BEASTS]),
+    "coast": (["coast", "heroes", "boat", "things"], [FROST, HARBOUR]),
+    "haven": (["haven", "heroes", "haven_folk", "things"], [FROST, HARBOUR]),
+    "tundra": (["tundra", "wolf", "shade", "yeti", *PARTY], [AURORA, BEASTS]),
     "lair": (["lair", "wyrm", *PARTY], [FIRE, SCALES]),
 }
 
