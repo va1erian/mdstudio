@@ -2,19 +2,19 @@
 
 use rivet_machine::Button;
 
-use super::bot::{self, Bot, Place};
+use super::bot::{self, Area, Bot, Place};
 use super::saves::{COPY, DATA, HEAD};
 use super::{main_file, probed};
 
 /// Where the party comes back at each crystal, and which way the crystal is from there.
 const PLACES: [(Place, Button); 7] = [
-    (Place(2, 1, 9, 8), Button::Right),
-    (Place(2, 8, 9, 8), Button::Right),
-    (Place(0, 0, 27, 17), Button::Right),
-    (Place(4, 0, 11, 20), Button::Right),
-    (Place(5, 0, 3, 25), Button::Right),
-    (Place(3, 0, 30, 12), Button::Left),
-    (Place(6, 0, 25, 19), Button::Left),
+    (Place(Area::House(1), 9, 8), Button::Right),
+    (Place(Area::House(8), 9, 8), Button::Right),
+    (Place(Area::World, 27, 17), Button::Right),
+    (Place(Area::Mountains, 11, 20), Button::Right),
+    (Place(Area::Castle, 3, 25), Button::Right),
+    (Place(Area::Cave, 30, 12), Button::Left),
+    (Place(Area::Coast, 25, 19), Button::Left),
 ];
 /// A way out of each place, or on from there.
 const WAYS: [(i32, i32); 7] = [
@@ -59,10 +59,10 @@ fn save(bot: &mut Bot, towards: Button) -> Vec<u8> {
 /// Early in the story and late in it, with state that no new game has.
 #[test]
 fn a_journey_is_saved_and_goes_on_at_every_crystal() {
-    for flags in ["", "for i in 0..48 { flags[i] = true; }"] {
+    for flags in ["", "for i in 0..flags.len() { flags[i] = true; }"] {
         for (at, ((place, towards), way)) in PLACES.into_iter().zip(WAYS).enumerate() {
             let mut bot = new_game(&format!(
-                "mix(7); for i in 0..48 {{ flags[i] = false; }} {flags} crystal = {at}; go_on();"
+                "mix(7); for i in 0..flags.len() {{ flags[i] = false; }} {flags} crystal = {at}; go_on();"
             ));
             bot.go_on();
             assert!(bot.is_at(place), "crystal {at}: {:?}", bot.state);
