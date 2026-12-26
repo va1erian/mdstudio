@@ -3,7 +3,7 @@
 mod console;
 
 use console::*;
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Timbre};
 use rivet_mir::{CmpOp, HalOp, LocalId, Stmt, Ty};
 
 /// One operator alone, held: a sine.
@@ -18,7 +18,7 @@ const BENT: i32 = 4;
 /// A4, 440 Hz, in sixteenths of a MIDI note.
 const A4: i32 = 69 * 16;
 
-fn instruments() -> Vec<FmInstrument> {
+fn instruments() -> Vec<Timbre> {
     let held = Operator {
         attack: 31,
         decay: 0,
@@ -44,7 +44,7 @@ fn instruments() -> Vec<FmInstrument> {
         ..held
     };
     let patch = |algorithm, operators| {
-        FmInstrument::Patch(FmPatch {
+        Timbre::Patch(FmPatch {
             algorithm,
             feedback: 0,
             operators,
@@ -53,7 +53,7 @@ fn instruments() -> Vec<FmInstrument> {
     vec![
         patch(7, [held, off, off, off]),
         patch(7, [at(1), at(2), at(4), at(8)]),
-        FmInstrument::Noise,
+        Timbre::Noise,
         patch(7, [off, off, off, falling]),
         patch(4, [bending, held, off, off]),
     ]

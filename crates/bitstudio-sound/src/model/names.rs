@@ -15,7 +15,8 @@ impl Book {
         Some(&source.text)
     }
 
-    /// What the sources say when `file` has another text.
+    /// What the sources say when `file` has another text. Only the recordings are
+    /// there that there were before.
     pub fn with(&self, file: &str, text: &str) -> Book {
         let mut sources = self.sources.to_vec();
         match sources.iter_mut().find(|source| source.name == file) {
@@ -25,7 +26,7 @@ impl Book {
                 text: text.to_owned(),
             }),
         }
-        Book::read(&sources)
+        Book::read(&sources, &self.recordings)
     }
 
     /// The text of a declaration, with its comments.

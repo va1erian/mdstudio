@@ -97,10 +97,11 @@ impl<M: Clone + 'static> InstrumentView<M> {
     /// Hides what the instrument does not have, or what cannot be done with it.
     fn show_parts(&self, ui: &Ui<M>, instrument: &Instrument) {
         let fm = instrument.fm.as_ref().map(|fm| fm.noise.on);
+        let has_voice = fm.is_some() || instrument.recorded.is_some();
         let copy = vec![("Make my own copy", Action::Copy)];
         self.copy.get().with(|face| face.show(copy));
         ui.set_visible(self.copy.get().id(), instrument.builtin);
-        ui.set_visible(self.fm_fields.get().id(), fm.is_some());
+        ui.set_visible(self.fm_fields.get().id(), has_voice);
         let tone = fm == Some(false);
         ui.set_visible(self.algorithms.get().id(), tone);
         ui.set_visible(self.operators.get().id(), tone);
@@ -127,13 +128,21 @@ impl<M: Clone + 'static> InstrumentView<M> {
         let fixed = instrument.builtin;
         self.title.get().set_text(&match fixed {
             true => format!("{} is built in, so it is locked", instrument.name),
-            false => instrument.name.clone(),
+            false => match &instrument.recorded {
+                Some(recorded) => format!("{} plays {}", instrument.name, recorded.file),
+                None => instrument.name.clone(),
+            },
         });
         self.show_parts(ui, &instrument);
         let cells = cells::manner(&instrument);
         self.manner.get().with(|fields| fields.show(cells, fixed));
         if let Some(fm) = &instrument.fm {
             self.show_fm(fm, fixed);
+        }
+        if let Some(recorded) = &instrument.recorded {
+            let cells = cells::recorded(recorded);
+            let fields = self.fm_fields.get();
+            fields.with(|fields| fields.show(cells, fixed));
         }
         self.scroll.get().relayout();
     }

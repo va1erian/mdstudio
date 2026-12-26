@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use rivet_machine::Machine;
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::{HalOp, Stmt, Ty};
 
 /// One operator alone, held: a sine.
@@ -16,9 +16,12 @@ const NOISE: i32 = 2;
 const LOUD: i32 = 3;
 /// A sine that falls by itself.
 const PLUCK: i32 = 4;
+/// A recording of a sine of A4, held and one that ends after half a second.
+const HELD: i32 = 5;
+const SHOT: i32 = 6;
 const A4: i32 = 69 * 16;
 
-fn instruments() -> Vec<FmInstrument> {
+fn instruments() -> Vec<Timbre> {
     let held = Operator {
         attack: 31,
         decay: 0,
@@ -39,7 +42,7 @@ fn instruments() -> Vec<FmInstrument> {
         ..held
     };
     let patch = |algorithm, feedback, operators| {
-        FmInstrument::Patch(FmPatch {
+        Timbre::Patch(FmPatch {
             algorithm,
             feedback,
             operators,
@@ -48,10 +51,24 @@ fn instruments() -> Vec<FmInstrument> {
     vec![
         patch(7, 0, [off, off, off, held]),
         patch(0, 5, [bending, bending, bending, held]),
-        FmInstrument::Noise,
+        Timbre::Noise,
         patch(7, 0, [held; 4]),
         patch(7, 0, [off, off, off, falling]),
+        recording(4400, Some(400)),
+        recording(11_000, None),
     ]
+}
+
+/// A sine of 50 samples a period, `length` long.
+fn recording(length: usize, repeat: Option<u32>) -> Timbre {
+    let wave = |i: usize| (i as f64 / 50.0 * std::f64::consts::TAU).sin() * 30_000.0;
+    Timbre::Sample(Sample {
+        samples: (0..length).map(|i| wave(i) as i16).collect(),
+        rate: 22_000,
+        root: A4 as u16,
+        repeat,
+        release: 8,
+    })
 }
 
 fn voice(number: i32, instrument: i32, pitch: i32, volume: i32) -> Stmt {
@@ -172,7 +189,7 @@ fn each_volume_step_is_two_decibels() {
 
 #[test]
 fn six_loud_voices_never_clip() {
-    for instrument in [SINE, BRIGHT, NOISE, LOUD] {
+    for instrument in [SINE, BRIGHT, NOISE, LOUD, HELD] {
         for pitch in [30 * 16, A4, 127 * 16, 65535] {
             let all = (0..6).map(|v| voice(v, instrument, pitch, 15)).collect();
             let samples = play(vec![all], 30);
@@ -180,6 +197,39 @@ fn six_loud_voices_never_clip() {
             assert!(peak(&samples) > 0.1, "{instrument} at {pitch}");
         }
     }
+}
+
+/// It lasts longer than what was recorded.
+#[test]
+fn a_recording_that_repeats_is_held_in_tune() {
+    for (pitch, hertz) in [(A4, 440.0), (A4 + 12 * 16, 880.0), (A4 - 24 * 16, 110.0)] {
+        let samples = play(vec![vec![voice(0, HELD, pitch, 15)]], 60);
+        let own = part(&samples[800..], hertz).powi(2) / 2.0;
+        let rest = 1.0 - own / f64::from(rms(&samples[800..])).powi(2);
+        assert!(rest < 0.001, "{hertz} Hz: {rest:.5} is false");
+        assert!((peak(&samples) - 30.0 / 32.8 / 6.0).abs() < 0.01);
+    }
+}
+
+#[test]
+fn a_recording_ends_by_itself_or_when_let_go() {
+    let samples = play(vec![vec![voice(0, SHOT, A4, 15)]], 60);
+    assert!(rms(&samples[28 * 800..29 * 800]) > 0.1);
+    assert!(peak(&samples[31 * 800..]) < 0.001);
+    let mut script = vec![vec![voice(0, HELD, A4, 15)]];
+    script.resize_with(30, Vec::new);
+    script.push(vec![voice(0, HELD, A4, 0)]);
+    let samples = play(script, 60);
+    // It falls by 256 dB a second.
+    let fallen = rms(&samples[36 * 800..37 * 800]) / rms(&samples[33 * 800..34 * 800]);
+    assert!((20.0 * fallen.log10() + 12.8).abs() < 0.5, "{fallen}");
+    assert!(peak(&samples[50 * 800..]) < 0.0001);
+    // Struck again, it begins anew.
+    let again = vec![voice(0, SHOT, A4, 0), voice(0, SHOT, A4, 15)];
+    let mut script = vec![vec![voice(0, SHOT, A4, 15)]];
+    script.resize_with(40, Vec::new);
+    script.push(again);
+    assert!(rms(&play(script, 44)[42 * 800..]) > 0.1);
 }
 
 #[test]

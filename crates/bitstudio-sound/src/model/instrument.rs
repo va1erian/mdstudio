@@ -2,13 +2,13 @@
 
 use std::sync::{Arc, OnceLock};
 
-use rivet_compiler::settings::{FM, MANNER, OPERATOR};
+use rivet_compiler::settings::{FM, MANNER, OPERATOR, SAMPLE};
 use rivet_compiler::{INSTRUMENTS, Source};
 use rivet_syntax::ast::Group;
 
 use super::read::Reader;
 use super::values::{Switch, Value, string};
-use super::{KEYS, LOWEST_KEY, Problems};
+use super::{KEYS, LOWEST_KEY, Problems, Recordings};
 use crate::text::{Item, Place};
 
 /// The operators of an FM voice.
@@ -27,6 +27,17 @@ pub struct Fm {
     pub operators: Vec<[Value; OPERATOR.len()]>,
 }
 
+/// The recording of an instrument.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Recorded {
+    /// Its place in the text.
+    pub place: Place,
+    /// The name of the file.
+    pub file: String,
+    /// The settings [`SAMPLE`].
+    pub settings: [Value; SAMPLE.len()],
+}
+
 /// An instrument.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Instrument {
@@ -38,8 +49,10 @@ pub struct Instrument {
     pub note: Option<String>,
     /// The settings [`MANNER`].
     pub manner: [Value; MANNER.len()],
-    /// Its voice; none when the text has a mistake.
+    /// Its voice; none if it has a recording, or when the text has a mistake.
     pub fm: Option<Fm>,
+    /// The recording it has instead.
+    pub recorded: Option<Recorded>,
     /// What is wrong with its text.
     pub problems: Problems,
     /// Its declaration, with numbers in place of expressions.
@@ -84,12 +97,18 @@ impl Instrument {
                 .map(|o| values.all(o, &OPERATOR))
                 .collect(),
         });
+        let recorded = part("sample").map(|(place, part)| Recorded {
+            place,
+            file: string(part, "file").unwrap_or_default(),
+            settings: values.all(part, &SAMPLE),
+        });
         Instrument {
             name: group.name.text.clone(),
             builtin,
             note: string(group, "note"),
             manner: values.all(group, &MANNER),
             fm,
+            recorded,
             problems: reader.problems(group),
             text: format!("instrument {}", reader.text(group)),
         }
@@ -104,7 +123,7 @@ pub fn builtin() -> &'static [Arc<Instrument>] {
             name: "instruments.snd".into(),
             text: INSTRUMENTS.into(),
         }];
-        let sounds = rivet_compiler::sounds(&sources);
+        let sounds = rivet_compiler::sounds(&sources, &Recordings::default());
         let reader = Reader::new(&sources, &sounds, &[]);
         let read = |group| Arc::new(Instrument::read(&reader, group, true));
         reader.instruments(0).map(read).collect()

@@ -127,11 +127,7 @@ impl Project {
             font: self.manifest.font.clone(),
             canvas: self.manifest.canvas.clone(),
         };
-        let files = ProjectFiles {
-            root: &self.root,
-            unsaved,
-        };
-        compile(&sources, &files, &options).map_err(|problems| {
+        compile(&sources, &self.files(unsaved), &options).map_err(|problems| {
             let problems = problems.into_iter();
             problems
                 .map(|p| Problem::from_diagnostic(p, &sources))
@@ -159,6 +155,15 @@ impl Project {
             self.compiled(Target::Pc, &Unsaved::new(), rivet_compiler::compile_debug)?;
         rivet_pc::debug::build_debug(&program, info)
             .map_err(|e| vec![Problem::backend(Target::Pc, &e)])
+    }
+
+    /// The files that the sources can name, with `unsaved` contents in place of those
+    /// on disk.
+    pub fn files<'a>(&'a self, unsaved: &'a Unsaved) -> impl Files + 'a {
+        ProjectFiles {
+            root: &self.root,
+            unsaved,
+        }
     }
 
     /// `src/main.rv`, then the other sources by name, code and sound files

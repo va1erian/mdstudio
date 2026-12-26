@@ -6,7 +6,7 @@ use rivet_assets::Map;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
-use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
+use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Target, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
@@ -40,7 +40,8 @@ pub fn lower(
     collect::types(&mut cx, trees);
     let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics, &levels);
-    sounds(&mut cx, sound_trees);
+    sounds(&mut cx, sound_trees, files);
+    sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
@@ -55,7 +56,7 @@ pub fn lower(
     funcs.push(main_loop(&cx, step));
     records.extend([None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
-    if options.target == rivet_mir::Target::Snes {
+    if options.target != Target::Pc {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
     }
     graphics.assets.score = std::mem::take(&mut cx.score);
@@ -193,6 +194,14 @@ fn prelude_constants(
     }
 }
 
+/// Tells the prelude whether effects that are samples have a voice of their own.
+fn sampled_constants(cx: &mut Context<'_>) {
+    let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
+    let symbol = Symbol::Value(Type::Bool, apart.into());
+    let entry = (symbol, crate::PRELUDE_FILE);
+    cx.symbols.insert("__SAMPLES_APART", entry);
+}
+
 pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
     let pools = Pools {
         text: TableId(0),
@@ -253,8 +262,8 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
 }
 
 /// Declares the instruments, sounds and songs.
-pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
-    instruments::declare(cx, trees);
+pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn Files) {
+    instruments::declare(cx, trees, files);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {
             SoundItem::Sound(group) => sound::sound(cx, group),

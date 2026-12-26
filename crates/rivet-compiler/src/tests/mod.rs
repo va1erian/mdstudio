@@ -8,6 +8,7 @@ mod instruments;
 mod listing;
 mod raster;
 mod review;
+mod sampled;
 mod scripts;
 mod sound_files;
 mod things;
@@ -21,7 +22,7 @@ use rivet_syntax::Diagnostic;
 
 use crate::{Files, Font, Options, Source, compile};
 
-/// A project with one picture and one map.
+/// A project with one picture, one map and two recordings.
 struct Project;
 
 impl Files for Project {
@@ -37,6 +38,8 @@ impl Files for Project {
                 picture.encode_png().map_err(|e| e.to_string())
             }
             "a.map" => Ok(b"map 3 2\n0 1 .\n2 . 3\n".to_vec()),
+            "tone.wav" => Ok(sampled::tone().to_bytes()),
+            "bad.wav" => Ok(b"RIFF????WAVE".to_vec()),
             _ => Err("no such file".into()),
         }
     }

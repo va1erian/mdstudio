@@ -2,7 +2,7 @@
 
 use rivet_machine::{Machine, Pad};
 use rivet_mir::debug::{DebugInfo, FuncKind, Kind};
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Timbre};
 use rivet_mir::{BinOp, Expr, GlobalId, HalOp, Program, Stmt, Ty};
 use rivet_pc::debug::{Go, Outcome, Reason, build_debug};
 use rivet_pc::{PcMachine, build};
@@ -90,7 +90,7 @@ fn noisy() -> (Program, DebugInfo) {
         detune: 0,
         scaling: 0,
     };
-    program.assets.instruments = vec![FmInstrument::Patch(FmPatch {
+    program.assets.instruments = vec![Timbre::Patch(FmPatch {
         algorithm: 7,
         feedback: 0,
         operators: [operator; 4],

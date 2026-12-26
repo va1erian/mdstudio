@@ -15,7 +15,8 @@ mod view;
 
 pub use model::{
     Book, Fm, Instrument, KEYS, Kind, LOWEST_KEY, Lane, Limit, Mark, OPERATORS, Origin, Piece,
-    Problems, Roll, Script, Step, Switch, TRACK, Track, Value, Voice, builtin, limits,
+    Problems, Recorded, Recordings, Roll, Script, Step, Switch, TRACK, Track, Value, Voice,
+    builtin, limits,
 };
 pub use preview::{Levels, Machines, News, Preview, Progress, Request};
 pub use view::{

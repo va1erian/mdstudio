@@ -1,6 +1,7 @@
 //! The `rivet` command.
 
 mod args;
+mod sample;
 
 use args::{Args, USAGE};
 use rivet_machine::SaveFile;
@@ -35,6 +36,7 @@ fn execute(args: &Args) -> Outcome {
         "size" => sizes(&project(args)?, args),
         "run" => run(&project(args)?, args),
         "test" => test(&project(args)?, args),
+        "sample" => sample::sample(args),
         "emit" => emit(&project(args)?, args),
         "help" | "--help" | "-h" => {
             println!("{USAGE}");

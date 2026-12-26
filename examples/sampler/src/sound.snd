@@ -1,0 +1,23 @@
+// The recordings are made by tools/make_samples.py. A SoundFont gives such files too:
+// `rivet sample font.sf2 --preset 0:52 --note A3 --out samples/choir.wav`.
+
+instrument KICK { note: "C2", sample { file: "samples/kick.wav" } }
+instrument SNARE { note: "D2", sample { file: "samples/snare.wav" } }
+instrument STRING { sample { file: "samples/string.wav", release: 6 } }
+instrument CHOIR { sample { file: "samples/choir.wav", release: 5 } }
+
+// Recorded drums under a tune of the FM chip. A Mega Drive plays one recording at a
+// time, so the drums share a track.
+music GROOVE {
+    speed: 8,
+    track { instrument: bass, volume: 12, notes: "A2 . A2 C3 | . A2 G2 . | F2 . F2 A2 | . F2 G2 ." }
+    track {
+        instrument: flute, volume: 8,
+        notes: "E5 - - - | D5 - C5 - | A4 - - - | B4 - G4 - | A4 - C5 - | E5 - D5 - | C5 - - - | B4 - - -"
+    }
+    track { volume: 14, notes: "KICK . SNARE . | KICK KICK SNARE ." }
+}
+
+sound STRUM { instrument: STRING, volume: 15, speed: 6, notes: "A3 C4 E4 A4 - - - - - -" }
+sound SING { instrument: CHOIR, volume: 14, speed: 40, notes: "A3 C4 G3 A3 -" }
+sound HIT { volume: 15, speed: 16, notes: "SNARE" }

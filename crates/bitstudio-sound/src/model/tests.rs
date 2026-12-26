@@ -4,10 +4,13 @@ use super::*;
 use rivet_compiler::Source;
 
 fn read(text: &str) -> Book {
-    Book::read(&[Source {
-        name: "a.snd".into(),
-        text: text.into(),
-    }])
+    Book::read(
+        &[Source {
+            name: "a.snd".into(),
+            text: text.into(),
+        }],
+        &crate::Recordings::default(),
+    )
 }
 
 fn one(text: &str) -> Arc<Piece> {

@@ -1,8 +1,11 @@
 //! Instruments: what a voice plays its notes with.
 //!
-//! They are written for the FM chip of the Mega Drive. The PC works out the same
+//! Some are written for the FM chip of the Mega Drive. The PC works out the same
 //! sound as it goes, and the Super Nintendo plays recordings of it, made when the
-//! program is built.
+//! program is built. Others are recordings, which every machine plays: the Mega
+//! Drive on its one channel for them.
+
+use std::sync::Arc;
 
 /// One of the four sine generators of an FM voice. The names are those of the
 /// language; the YM2612 manual's are in brackets.
@@ -68,12 +71,65 @@ pub fn carriers(algorithm: u8) -> u8 {
 
 /// An instrument.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum FmInstrument {
+pub enum Timbre {
     /// The noise generator of the machine: on the Mega Drive, that of the PSG
     /// beside the FM chip.
     Noise,
     /// An FM voice.
     Patch(FmPatch),
+    /// A recording.
+    Sample(Sample),
+}
+
+/// A recorded sound.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sample {
+    /// Its samples; at least one, and at most [`MAX_SAMPLES`].
+    pub samples: Arc<[i16]>,
+    /// How many there are of them in a second, 2000..=192000.
+    pub rate: u32,
+    /// The note that was recorded, in sixteenths of a semitone.
+    pub root: u16,
+    /// Where it goes on from after its last sample; a sound that does not repeat
+    /// ends there.
+    pub repeat: Option<u32>,
+    /// How fast it ends once let go, 0..=15: see [`Sample::fall`].
+    pub release: u8,
+}
+
+/// The most samples of a recording.
+pub const MAX_SAMPLES: usize = 1 << 20;
+/// The rates of recordings that make sense, in samples per second.
+pub const SAMPLE_RATES: std::ops::RangeInclusive<u32> = 2_000..=192_000;
+/// The highest note there is, in sixteenths of a semitone.
+const HIGHEST_NOTE: u16 = 127 * 16 + 15;
+/// How fast the slowest release falls, in decibels per second.
+const SLOWEST_RELEASE: f64 = 1.0;
+
+impl Sample {
+    /// How fast it ends once let go, in decibels per second: each release is twice
+    /// as fast as the one before.
+    pub fn fall(&self) -> f64 {
+        SLOWEST_RELEASE * f64::from(self.release).exp2()
+    }
+
+    /// The release that falls about as fast as this.
+    pub fn release_for(fall: f64) -> u8 {
+        (fall.max(SLOWEST_RELEASE) / SLOWEST_RELEASE)
+            .log2()
+            .round()
+            .min(15.0) as u8
+    }
+
+    fn is_valid(&self) -> bool {
+        (1..=MAX_SAMPLES).contains(&self.samples.len())
+            && SAMPLE_RATES.contains(&self.rate)
+            && self.root <= HIGHEST_NOTE
+            && self
+                .repeat
+                .is_none_or(|from| (from as usize) < self.samples.len())
+            && self.release < 16
+    }
 }
 
 impl Operator {
@@ -90,16 +146,17 @@ impl Operator {
     }
 }
 
-impl FmInstrument {
+impl Timbre {
     /// Whether every value is within its limits.
     pub fn is_valid(&self) -> bool {
         match self {
-            FmInstrument::Noise => true,
-            FmInstrument::Patch(patch) => {
+            Timbre::Noise => true,
+            Timbre::Patch(patch) => {
                 patch.algorithm < 8
                     && patch.feedback < 8
                     && patch.operators.iter().all(Operator::is_valid)
             }
+            Timbre::Sample(sample) => sample.is_valid(),
         }
     }
 }

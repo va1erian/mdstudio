@@ -1,16 +1,19 @@
 //! The thread that plays, without a sound device.
 
-use bitstudio_sound::{Book, News, Preview, Progress, Request, Script, Voice};
+use bitstudio_sound::{Book, News, Preview, Progress, Recordings, Request, Script, Voice};
 use rivet_compiler::Source;
 use rivet_project::Target;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 fn book(text: &str) -> Book {
-    Book::read(&[Source {
-        name: "a.snd".into(),
-        text: text.into(),
-    }])
+    Book::read(
+        &[Source {
+            name: "a.snd".into(),
+            text: text.into(),
+        }],
+        &Recordings::default(),
+    )
 }
 
 fn script(text: &str, from: u32) -> Script {

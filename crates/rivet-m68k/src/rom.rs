@@ -3,9 +3,11 @@
 use std::collections::HashMap;
 
 use rivet_mir::footprint::{self, Area, Footprint, Memory};
+use rivet_mir::instruments::Timbre;
 use rivet_mir::{Program, Table, Target, Ty};
 
 use crate::codegen::data::MAX_TILES;
+use crate::samples::{self, Driver};
 use crate::{BuildError, Rom, asm, codegen, tables};
 
 /// The largest cartridge without a mapper.
@@ -81,20 +83,29 @@ fn line_constants(lines: bool) -> &'static str {
     }
 }
 
+/// What a program has that parts of the runtime are only for.
+struct Has {
+    lines: bool,
+    /// [`Program::at_blank`].
+    blanks: bool,
+    /// [`Program::saves`].
+    saves: bool,
+    samples: bool,
+}
+
 /// The runtime without its parts between `; if lines` and `; end if`, unless
-/// the program has such lines, and the same for `; if blanks` and
-/// [`Program::at_blank`], and `; if saves` and [`Program::saves`]: others pay
+/// the program has such lines, and the same for the rest of [`Has`]: others pay
 /// nothing for them.
-fn select(text: &str, program: &Program) -> String {
-    let lines = !program.assets.lines.is_empty();
-    let saves = program.saves();
+fn select(text: &str, has: &Has) -> String {
     let mut keep = true;
     let mut out = String::new();
     for line in text.lines() {
         match line {
-            "; if lines" => keep = lines,
-            "; if blanks" => keep = program.at_blank.is_some(),
-            "; if saves" => keep = saves,
+            "; if lines" => keep = has.lines,
+            "; if blanks" => keep = has.blanks,
+            "; if samples" => keep = has.samples,
+            "; if no samples" => keep = !has.samples,
+            "; if saves" => keep = has.saves,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -106,19 +117,48 @@ fn select(text: &str, program: &Program) -> String {
     out
 }
 
-fn source(program: &Program, generated: &str) -> String {
-    let lines = !program.assets.lines.is_empty();
-    let mut out = String::from(line_constants(lines));
+fn source(program: &Program, generated: &str, driver: Option<&Driver>) -> String {
+    let has = Has {
+        lines: !program.assets.lines.is_empty(),
+        blanks: program.at_blank.is_some(),
+        saves: program.saves(),
+        samples: driver.is_some(),
+    };
+    let mut out = String::from(line_constants(has.lines));
     out.push_str(include_str!("../runtime/defs.s"));
     out.push_str(include_str!("../runtime/header.s"));
     out.push_str(&header(&program.title, program.saves()));
     for part in RUNTIME {
-        out.push_str(&select(part, program));
+        out.push_str(&select(part, &has));
     }
-    out.push_str(include_str!("../runtime/voice.s"));
+    out.push_str(&select(include_str!("../runtime/voice.s"), &has));
+    if let Some(driver) = driver {
+        out.push_str(&driver.constants());
+        out.push_str(include_str!("../runtime/sample.s"));
+        out.push_str(&tables::steps());
+    }
     out.push_str(&tables::source(&program.assets.instruments));
     out.push_str(generated);
     out
+}
+
+/// Puts the program of the Z80 and the samples behind the rest of the ROM, and tells
+/// the runtime where they are.
+fn append_samples(
+    bytes: &mut Vec<u8>,
+    program: &Program,
+    driver: &Driver,
+    symbols: &HashMap<String, u32>,
+) {
+    let at = |label: &str| symbols[label] as usize;
+    let start = (bytes.len() as u32).to_be_bytes();
+    bytes[at("z80_memory")..][..4].copy_from_slice(&start);
+    bytes.extend(&driver.memory);
+    let assets = &program.assets;
+    for place in samples::place(bytes, driver, &assets.instruments, &assets.ranges) {
+        let record = at("instrument_data") + place.number * tables::RECORD;
+        bytes[record..record + tables::RECORD].copy_from_slice(&place.record);
+    }
 }
 
 /// Pads to a power of two and writes the ROM end address and checksum.
@@ -143,9 +183,9 @@ fn finish(mut bytes: Vec<u8>, saves: bool) -> Result<Vec<u8>, BuildError> {
     Ok(bytes)
 }
 
-/// What is in the ROM, whose first `size` bytes are in use. The labels are those
-/// between its parts.
-fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32) -> Area {
+/// What is in the ROM, of which `size` bytes are in use and then `samples`. The labels
+/// are those between its parts.
+fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32, samples: u32) -> Area {
     let at = |label: &str| symbols.get(label).copied().unwrap_or(size);
     let (code, data, pictures) = (at("game_init"), at("game_data"), at("tile_data"));
     let bytes = |table: &Table| table.ty.bytes() * table.data.len() as u32;
@@ -153,6 +193,7 @@ fn rom_area(program: &Program, symbols: &HashMap<String, u32>, size: u32) -> Are
     let parts = [
         ("Code", data - code),
         ("Pictures", size - pictures),
+        ("Samples", samples),
         ("Sounds and songs", sounds),
         ("Maps, texts and tables", pictures - data - sounds),
         ("Library", code),
@@ -182,21 +223,31 @@ pub(crate) fn build(program: &Program) -> Result<Rom, BuildError> {
         ));
     }
     let generated = codegen::generate(program)?;
-    let assembly = asm::assemble(&source(program, &generated.text)).map_err(BuildError::Asm)?;
+    let sampled = |timbre: &Timbre| matches!(timbre, Timbre::Sample(_));
+    let has_samples = program.assets.instruments.iter().any(sampled);
+    let driver = has_samples.then(samples::driver).transpose();
+    let driver = driver.map_err(BuildError::Invalid)?;
+    let text = source(program, &generated.text, driver.as_ref());
+    let assembly = asm::assemble(&text).map_err(BuildError::Asm)?;
     let symbols: HashMap<String, u32> = assembly
         .symbols
         .into_iter()
         .map(|(name, value)| (name, value as u32))
         .collect();
+    let mut bytes = assembly.bytes;
+    let size = bytes.len();
+    if let Some(driver) = &driver {
+        append_samples(&mut bytes, program, driver, &symbols);
+    }
     let footprint = Footprint {
         areas: vec![
-            rom_area(program, &symbols, assembly.bytes.len() as u32),
+            rom_area(program, &symbols, size as u32, (bytes.len() - size) as u32),
             generated.ram.clone(),
             footprint::tiles(&program.assets, MAX_TILES as u32 * 32),
         ],
     };
     Ok(Rom {
-        bytes: finish(assembly.bytes, program.saves())?,
+        bytes: finish(bytes, program.saves())?,
         listing: assembly.listing,
         ram_used: generated.ram.used(),
         footprint,

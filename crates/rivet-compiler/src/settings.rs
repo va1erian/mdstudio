@@ -43,6 +43,10 @@ pub const MANNER: [Field; 3] = [
 /// The settings of `fm`.
 pub const FM: [Field; 2] = [field("algorithm", 0, 7, 0), field("feedback", 0, 7, 0)];
 
+/// The setting of `sample` that is a number: how fast a note ends once let go, each
+/// twice as fast as the one before.
+pub const SAMPLE: [Field; 1] = [field("release", 0, 15, 8)];
+
 /// The settings of an `operator` of `fm`.
 pub const OPERATOR: [Field; 9] = [
     field("attack", 0, 31, 31),

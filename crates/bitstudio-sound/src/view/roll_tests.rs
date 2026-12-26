@@ -14,7 +14,7 @@ fn piece(text: &str) -> Arc<Piece> {
         name: "a.snd".into(),
         text: text.into(),
     };
-    crate::Book::read(&[source]).pieces("a.snd")[0].clone()
+    crate::Book::read(&[source], &crate::Recordings::default()).pieces("a.snd")[0].clone()
 }
 
 /// A roll and the text it shows, changed as the host would.

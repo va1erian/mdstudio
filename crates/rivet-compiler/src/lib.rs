@@ -23,6 +23,7 @@ mod options;
 mod program;
 mod prune;
 mod raster;
+mod recorded;
 pub mod settings;
 mod sound;
 mod structs;

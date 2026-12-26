@@ -9,6 +9,7 @@ pub mod asm;
 mod canvas;
 mod codegen;
 mod rom;
+mod samples;
 mod tables;
 
 use std::collections::HashMap;

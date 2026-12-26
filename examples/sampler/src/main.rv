@@ -1,0 +1,22 @@
+// Recorded sounds, on their own and beside FM music.
+
+let mut playing: bool = false;
+
+on start {
+    screen.backdrop(color(24, 28, 56));
+    front.text(4, 4, "SAMPLER");
+    front.text(4, 8, "A      A PLUCKED STRING");
+    front.text(4, 10, "B      A CHOIR");
+    front.text(4, 12, "C      A SNARE DRUM");
+    front.text(4, 14, "START  MUSIC");
+}
+
+system buttons {
+    if pad.pressed.a { play(STRUM); }
+    if pad.pressed.b { play(SING); }
+    if pad.pressed.c { play(HIT); }
+    if pad.pressed.start {
+        playing = !playing;
+        if playing { play_music(GROOVE); } else { stop_music(); }
+    }
+}
