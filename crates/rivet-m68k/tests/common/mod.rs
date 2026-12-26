@@ -24,9 +24,10 @@ impl Bus<'_> {
             let byte = if at >= 0x00FF_0000 {
                 self.ram[(at - 0x00FF_0000) as usize]
             } else {
-                // The sound chip is never busy; everything else floats high,
-                // which reads as released pad buttons.
-                let idle = self.io && (0x00A0_4000..0x00A0_4004).contains(&at);
+                // The sound chip is never busy, and the Z80 gives way at once;
+                // everything else floats high, which reads as released pad buttons.
+                let sound = (0x00A0_0000..0x00A0_4004).contains(&at) || at == 0x00A1_1100;
+                let idle = self.io && sound;
                 let open = if idle { 0 } else { 0xFF };
                 self.rom.get(at as usize).copied().unwrap_or(open)
             };

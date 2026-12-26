@@ -8,7 +8,7 @@ use rivet_project::{Project, Target};
 
 /// Until the coast is on the screen, with all its rows. The Super Nintendo gets its
 /// instruments before.
-const STARTING: u32 = 45;
+const STARTING: u32 = 90;
 /// Twelve hours of 128 frames.
 const DAY: u32 = 12 * 128;
 

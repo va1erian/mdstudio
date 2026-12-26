@@ -1,0 +1,71 @@
+// The recordings are notes of a SoundFont, made by tools/make_game_samples.py. A PC and a
+// Super Nintendo play all of them. A Mega Drive plays one recorded tune and one recorded
+// drum at a time, so it has the `fm` part of what has one: there each song has its tune
+// from a recording at most once, beside the drums.
+
+// ---- Recordings on every machine ----
+
+instrument OVERDRIVE {
+    sample { file: "samples/overdrive.wav", release: 8 }
+}
+
+instrument guitar {
+    sample { file: "samples/guitar.wav", release: 7 }
+}
+
+instrument kick {
+    note: "C2",
+    sample { file: "samples/kick.wav", release: 3 }
+}
+
+instrument snare {
+    note: "D2",
+    sample { file: "samples/snare.wav", release: 3 }
+}
+
+instrument CRASH {
+    note: "C4",
+    sample { file: "samples/crash.wav", release: 7 }
+}
+
+// ---- FM on a Mega Drive ----
+
+instrument bass {
+    fm {
+        algorithm: 4, feedback: 4,
+        operator { attack: 31, decay: 12, sustain: 6, fade: 4, release: 9, level: 26, multiple: 1 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 9, level: 5, multiple: 1 }
+        operator { attack: 31, decay: 15, sustain: 9, fade: 6, release: 9, level: 32, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 3, fade: 8, release: 9, level: 14, multiple: 1 }
+    }
+    sample { file: "samples/bass.wav", release: 9 }
+}
+
+instrument brass {
+    vibrato: 1,
+    fm {
+        algorithm: 4, feedback: 5,
+        operator { attack: 17, decay: 7, sustain: 2, fade: 0, release: 8, level: 20, multiple: 1 }
+        operator { attack: 22, decay: 5, sustain: 1, fade: 0, release: 8, level: 11, multiple: 1 }
+        operator { attack: 16, decay: 7, sustain: 2, fade: 0, release: 8, level: 24, multiple: 1, detune: 1 }
+        operator { attack: 21, decay: 5, sustain: 1, fade: 0, release: 8, level: 18, multiple: 1, detune: 1 }
+    }
+    sample { file: "samples/brass.wav", release: 8 }
+}
+
+instrument bell {
+    fm {
+        algorithm: 4, feedback: 2,
+        operator { attack: 31, decay: 8, sustain: 4, fade: 6, release: 6, level: 38, multiple: 7, detune: 1 }
+        operator { attack: 31, decay: 9, sustain: 2, fade: 8, release: 6, level: 10, multiple: 2 }
+        operator { attack: 31, decay: 10, sustain: 5, fade: 7, release: 6, level: 34, multiple: 3 }
+        operator { attack: 31, decay: 8, sustain: 2, fade: 7, release: 6, level: 10, multiple: 1 }
+    }
+    sample { file: "samples/bell.wav", release: 5 }
+}
+
+instrument hat {
+    decay: 3, note: "C7",
+    fm { noise: true }
+    sample { file: "samples/hat.wav", root: "C7", release: 6 }
+}

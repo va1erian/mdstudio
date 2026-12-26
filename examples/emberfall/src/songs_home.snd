@@ -100,7 +100,7 @@ music FIELD_SONG {
             F2 - - - C3 - - - F2 - - - C3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
     }
     track {
-        volume: 11,
+        volume: 13,
         notes: "kick . . . hat . . . snare . . . hat . hat .",
     }
 }
@@ -110,7 +110,7 @@ music FIELD_SONG {
 music CAVE_SONG {
     speed: 13,
     track {
-        instrument: choir, volume: 12,
+        instrument: SOLO_CHOIR, volume: 12,
         notes: "B4 - - - - - C5 - | B4 - - - . . . . | . . F5 - - - E5 - | . . . . . . . . |
             A#4 - - - - - B4 - | G4 - - - - - - - | . . F4 - - F#4 - - | E4 - - - - - . . |
             . . . . E4 - - - | A4 - - - - - A#4 - | A4 - - - - - - - | . . . . . . . . |

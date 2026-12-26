@@ -786,7 +786,7 @@ The language's own are written the same way, in
 
 ### Recorded instruments
 
-In place of `fm` an instrument can have a `sample`, which is a recording:
+In place of `fm`, or beside it, an instrument can have a `sample`, which is a recording:
 
 ```text
 instrument TRUMPET { sample { file: "samples/trumpet.wav", root: "C4", release: 8 } }
@@ -816,6 +816,20 @@ The compiler converts a recording for each machine:
   three seconds. A new note ends the one before of its kind. Together they are cut off at
   the loudest the machine can do. A program with samples has five FM voices, as the
   sixth gives way to them.
+
+An instrument with both parts plays its `sample` on the PC and the Super Nintendo, and its
+`fm` on the Mega Drive, which so has its few recorded voices for the instruments that have
+only a `sample`:
+
+```text
+instrument HARP {
+    fm { algorithm: 4, feedback: 1, /* four operators */ }
+    sample { file: "samples/harp.wav", release: 4 }
+}
+```
+
+On the PC and the Super Nintendo, instruments with the same recording and `root` and
+`release` share its room.
 
 ## Other functions
 
