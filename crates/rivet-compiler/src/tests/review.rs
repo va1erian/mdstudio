@@ -189,7 +189,13 @@ fn a_match_with_too_many_patterns_is_refused_where_it_gets_too_long() {
         let inner = format!("match x {{ {inner} _ => {{}} }}");
         format!("fn f(x: i32) {{ match x {{ {outer} _ => {{ {inner} }} }} }}")
     };
-    for source in [arms(513), joined(513), nested(513), arms(5000), joined(50_000)] {
+    for source in [
+        arms(513),
+        joined(513),
+        nested(513),
+        arms(5000),
+        joined(50_000),
+    ] {
         let problems = try_compile(&source, Target::Pc).expect_err("too long");
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].message.contains("at most 512 patterns"));
@@ -198,8 +204,38 @@ fn a_match_with_too_many_patterns_is_refused_where_it_gets_too_long() {
     for source in [arms(512), joined(512), nested(512)] {
         assert!(try_compile(&source, Target::Pc).is_ok());
     }
+    // Where the `match` is, it takes nothing else with it: no other message.
+    let outer: String = (0..600).map(|i| format!("{i} => {{}}\n")).collect();
+    let inner = "match x { 0 => {} _ => {} }";
+    for body in [
+        format!("match x {{ {outer} _ => {{}} }}\n let a = 1; log(a as i32);"),
+        format!("match x {{ {outer} _ => {inner} }}"),
+        format!("let v: i32 = match x {{ {outer} _ => 0 }}; log(v);"),
+    ] {
+        let source = format!("fn f(x: i32) {{ {body} }}\nfn g() {{}}\non start {{ f(1); g(); }}");
+        let found = messages(&source);
+        assert_eq!(found.len(), 1, "{found:?}");
+    }
     // Those beside each other do not add up.
     let one = "match x { 1 | 2 | 3 => {} _ => {} }";
     let many = format!("fn f(x: i32) {{ {} }}", one.repeat(500));
     assert!(try_compile(&many, Target::Pc).is_ok());
+}
+
+/// The calls that are open and the `match`es they are in do not add up on the
+/// stack.
+#[test]
+fn long_matches_that_call_each_other_need_little_stack() {
+    let arms: String = (0..511).map(|i| format!("{i} => {{}}\n")).collect();
+    let functions: String = (0..40)
+        .map(|i| {
+            let next = i + 1;
+            format!("fn f{i}(x: i32) {{ match x {{ {arms} _ => {{ f{next}(x); }} }} }}\n")
+        })
+        .collect();
+    let source = format!("{functions}fn f40(x: i32) {{}}\non start {{ f0(1); }}");
+    let thread = std::thread::Builder::new().stack_size(1 << 20);
+    let build = move || try_compile(&source, Target::Pc).map(|_| ());
+    let done = thread.spawn(build).expect("a thread").join();
+    assert!(done.expect("it did not overflow").is_ok());
 }
