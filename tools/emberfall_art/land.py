@@ -104,8 +104,24 @@ def cottage(x, y, wide, high):
         box(glow, (3.4, 1, 4), (x + side * wide * 0.2, y - 0.4, high * 0.5), bevel=0)
 
 
-def hamlet():
-    """Emberfall seen from the road, with its gate in front."""
+def castle(x, y):
+    """The king's castle: a keep between two towers with red hats."""
+    wall, edge = stone(), material("edge", (0.55, 0.52, 0.52), 0.7)
+    box(wall, (30, 14, 38), (x, y + 7, 19), bevel=0.5)
+    for i in range(-2, 3):
+        box(edge, (4, 15, 4), (x + i * 6.4, y + 7, 39.6), bevel=0.3)
+    for side in (-1, 1):
+        cone(wall, 7.4, 7.0, 45, (x + side * 17, y + 5, 0))
+        cone(material("tiles0", TILES, 0.5), 9.0, 0.3, 15, (x + side * 17, y + 5, 45))
+    for along in (-6, 6):
+        box(material("glow", (1.0, 0.27, 0.06), 0.3), (3, 1, 6), (x + along, y - 0.4, 29), bevel=0)
+
+
+def city():
+    """Emberfall seen from the road, with its gate in front and the castle behind."""
+    castle(0, 42)
+    cottage(-26, 27, 22, 15)
+    cottage(26, 27, 22, 15)
     cottage(0, 25, 26, 17)
     cottage(-18, 12, 25, 15)
     cottage(18, 12, 25, 15)
@@ -150,5 +166,26 @@ def bridge():
             box(rail, (3, 3, 8), (i * 8 + 4, y, 2), bevel=0.4)
 
 
-THINGS = {make.__name__: make for make in (crown, sapling, fir, peak, peak_other, crag, hill, cave_mouth, hamlet, shrine)}
-SURFACES = {"bridge": bridge}
+def pier():
+    """Two cells of planks that lead south over the water, between posts."""
+    plank, post = material("rail", (0.55, 0.32, 0.12), 0.7), wood()
+    # A cell from north to south is so long, because the camera looks down.
+    long = 16 / 0.6
+    for i in range(-6, 6):
+        box(plank, (14.4, long / 4 - 0.8, 2), (0, (i + 0.5) * long / 4, 2), bevel=0.4)
+    for i in range(-2, 3):
+        for side in (-1, 1):
+            box(post, (2.6, 4.0, 7), (side * 6.6, i * long + 8, 2.6), bevel=0.4)
+
+
+def broken_pillar():
+    """What is left of a pillar, with a stone that fell from it."""
+    pale, edge = stone(), material("edge", (0.55, 0.52, 0.52), 0.7)
+    box(edge, (13, 13, 3), (0, 7, 1.5), bevel=0.5)
+    cone(edge, 4.6, 4.2, 17, (0, 7, 3), sides=16)
+    lump(edge, (4.4, 4.4, 2.6), (0.6, 7, 20), 0.14, 4, 2, smooth=False)
+    lump(pale, (3.0, 3.0, 2.6), (5.4, 1.4, 1.6), 0.14, 7, 2, smooth=False)
+
+
+THINGS = {make.__name__: make for make in (crown, sapling, fir, peak, peak_other, crag, hill, cave_mouth, city, shrine, broken_pillar)}
+SURFACES = {"bridge": bridge, "pier": pier}

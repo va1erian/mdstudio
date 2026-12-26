@@ -67,6 +67,7 @@ MONSTERS = {
     "wyrm": ((96, 96), (42, 90), -48), "wyrm_asleep": ((64, 64), (32, 54), 0),
     "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
     "shade": ((48, 56), (17, 53), -34), "yeti": ((64, 64), (30, 59), -34),
+    "spider": ((48, 40), (23, 34), -30), "boar": ((64, 48), (28, 44), -58),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -96,8 +97,8 @@ THINGS = {
     "potion": ((16, 16), (8, 13)), "book": ((16, 16), (8, 12)),
     "crown": ((40, 40), (17, 30)), "sapling": ((32, 32), (13, 24)), "fir": ((48, 60), (16, 50)),
     "peak": ((72, 72), (28, 66)), "peak_other": ((72, 72), (28, 66)), "crag": ((60, 60), (24, 54)),
-    "hill": ((40, 28), (16, 22)), "cave_mouth": ((56, 56), (22, 48)), "hamlet": ((88, 64), (36, 54)),
-    "shrine": ((64, 64), (24, 54)),
+    "hill": ((40, 28), (16, 22)), "cave_mouth": ((56, 56), (22, 48)), "city": ((104, 88), (44, 78)),
+    "shrine": ((64, 64), (24, 54)), "broken_pillar": ((40, 40), (14, 32)),
     "cluster": ((48, 48), (18, 40)), "altar": ((64, 48), (24, 40)), "stairs": ((48, 48), (20, 42)),
     "pebbles": ((16, 16), (8, 10)), "sprouts": ((16, 16), (8, 13)), "caps": ((16, 16), (8, 13)),
     "boulder": ((40, 36), (16, 28)), "boulder_snowy": ((40, 36), (16, 28)), "fir_snowy": ((48, 60), (16, 50)),
@@ -117,7 +118,7 @@ THINGS = {
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
-SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16),
+SURFACES = {"bridge": (32, 24), "pier": (16, 32), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16),
             "scarp": (64, 32), "flight": (32, 32), "fall": (32, 40)}
 
 # The inside of the castle.

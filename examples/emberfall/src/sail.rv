@@ -5,8 +5,8 @@
 
 // Where the boat lies at first, and where it comes back to when the party is taken
 // home without it: a cell of water beside the pier of the open land.
-let LANDING_X: i16 = 9;
-let LANDING_Y: i16 = 34;
+let LANDING_X: i16 = 23;
+let LANDING_Y: i16 = 50;
 // The same in the Frostmark, below its beach.
 let FROST_LANDING_X: i16 = 13;
 let FROST_LANDING_Y: i16 = 21;

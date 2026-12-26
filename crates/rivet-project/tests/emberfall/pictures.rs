@@ -67,11 +67,11 @@ fn the_consoles_draw_the_same_scenes() {
         ("the bridge", "battle(Group::Bandit);"),
         (
             "the cave",
-            "enter_area(Area::Cave, 12, 9, Dir::Up); lights_on();",
+            "enter_area(Area::Cave, 31, 8, Dir::Up); lights_on();",
         ),
         (
             "the coast",
-            "enter_area(Area::World, 27, 25, Dir::Up); lights_on();",
+            "enter_area(Area::World, 17, 39, Dir::Up); lights_on();",
         ),
     ];
     for (scene, opening) in scenes {

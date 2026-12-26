@@ -7,9 +7,11 @@ Imported by Blender's Python and by the other one.
 
 import numpy as np
 
-from plans import CAVE, VILLAGE, WORLD
+from plans import VILLAGE
+from plans_cave import CAVE
 from plans_mountains import MOUNTAINS
 from plans_north import COAST, HAVEN
+from plans_world import WORLD
 from space import CELL
 
 TURF, ROAD, WATER, SAND, SNOW, CREST, ICE = range(7)
@@ -18,16 +20,17 @@ ROOM, ROCK = range(2)
 # What the ground is below each letter of a plan; it is 0 below all others.
 KINDS = {
     "village": (VILLAGE, {"-": ROAD, "u": ROAD, "~": WATER}),
-    "world": (WORLD, {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, ":": SAND}),
+    "world": (WORLD, {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, "J": WATER, ":": SAND}),
     "cave": (CAVE, {"@": ROCK}),
     "mountains": (MOUNTAINS, {**dict.fromkeys("-TMfoLClkqP", ROAD), **dict.fromkeys("~=", WATER),
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),
     "coast": (COAST, {"-": ROAD, "t": ROAD, "~": WATER, "=": WATER, "o": WATER, "I": ICE}),
     "haven": (HAVEN, {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
+    "pool": (CAVE, {"~": WATER}),
 }
-# The renders of the sheets, and the area that each is for.
-SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave", "mountains_ground": "mountains",
-          "coast_ground": "coast", "haven_ground": "haven"}
+# The renders of the sheets, and which of `KINDS` each is for.
+SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave", "shore": "pool",
+          "mountains_ground": "mountains", "coast_ground": "coast", "haven_ground": "haven"}
 # Swatches in a row of the sheet.
 ACROSS = 12
 SWATCH = 2 * CELL

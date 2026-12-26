@@ -151,6 +151,20 @@ def rock():
     lay(cells, x, y, 2.6 * rough * away + 1.6 * fine * away - 7 * (1 - away), color)
 
 
+def shore():
+    """The lake of the cave: a rim of stone, and black water with some light on it."""
+    cells, x, y = swatches("pool")
+    rough, fine = waves(x, y, 31, 1, 2), waves(x, y, 32, 2, 4)
+    pond = step(near(cells == WATER, x, y) - 0.12 + 0.05 * fine, 12)
+    bend = 1.1 * np.sin(math.tau * x / CELL) + 0.4 * np.sin(2 * math.tau * x / CELL + 1)
+    ripples = np.clip(np.sin(math.tau * y / CELL + bend), 0.80, 1) - 0.80
+    foam = np.exp(-((pond - 0.80) / 0.12) ** 2)
+    water = np.array((0.012, 0.030, 0.115)) + ripples[..., None] * np.array((0.35, 1.5, 3.2))
+    color = mixed(water, np.array((0.10, 0.42, 0.72)), foam)
+    stone = lit((0.36, 0.25, 0.28), 1 + 0.25 * fine + 0.1 * rough)
+    lay(cells, x, y, (1.6 * fine + 2.0 * rough) * (1 - pond) - 6.0 * pond, np.where(pond[..., None] > 0.6, color, stone))
+
+
 def worn(size=64):
     """The floor of the cave: large slabs, worn, with cracks between them."""
     x, y = np.meshgrid(np.arange(-size, size, 1 / FINE), np.arange(-size, size, 1 / FINE))
