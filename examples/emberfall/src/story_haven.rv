@@ -123,15 +123,12 @@ fn after_waking_in_haven() {
     talk("Bede", "Awake! Jorun fished you out of a snowdrift with a hook. Half of your gold is still in there.");
 }
 
-// What the shop of Saltmere sells. Nothing here burns.
-let HAVEN_WARES: [Item; 7] = [
-    Item::Herb, Item::Dew, Item::Tonic, Item::Bell, Item::Axe, Item::Cloak, Item::Plate,
-];
-
 fn haven_merchant() {
-    talk("Runa", "I was a smith. Now I hit cold iron and shout at it. Come back when I have unpacked what I can sell.");
+    talk("Runa", "I was a smith. Now I hit cold iron and shout at it. What you see is from better days.");
+    shop(Shop::Haven);
+    talk("Runa", "Keep moving out there. The ones who stop are still standing.");
 }
 
 fn gambler_in_the_dark() {
-    talk("Tam", "I play dice in the dark. Nobody sees what I roll, so I always win. I am very lonely.");
+    talk("Nils", "I play dice in the dark. Nobody sees what I roll, so I always win. I am very lonely.");
 }

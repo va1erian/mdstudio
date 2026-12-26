@@ -51,34 +51,58 @@ fn probed() -> Box<dyn Machine> {
 }
 
 #[test]
-fn a_party_can_bring_the_flame_back() {
-    let mut bot = Bot::new(probed(), 200_000);
+fn a_party_can_bring_the_flame_back_and_sail_away() {
+    let mut bot = Bot::new(probed(), 600_000);
     bot.go_on();
     bot.act_at(bot::ELDER, Button::Up);
-    assert!(bot.has(bot::MET_ELDER), "the elder gave no quest");
+    assert!(bot.has(bot::MET_ELDER), "the elder said nothing");
     bot.act_at(bot::RANGER, Button::Up);
     assert_eq!(bot.state.party, 3, "the ranger stayed at home");
+    win_the_captain(&mut bot);
+    find_the_ember(&mut bot);
+    bot.act_at(bot::BRAZIER, Button::Up);
+    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
+    assert!(bot.has(bot::NEWS_HEARD), "nobody brought the news");
+    bot.act_at(bot::KING, Button::Up);
+    assert!(bot.has(bot::HAS_BOAT), "the king kept his boat");
+    bot.sail_away();
+    bot.act_at(bot::KEEPER, Button::Up);
+    assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    println!("finished in {} frames: {:?}", bot.frames, bot.state);
+}
+
+/// The way into the castle: over the bandits' camp in the mountains.
+fn win_the_captain(bot: &mut Bot) {
+    bot.act_at(bot::CAPTAIN, Button::Up);
+    assert!(bot.has(bot::MET_CAPTAIN), "the captain said nothing");
+    assert!(!bot.can_reach(21, 6), "the castle is open to all");
     bot.grind(3);
-    assert!(!bot.can_reach(40, 20), "one can walk around the bandit");
+    bot.fight_at(bot::WATCH, bot::WATCH_BEATEN);
+    bot.act_at(bot::HERMIT, Button::Up);
+    bot.fight_at(bot::SENTRIES, bot::SENTRY_BEATEN);
+    bot.fight_at(bot::CHIEF, bot::CHIEF_BEATEN);
+    bot.act_at(bot::CAPTAIN, Button::Up);
+    assert!(bot.has(bot::TRUST_WON), "the letter is worth nothing");
+    bot.act_at(bot::KING, Button::Up);
+    assert!(bot.has(bot::QUEST_GIVEN), "the king gave no quest");
+}
+
+/// Over the bridge and through the cave.
+fn find_the_ember(bot: &mut Bot) {
+    bot.visit(bot::MEADOW);
+    assert!(!bot.can_reach(48, 26), "one can walk around the bandit");
     while !bot.has(bot::BANDIT_BEATEN) {
         bot.act_at(bot::BANDIT, Button::Right);
     }
-    bot.grind(5);
-    bot.visit(bot::MEADOW);
-    assert!(bot.can_reach(40, 20), "the bridge is still closed");
+    bot.grind(7);
+    assert!(bot.can_reach(48, 26), "the bridge is still closed");
     while !bot.has(bot::CHEST_KEY) {
         bot.act_at(bot::KEY, Button::Up);
     }
     while !bot.has(bot::GATE_OPEN) {
         bot.act_at(bot::GATE, Button::Up);
     }
-    while !bot.has(bot::WYRM_BEATEN) {
-        bot.train();
-        bot.act_at(bot::WYRM, Button::Up);
-    }
-    bot.act_at(bot::BRAZIER, Button::Up);
-    assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
-    println!("finished in {} frames: {:?}", bot.frames, bot.state);
+    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
 }
 
 /// Presses `a` again and again, and returns the sound.

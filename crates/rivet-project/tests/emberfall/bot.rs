@@ -29,6 +29,8 @@ const HOUSE: i32 = 2;
 const CAVE: i32 = 3;
 const MOUNTAINS: i32 = 4;
 const CASTLE: i32 = 5;
+const COAST: i32 = 6;
+const HAVEN: i32 = 7;
 
 /// How many flags the probe logs in one number.
 const FLAGS: usize = 30;
@@ -48,6 +50,7 @@ pub const QUEST_GIVEN: usize = 18;
 pub const NEWS_HEARD: usize = 19;
 pub const HAS_BOAT: usize = 20;
 pub const MET_KEEPER: usize = 21;
+pub const WATCH_BEATEN: usize = 46;
 
 /// A cell to stand on, in an area; for houses with the number of the house.
 #[derive(Clone, Copy, Debug)]
@@ -55,26 +58,36 @@ pub struct Place(pub i32, pub i32, pub i32, pub i32);
 
 pub const ELDER: Place = Place(HOUSE, 0, 6, 7);
 pub const RANGER: Place = Place(HOUSE, 3, 7, 9);
-pub const SHRINE: Place = Place(WORLD, 0, 20, 9);
-pub const MEADOW: Place = Place(WORLD, 0, 24, 17);
-pub const BANDIT: Place = Place(WORLD, 0, 28, 20);
-pub const KEY: Place = Place(CAVE, 0, 5, 6);
-pub const GATE: Place = Place(CAVE, 0, 21, 10);
-pub const WYRM: Place = Place(CAVE, 0, 21, 7);
-pub const BRAZIER: Place = Place(VILLAGE, 0, 13, 10);
+pub const CAPTAIN: Place = Place(VILLAGE, 0, 21, 8);
+pub const BRAZIER: Place = Place(VILLAGE, 0, 21, 15);
+pub const KING: Place = Place(CASTLE, 0, 14, 7);
+pub const SHRINE: Place = Place(WORLD, 0, 30, 17);
+pub const MEADOW: Place = Place(WORLD, 0, 27, 20);
+pub const BANDIT: Place = Place(WORLD, 0, 41, 26);
+const PIER: Place = Place(WORLD, 0, 23, 49);
+pub const WATCH: Place = Place(MOUNTAINS, 0, 32, 23);
+pub const HERMIT: Place = Place(MOUNTAINS, 0, 14, 21);
+pub const SENTRIES: Place = Place(MOUNTAINS, 0, 18, 14);
+pub const CHIEF: Place = Place(MOUNTAINS, 0, 18, 8);
+pub const KEY: Place = Place(CAVE, 0, 17, 12);
+pub const GATE: Place = Place(CAVE, 0, 24, 19);
+pub const WYRM: Place = Place(CAVE, 0, 31, 8);
+pub const KEEPER: Place = Place(HAVEN, 0, 17, 13);
 
 /// The doors of the houses in the city.
-const DOORS: [(i32, i32); 4] = [(5, 6), (23, 6), (10, 18), (23, 18)];
+const DOORS: [(i32, i32); 6] = [(5, 7), (38, 7), (5, 16), (5, 30), (38, 16), (38, 30)];
 // The other ways out of an area, as cells to step on.
-const CITY_GATE: (i32, i32) = (15, 23);
-const CASTLE_GATE: (i32, i32) = (15, 8);
-const CASTLE_DOOR: (i32, i32) = (6, 11);
-const MOUNTAIN_FOOT: (i32, i32) = (6, 11);
-const CAVE_STAIRS: (i32, i32) = (18, 22);
+const CITY_GATE: (i32, i32) = (21, 37);
+const CASTLE_GATE: (i32, i32) = (21, 6);
+const CASTLE_DOOR: (i32, i32) = (14, 29);
+const MOUNTAIN_FOOT: (i32, i32) = (22, 43);
+const CAVE_STAIRS: (i32, i32) = (22, 39);
+const SALTMERE: (i32, i32) = (21, 13);
+const SALTMERE_GATE: (i32, i32) = (15, 25);
 // Those of the open land.
-const HAMLET: (i32, i32) = (14, 24);
-const CAVE_MOUTH: (i32, i32) = (52, 11);
-const PASS: (i32, i32) = (14, 0);
+const CITY: (i32, i32) = (18, 24);
+const CAVE_MOUTH: (i32, i32) = (69, 12);
+const PASS: (i32, i32) = (23, 3);
 
 pub struct Bot {
     machine: Box<dyn Machine>,
@@ -173,6 +186,31 @@ impl Bot {
         }
     }
 
+    /// Goes to a place above which somebody has to be beaten, until they are.
+    pub fn fight_at(&mut self, place: Place, beaten: usize) {
+        while !self.has(beaten) {
+            self.train();
+            self.act_at(place, Button::Up);
+        }
+    }
+
+    /// Boards the boat at the pier and steers it east, until the party stands on the
+    /// other land.
+    pub fn sail_away(&mut self) {
+        self.visit(PIER);
+        self.hold(Button::Down, |bot| bot.state.y > PIER.3);
+        self.hold(Button::Right, |bot| bot.state.area == COAST);
+        self.hold(Button::Right, |bot| bot.can_reach(SALTMERE.0, SALTMERE.1));
+    }
+
+    /// Keeps going one way, saying yes on it.
+    fn hold(&mut self, button: Button, done: impl Fn(&Self) -> bool) {
+        while !done(self) {
+            self.step(Some(button));
+            self.go_on();
+        }
+    }
+
     /// Whether nothing is between the party and a cell of this area.
     pub fn can_reach(&self, x: i32, y: i32) -> bool {
         self.way_to((x, y)).is_some()
@@ -196,10 +234,12 @@ impl Bot {
             (VILLAGE, _) => CITY_GATE,
             (CASTLE, _) => CASTLE_DOOR,
             (CAVE, _) => CAVE_STAIRS,
+            (COAST, _) => SALTMERE,
+            (HAVEN, _) => SALTMERE_GATE,
             (MOUNTAINS, _) => MOUNTAIN_FOOT,
             (_, CAVE) => CAVE_MOUTH,
             (_, MOUNTAINS) => PASS,
-            _ => HAMLET,
+            _ => CITY,
         }
     }
 

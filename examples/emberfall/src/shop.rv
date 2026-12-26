@@ -4,21 +4,22 @@ enum Shop { Dora, Smith, Haven }
 
 // What all shops sell, one after the other: each has `WARES_COUNT` of them, from
 // `WARES_FIRST` on.
-let WARES: [Item; 18] = [
+let WARES: [Item; 19] = [
     Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Sword, Item::Mail, Item::Staff,
     Item::Axe, Item::Plate, Item::Cloak, Item::Tonic, Item::Bomb,
-    Item::Herb, Item::Tonic, Item::Dew, Item::Bomb, Item::Cloak, Item::Bell,
+    // Nothing here burns.
+    Item::Herb, Item::Dew, Item::Tonic, Item::Bell, Item::Axe, Item::Cloak, Item::Plate,
 ];
 let WARES_FIRST: [i16; 3] = [0, 7, 12];
-let WARES_COUNT: [i16; 3] = [7, 5, 6];
+let WARES_COUNT: [i16; 3] = [7, 5, 7];
 
 // Who sells, and what they say if the bag is full, or the purse empty.
-let SELLERS: [text; 3] = ["Dora", "Hagen", "Merchant"];
+let SELLERS: [text; 3] = ["Dora", "Hagen", "Runa"];
 let BAG_IS_FULL: [text; 3] = [
-    "You cannot carry more of those, dear.", "You have enough of those for an army.", "You have no more room for that.",
+    "You cannot carry more of those, dear.", "You have enough of those for an army.", "Your bag is full. Mine would like to be.",
 ];
 let TOO_POOR: [text; 3] = [
-    "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "I am sorry. That is not enough.",
+    "Come back with more gold, dear.", "Iron costs gold. That is all the magic I know.", "Not enough. I am cold, not generous.",
 ];
 
 fn shop(which: Shop) {
