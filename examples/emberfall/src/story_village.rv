@@ -58,6 +58,7 @@ fn fill_streets() {
     person(VILLAGE_FOLK, 0, 30, 31, Dir::Left, gossip).add(Wander { wait: 120 });
     person(VILLAGE_FOLK, 2, 27, 9, Dir::Down, watchman).add(Wander { wait: 30 });
     person(VILLAGE_FOLK, 2, 23, 31, Dir::Left, guard);
+    person(VILLAGE_FOLK, 1, 36, 9, Dir::Right, doubter);
     if is(Flag::NewsHeard) && !is(Flag::HasBoat) {
         person(VILLAGE_FOLK, 1, 18, 9, Dir::Down, messenger);
     }

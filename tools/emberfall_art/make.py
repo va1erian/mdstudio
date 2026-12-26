@@ -90,6 +90,7 @@ def main():
         render(sys.argv[1:])
     save_areas()
     drawn = {"ui": ui.ui(), "dice": ui.dice(), "digits": ui.digits(), "font": ui.font(), "effects": effects.effects(),
+             "glint": effects.glint(),
              "slash": np.hstack([effects.slash(0), effects.slash(1)]), "logo": title.logo(),
              "dead_hearth": haven.dead_hearth()}
     scenes = {name: scenery.scene(name) for name in space.SCENES}

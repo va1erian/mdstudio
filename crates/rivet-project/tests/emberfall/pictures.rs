@@ -107,10 +107,19 @@ fn the_consoles_draw_the_same_areas() {
         ("Haven", 17, 14),
     ];
     for (area, x, y) in places {
-        // People walk about, and not in step.
+        let crystal = format!("place_crystal({}, {y}, none);", x - 3);
+        // The two towns have no crystal in their streets, and only the cave has a gate.
+        let things = match area {
+            "Village" | "Haven" => String::new(),
+            "Cave" => format!("{crystal} thing(GATE, 0, {}, {y}, none);", x + 3),
+            _ => crystal,
+        };
+        // People walk about and crystals hover, and not in step.
         let opening = format!(
-            "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on();
-            for (e: Entity, Wander) {{ e.remove(Wander); }}"
+            "enter_area(Area::{area}, {x}, {y}, Dir::Up); lights_on(); {things}
+            for (e: Entity, Wander) {{ e.remove(Wander); }}
+            for (e: Entity, Hover) {{ e.remove(Hover); }}
+            for (e: Entity, at: mut At, star: Glitter) {{ at.x = star.x; e.remove(Glitter); }}"
         );
         same(area, &opening);
     }

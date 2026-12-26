@@ -1,7 +1,6 @@
 # Plan: saved games in Rivet, and crystals in Emberfall
 
-Status: agreed, with three slots. The language's part is built with this change; Emberfall's is
-not. What was tried for the plan is marked *measured*.
+Status: built, with three slots. What was tried for the plan is marked *measured*.
 
 ## In short
 
@@ -130,19 +129,20 @@ nothing can be written, the game goes on, and the reason is logged.
 
 ### What is saved
 
-About 165 bytes: the 48 flags, the bag, gold and size of the party; level, experience, health,
+168 bytes: the 48 flags, the bag, gold and size of the party; level, experience, health,
 magic, five stats, weapon and armour of each hero; where the boat lies; what the city's people
 and the dice player have said; and **which crystal** it was.
 
 - The crystal's number stands for the place: a table gives its area, house, cell and
   direction. That is shorter than a position, and nobody can load into a wall.
-- An `i16` cannot become an `enum` in Rivet (*measured*). Weapons, armour and the boat's area go
-  through small tables, whose index is limited first. That needs no change to the language.
+- An `i16` cannot become an `enum` in Rivet (*measured*). Weapons and armour are looked up by their
+  number in small tables, and an unknown one becomes what a hero starts with. The boat can only
+  lie in two areas, so a flag says in which. That needs no change to the language.
 - `hero.job` never changes, and the rest (fires, music, who stands where) follows from the flags.
 
 ### The crystals
 
-A tall blue crystal on a stone foot, with the game's own sparkles rising from it. Pressing A asks
+A blue crystal that hovers over a stone and glitters now and then. Pressing A asks
 "Save your journey?" and in which slot, plays a sound that the game already has, and says whether it worked. It
 does not heal, so the inns and shrines keep their use.
 
@@ -164,11 +164,12 @@ There is none in the streets of the city: the inn is there, and see below.
 - One more 32x32 picture is 8 sprite tiles too many for a Super Nintendo in the houses,
   in Saltmere and in the lit city.
 - The gate of the cave takes the third frame of `things.png` in eight areas, and only
-  the cave uses it. Give the gate a picture of its own and its frame to the crystal, and
+  the cave uses it. Give the gate a picture of its own and its room to the crystal, and
   every area fits on both consoles.
-- So the crystal is 32x32. It can only use the palettes `UI` and `PEOPLE`, which every area
-  has. `PEOPLE` has ink, navy, blue, steel and white, which should be enough. That is
-  not drawn yet.
+- So the crystal has the room of one 32x32 picture. The crystal (16x24), its stone (32x16) and
+  two stars (8x8) fill it as sprites of their own, so hovering takes no further pictures.
+- It can only use the palettes `UI` and `PEOPLE`, which every area has. It is drawn with navy,
+  blue, steel, iron and white, which are in `PEOPLE`.
 
 ### The title
 
@@ -176,7 +177,8 @@ With a saved game in any slot, the title offers **Continue** and **New game**, w
 first. Without one it stays as it is. Continue lists the three slots, each with its place and
 the level of the leader, or "Empty". A crystal shows the same list to choose where to save, starts at
 the slot used last, and asks before it writes over another journey. A new game leaves the
-slots alone. Losing a fight still ends at the inn, as now.
+slots alone. Losing a fight still ends at the inn, as now. The party comes back beside the
+crystal, as from below they would hide it.
 
 ## Steps
 

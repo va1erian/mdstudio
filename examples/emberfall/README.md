@@ -18,6 +18,9 @@ beginning.
 - Experience is spent: `Train` in the menu buys a level and raises a stat.
 - Roads are safe. Monsters come now and then in meadows and in the cave, more
   often in high grass, and most in the woods.
+- Seven crystals save the journey, in one of three slots: in both inns, by the shrine, by
+  the hermit's hut, in the castle's guest room, before the wyrm and in the Frostmark. The
+  title then offers to continue.
 
 Text is set in letters of their own width, on every machine: `label`, `centred`
 and `tally` in `src/ui.rv` take cells as places and let the letters run on
@@ -78,7 +81,8 @@ fn woman() {
 ```
 
 What has happened is remembered by the names in `Flag`, in `src/actions.rv`; a new
-one needs one more place in `flags`.
+one needs one more place in `flags`. Saved games hold them (`record` in `src/save.rv`), so raise
+`SAVE_VERSION` there. Anything else that has to come back with a journey needs a line in `record`.
 
 Besides those there are `say`, `give_gold`, `pay`, `battle(group)` which says
 whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,
@@ -125,7 +129,7 @@ were rendered beforehand, as in [Clay Rally](../rally):
 |---|---|
 | `space.py` | the cameras, the sun and the sizes that all share |
 | `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
-| `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `treasure.py` | the models of the monsters, and of chests, the gate and fire |
+| `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `treasure.py` | the models of the monsters, and of chests, the crystal, the gate and fire |
 | `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `keep.py`, `frost.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
 | `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, the camp and the title |

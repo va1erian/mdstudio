@@ -97,6 +97,18 @@ def slash(turn):
     return out
 
 
+# What glitters on a crystal: a small star and a large one, in colours that it has too.
+STARS = [
+    grid(["........", "........", "...t....", "..twt...", "...t....", "........", "........", "........"], KEY),
+    grid(["...t....", "...t....", "...w....", "ttwwwtt.", "...w....", "...t....", "...t....", "........"], KEY),
+]
+
+
+def glint():
+    """The two moments of the glitter on a crystal."""
+    return np.hstack(STARS)
+
+
 def effects():
     """All small effects in a row, as `world.rv` numbers them."""
     return np.hstack([*(person(f"flame{turn}") for turn in range(3)), *SPARKLES, ember(), HAND])
