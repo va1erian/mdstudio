@@ -30,6 +30,8 @@ pub enum Signal {
     Log,
     /// The program failed; only a reset goes on.
     Failed(String),
+    /// A saved game is there and could not be read.
+    Unread(String),
     /// A screenshot was written, or why not.
     Saved(Result<PathBuf, String>),
     /// A snapshot of the debugged program waits in

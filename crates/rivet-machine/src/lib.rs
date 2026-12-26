@@ -15,7 +15,7 @@ pub mod window;
 
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
-pub use saved::SaveFile;
+pub use saved::{Found, SaveFile};
 pub use wav::wav_bytes;
 
 /// The sample rate of [`Machine::take_audio`].

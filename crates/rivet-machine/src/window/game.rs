@@ -2,7 +2,13 @@
 
 use super::message;
 use crate::audio::Audio;
-use crate::{Machine, MachineError, Pad, SaveFile};
+use crate::{Button, Machine, MachineError, Pad, SaveFile};
+
+/// A screen that stays until Start has been pressed and let go.
+struct Notice {
+    picture: Vec<u8>,
+    pressed: bool,
+}
 
 /// A machine and what becomes of its output, independent of any window.
 pub(super) struct Game {
@@ -10,6 +16,8 @@ pub(super) struct Game {
     sound: Option<Audio>,
     samples: Vec<[f32; 2]>,
     saves: Option<SaveFile>,
+    /// What the player is to read before the game begins.
+    notice: Option<Notice>,
     /// Why the machine stopped, and the picture that says so.
     stopped: Option<(MachineError, Vec<u8>)>,
 }
@@ -19,16 +27,25 @@ impl Game {
     pub(super) fn new(
         mut machine: Box<dyn Machine>,
         sound: Option<Audio>,
-        saves: Option<SaveFile>,
+        mut saves: Option<SaveFile>,
     ) -> Game {
-        if let Some(bytes) = saves.as_ref().and_then(SaveFile::read) {
-            machine.insert_save(&bytes);
+        let found = saves.as_mut().map(SaveFile::read).unwrap_or_default();
+        if let Some(bytes) = &found.saved {
+            machine.insert_save(bytes);
         }
+        let notice = found.problem.map(|problem| {
+            eprintln!("{problem}");
+            Notice {
+                picture: message::unread(machine.size(), &problem, found.saved.is_some()),
+                pressed: false,
+            }
+        });
         Game {
             machine,
             sound,
             samples: Vec::new(),
             saves,
+            notice,
             stopped: None,
         }
     }
@@ -40,7 +57,7 @@ impl Game {
     /// Runs one frame unless the machine has stopped. Returns the reason if it
     /// stopped just now.
     pub(super) fn step(&mut self, pads: [Pad; 2]) -> Option<&MachineError> {
-        if self.stopped.is_some() {
+        if self.stopped.is_some() || self.waits(pads) {
             return None;
         }
         let outcome = self.machine.step(pads);
@@ -54,8 +71,28 @@ impl Game {
         self.samples.clear();
         self.keep_save();
         let error = outcome.err()?;
-        let shown = message::picture(self.machine.size(), &error.to_string());
+        let shown = message::stopped(self.machine.size(), &error.to_string());
         Some(&self.stopped.insert((error, shown)).0)
+    }
+
+    /// Whether a notice still holds the game back. The press that ends it is not
+    /// the game's.
+    fn waits(&mut self, pads: [Pad; 2]) -> bool {
+        let Some(notice) = &mut self.notice else {
+            return false;
+        };
+        let held = pads.iter().any(|pad| pad.held(Button::Start));
+        if notice.pressed && !held {
+            self.notice = None;
+        } else {
+            notice.pressed |= held;
+        }
+        true
+    }
+
+    /// Whether the picture is a message rather than the game's.
+    pub(super) fn shows_message(&self) -> bool {
+        self.notice.is_some() || self.stopped.is_some()
     }
 
     fn keep_save(&mut self) {
@@ -74,21 +111,22 @@ impl Game {
         }
     }
 
-    pub(super) fn stopped(&self) -> bool {
-        self.stopped.is_some()
-    }
-
     /// The machine's picture, or the one saying why it stopped.
     pub(super) fn picture(&self) -> &[u8] {
-        match &self.stopped {
-            Some((_, message)) => message,
-            None => self.machine.picture(),
+        match (&self.stopped, &self.notice) {
+            (Some((_, message)), _) => message,
+            (None, Some(notice)) => &notice.picture,
+            (None, None) => self.machine.picture(),
         }
     }
 
     /// Ends the game: writes what it saved last, which some machines hand over only
     /// when they are reset.
     pub(super) fn close(&mut self) {
+        // A game that never began has saved nothing, whatever its machine says.
+        if self.notice.is_some() {
+            return;
+        }
         self.machine.reset();
         let saved = self.machine.take_save();
         if let Some(saves) = &mut self.saves
@@ -163,6 +201,46 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
     }
 
+    #[test]
+    fn a_game_waits_until_an_unread_save_has_been_heard_of() {
+        let path = std::env::temp_dir().join(format!("rivet-notice-{}.sav", std::process::id()));
+        // A folder in the place of the file cannot be read.
+        std::fs::create_dir_all(&path).unwrap();
+        let counter = || {
+            Box::new(Counter {
+                saved: vec![0],
+                ready: false,
+                picture: vec![0; 64 * 32 * 4],
+            })
+        };
+        let start = {
+            let mut pad = Pad::default();
+            pad.set(Button::Start, true);
+            [pad, Pad::default()]
+        };
+        let released = [Pad::default(); 2];
+
+        // Closed at the notice, nothing is written or even tried.
+        let mut game = Game::new(counter(), None, Some(SaveFile::at(&path)));
+        assert!(game.shows_message());
+        game.close();
+        assert!(path.is_dir());
+
+        let mut game = Game::new(counter(), None, Some(SaveFile::at(&path)));
+        std::fs::remove_dir(&path).unwrap();
+        for pads in [released, start, start] {
+            game.step(pads);
+            assert!(game.shows_message());
+        }
+        assert!(!path.exists(), "no frame has run");
+        game.step(released);
+        assert!(!game.shows_message());
+        game.step(released);
+        game.close();
+        assert_eq!(std::fs::read(&path).unwrap(), [1]);
+        std::fs::remove_file(&path).unwrap();
+    }
+
     /// Works for one frame, then fails.
     struct Fragile {
         frames: u32,
@@ -208,7 +286,7 @@ mod tests {
         assert_ne!(game.picture(), picture);
         game.reset();
         assert_eq!(game.step([Pad::default(); 2]), None);
-        assert!(game.stopped());
+        assert!(game.shows_message());
         assert_eq!(game.into_result().err(), reason);
     }
 }
