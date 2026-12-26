@@ -3,25 +3,25 @@
 // `front.map`: a whole map, drawn with the tiles of a sheet. Its empty cells change
 // nothing.
 fn __map(layer: u8, x: i16, y: i16, m: map, tiles: tile) {
-    let mut at = m as u16 + 2;
-    for row in 0..__MAPS[m as u16 + 1] {
-        for column in 0..__MAPS[m as u16] {
-            let cell = __MAPS[at];
-            at += 1;
-            if cell != 0xFFFF {
-                hal::set_cell(layer, x as u16 + column, y as u16 + row, tiles + cell);
+    for row in 0..__MAPS[m as u16 + 1] as i16 {
+        for column in 0..__MAPS[m as u16] as i16 {
+            let cell = __map_at(m, column, row);
+            if cell >= 0 {
+                hal::set_cell(layer, (x + column) as u16, (y + row) as u16, tiles + cell);
             }
         }
     }
 }
 
+// A map has blocks of 2 by 2 cells: `maps.rs` of the compiler packs them.
 fn __map_at(m: map, x: i16, y: i16) -> i16 {
     let start = m as u16;
     let width = __MAPS[start] as i16;
     if x < 0 || y < 0 || x >= width || y >= __MAPS[start + 1] as i16 {
         return -1;
     }
-    __MAPS[start + 2 + (y * width + x) as u16] as i16
+    let block = __MAPS[start + 2 + ((y >> 1) * (width + 1 >> 1) + (x >> 1)) as u16];
+    __BLOCKS[block + ((y & 1) * 2 + (x & 1)) as u16] as i16
 }
 
 // `front.scroll`: the pixel of a playfield that is at the screen's corner.
@@ -32,7 +32,8 @@ fn __scroll(layer: u8, x: i16, y: i16) {
 
 // A tile of a sheet that needs more than one palette.
 fn __sheet_at(first: u16, at: i16) -> tile {
-    __CELLS[first + at as u16] as tile
+    let place = first + at as u16;
+    if place < __FIRST_CELLS { __CELLS[place] as tile } else { __MORE_CELLS[place - __FIRST_CELLS] as tile }
 }
 
 // `screen.stage`: loads the graphics of a stage. This takes some frames.

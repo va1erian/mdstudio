@@ -1,0 +1,259 @@
+// The castle of Emberfall: the king, his people, and rooms without any fire.
+
+fn into_castle() { warp(Area::Castle, 14, 28, Dir::Up); }
+
+fn fill_castle() {
+    for x in 13..16 { trap(x, 29, out_of_castle); }
+    let king = person(CASTLE_FOLK, 0, 14, 6, Dir::Down, king);
+    // He sits, a little higher than the floor.
+    king[At].y -= 5;
+    if is(Flag::FlameBack) { person(CASTLE_FOLK, 1, 12, 9, Dir::Down, captain_at_court); }
+    person(CASTLE_FOLK, 2, 12, 25, Dir::Down, steward);
+    person(CASTLE_FOLK, 3, 12, 17, Dir::Down, hall_guard);
+    person(CASTLE_FOLK, 3, 16, 17, Dir::Down, other_hall_guard);
+    // He is in the only door of the armoury until the king has a use for the party.
+    if is(Flag::QuestGiven) {
+        person(CASTLE_FOLK, 3, 23, 27, Dir::Down, armoury_guard);
+    } else {
+        person(CASTLE_FOLK, 3, 20, 28, Dir::Left, armoury_guard);
+    }
+    chest(23, 24, Item::Cloak, 0, Flag::ChestCastle1);
+    chest(25, 24, Item::Bomb, 0, Flag::ChestCastle2);
+    furnish_castle();
+}
+
+// What can be looked at.
+fn furnish_castle() {
+    for x in 13..16 { if x != 14 { spot(x, 6, throne); } }
+    spot(10, 9, candles);
+    spot(18, 9, candles);
+    spot(10, 4, stained_window);
+    spot(18, 4, stained_window);
+    spot(7, 4, stained_window);
+    spot(21, 4, stained_window);
+    spot(7, 15, torch);
+    spot(12, 15, torch);
+    spot(16, 15, torch);
+    spot(21, 15, torch);
+    spot(27, 15, torch);
+    for x in 9..11 { spot(x, 15, portrait); }
+    for x in 18..20 { spot(x, 15, other_portrait); }
+    for x in 1..4 { spot(x, 15, book_of_the_flame); }
+    for x in 4..7 { spot(x, 15, book_of_the_hand); }
+    for x in 3..6 { spot(x, 18, open_books); }
+    spot(6, 18, globe);
+    for x in 23..26 { spot(x, 15, kitchen_hearth); }
+    for x in 23..27 { spot(x, 18, kitchen_table); }
+    for x in 1..3 { spot(x, 25, guest_bed); }
+    for x in 5..7 { spot(x, 25, guest_bed); }
+    spot(21, 24, armour);
+    spot(27, 24, armour);
+    spot(24, 23, weapons);
+}
+
+fn enter_castle() {
+    if !is(Flag::QuestGiven) { say("It is as cold in here as it is outside, only with more pillars."); }
+}
+
+// ---- The king ----
+
+fn king() {
+    if is(Flag::MetKeeper) {
+        talk("King Aldric", "So the Pale Hand is real. My grandfather used to stop talking when somebody said that name.");
+        talk("King Aldric", "Sail on, and take back what they took. I will keep our brazier warm, and sit very close to it.");
+    } else if is(Flag::HasBoat) {
+        talk("King Aldric", "My boat lies at the landing south of the city. East over the sea is the Frostmark. Look for Saltmere, if it still has a light.");
+    } else if is(Flag::NewsHeard) {
+        give_the_boat();
+    } else if is(Flag::FlameBack) {
+        talk("King Aldric", "I can feel my feet! Both of them! Go and celebrate, you have earned it. I will come as soon as I can stand up.");
+    } else if has(Item::Ember) {
+        talk("King Aldric", "Is that... It is! Well done! And why are you showing it to me? The brazier! In the square! Run!");
+    } else if is(Flag::QuestGiven) {
+        talk("King Aldric", "The cave is in the far east, over the bridge. The wyrm is the large one. The ember is in the wyrm. Need I go on?");
+    } else {
+        give_the_quest();
+    }
+}
+
+fn give_the_quest() {
+    talk("King Aldric", "So you are the ones my captain trusts. She does not trust me with a candle.");
+    talk("King Aldric", "A wyrm has swallowed our flame. It sleeps in a cave in the far east, and I had the cave closed with my seal.");
+    talk("King Aldric", "There must be an ember left in the beast. Bring it back, and Emberfall will burn again. In the good way.");
+    if ask("Will you go into the cave?") {
+        talk("King Aldric", "Splendid. That was much faster than with the last ones.");
+    } else {
+        talk("King Aldric", "I see. I have written down 'yes'. The ink is frozen, so it has to stay that way.");
+    }
+    give_gold(100);
+    set(Flag::QuestGiven);
+    talk("King Aldric", "The seal will let you pass. And tell my guard at the armoury that you may help yourselves.");
+}
+
+fn give_the_boat() {
+    talk("King Aldric", "You have heard it. Ours burns again, but beyond the sea the cities have lost fire altogether.");
+    talk("King Aldric", "Not one flame gone out: all of them. They strike flint on steel, and not even a spark catches.");
+    talk("King Aldric", "A wyrm does not do that. Somebody sold it the way to us, and signed with a white hand. I want to know whose.");
+    talk("King Aldric", "So take my own boat. I get seasick, and it gets lonely.");
+    give(Item::Deed);
+    set(Flag::HasBoat);
+    talk("King Aldric", "It lies at the landing south of the city, on the open land. Sail east until it gets cold. Then a little further.");
+}
+
+// ---- His people ----
+
+// Until the flame is back she bars the gate outside.
+fn captain_at_court() {
+    if is(Flag::MetKeeper) {
+        talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
+    } else if is(Flag::HasBoat) {
+        talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
+    } else if is(Flag::NewsHeard) {
+        talk("Captain Ysra", "He has been waiting for you. He even practised the speech. Try to look surprised.");
+    } else {
+        talk("Captain Ysra", "I told him that you would do it. I also told him that you would not. One has to be prepared.");
+    }
+}
+
+fn steward() {
+    if is(Flag::MetKeeper) {
+        talk("Lady Wynn", "Nobody over there can even boil an egg? Then this is worse than I thought.");
+    } else if is(Flag::NewsHeard) {
+        talk("Lady Wynn", "Whole cities without fire! And I complained about cold soup.");
+    } else if is(Flag::FlameBack) {
+        talk("Lady Wynn", "Four hundred candles, and one of me. We begin with the kitchen.");
+    } else if is(Flag::QuestGiven) {
+        talk("Lady Wynn", "To the cave, then. Do wipe your boots when you come back. It shows confidence.");
+    } else {
+        talk("Lady Wynn", "Welcome to the castle. The king is straight ahead. Follow the carpet, it is the only warm thing here.");
+    }
+    if !ask("Rest in the guest room?") { return; }
+    talk("Lady Wynn", "The blankets are on the house. The house is under the blankets, mostly.");
+    heal_party();
+    play(HEAL);
+    trip.area = Area::Castle;
+    trip.x = 4;
+    trip.y = 26;
+    trip.dir = Dir::Down;
+    run(travel);
+    run(after_guest_room);
+}
+
+fn after_guest_room() {
+    say("You slept well, under eleven blankets. Everybody feels fresh.");
+}
+
+fn hall_guard() {
+    if is(Flag::NewsHeard) {
+        talk("Guard", "My cousin lives beyond the sea. She writes that she eats everything raw now. Even the bread.");
+    } else if is(Flag::FlameBack) {
+        talk("Guard", "My spear has thawed off my glove! I am a free man.");
+    } else if is(Flag::QuestGiven) {
+        talk("Guard", "A wyrm? I would come along, but my glove is frozen to my spear.");
+    } else {
+        talk("Guard", "The throne room is through here. Bow, but not too long: people have frozen that way.");
+    }
+}
+
+fn other_hall_guard() {
+    if is(Flag::FlameBack) {
+        talk("Guard", "I have stood here for a year, and nobody has attacked. You are welcome.");
+    } else {
+        talk("Guard", "We take turns. One guards the door, and the other one guards the last warm stone.");
+    }
+}
+
+fn armoury_guard() {
+    if !is(Flag::QuestGiven) {
+        talk("Guard", "The king's armoury. No entry without a word from the king. Any word will do.");
+    } else if who[At].column == 20 {
+        talk("Guard", "The king said so? Then come in. Take what is in the chests. The suits stay, they are holding up the wall.");
+        walk(who, Dir::Right, 3);
+        walk(who, Dir::Up, 1);
+        who[Walk].dir = Dir::Down;
+    } else if is(Flag::ChestCastle1) && is(Flag::ChestCastle2) {
+        talk("Guard", "That was all. Now I am guarding two empty chests. It is less work.");
+    } else {
+        talk("Guard", "Help yourselves. Two chests, and I have counted them.");
+    }
+}
+
+// ---- What there is to see ----
+
+fn throne() {
+    say("The throne of Emberfall. Under the velvet is a second cushion, and under that a hot-water bottle. It is cold.");
+}
+
+fn candles() {
+    if is(Flag::FlameBack) {
+        say("New candles. A note says: not before Lady Wynn has counted them.");
+    } else {
+        say("Five candles, and not one flame. Somebody has tried to paint one on.");
+    }
+}
+
+fn stained_window() {
+    if is(Flag::FlameBack) {
+        say("A flame of coloured glass. It is not the only one any more.");
+    } else {
+        say("A flame of coloured glass. It is the only one left in the castle.");
+    }
+}
+
+fn torch() {
+    if is(Flag::FlameBack) {
+        say("A fresh torch. It waits for its turn, like everybody here.");
+    } else {
+        say("The torch is out. It is still warm... no. That was your hand.");
+    }
+}
+
+fn portrait() {
+    say("King Aldric the Mild. He was younger then, and so was the painter.");
+}
+
+fn other_portrait() {
+    say("The same king once more. The painter was paid for two.");
+}
+
+fn book_of_the_flame() {
+    say("'Of the First Flame.' It fell from the sky, and seven cities each carried a piece of it home.");
+    say("'As long as one of them burns, a spark will catch anywhere. Should all of them go out...' The rest is burnt.");
+}
+
+fn book_of_the_hand() {
+    say("'Orders and Guilds', the letter P: Pastry Cooks, Paupers, Pirates...");
+    say("'The Pale Hand. They hold that fire was only lent to us, and that it is time to collect.' The page has frost on it.");
+}
+
+fn open_books() {
+    say("Two books lie open at the same word: 'kindling'. Between them is a cup of tea with ice in it.");
+}
+
+fn globe() {
+    say("The world. East of the sea is the Frostmark, and beyond it somebody has written: ask again in summer.");
+}
+
+fn kitchen_hearth() {
+    if is(Flag::FlameBack) {
+        say("The kettle is being thawed. There is still a spoon in it, and it stands by itself.");
+    } else {
+        say("Ash, and a kettle of last winter's soup. The spoon in it does not move.");
+    }
+}
+
+fn kitchen_table() {
+    say("Bread. It rings when you knock on it.");
+}
+
+fn guest_bed() {
+    say("A bed for guests, with more blankets than bed. Lady Wynn lets people sleep here.");
+}
+
+fn armour() {
+    say("A suit of armour. You look inside. It looks back... no, that is a moth.");
+}
+
+fn weapons() {
+    say("Swords, spears and a shield. They are frozen to the wall, or they would be gone by now.");
+}

@@ -18,6 +18,7 @@ mod inline;
 mod instruments;
 mod listing;
 mod lower;
+mod maps;
 mod options;
 mod program;
 mod prune;

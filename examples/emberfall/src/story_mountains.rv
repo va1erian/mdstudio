@@ -1,0 +1,199 @@
+// The mountains in the north, and the camp of the bandits.
+
+// The two at the gate of the camp, who leave together.
+let mut sentries: [Entity; 2] = [none; 2];
+
+fn into_mountains() { warp(Area::Mountains, 22, 42, Dir::Up); }
+
+fn fill_mountains() {
+    for x in 22..24 { trap(x, 43, out_of_mountains); }
+    if !is(Flag::WatchBeaten) { person(BANDIT, 0, 32, 22, Dir::Down, bridge_watch); }
+    for x in 14..16 { spot(x, 20, hermit); }
+    spot(41, 20, grave);
+    spot(43, 33, loose_stone);
+    spot(24, 15, camp_sign);
+    chest(36, 38, Item::Tonic, 0, Flag::ChestPeak1);
+    chest(16, 29, Item::Nothing, 35, Flag::ChestPeak2);
+    chest(39, 6, Item::Cloak, 0, Flag::ChestPeak3);
+    fill_camp();
+}
+
+fn fill_camp() {
+    if !is(Flag::SentryBeaten) {
+        for i in 0..2 {
+            sentries[i] = person(BANDIT, 0, 18 + i, 13, Dir::Down, sentry);
+            trap(18 + i, 14, sentry);
+        }
+    }
+    person(CHIEF, 0, 18, 7, Dir::Down, chief);
+    person(BANDIT, 0, 15, 9, Dir::Down, cold_bandit);
+    person(BANDIT, 0, 22, 9, Dir::Down, cook);
+    person(BANDIT, 0, 28, 8, Dir::Left, camp_gambler);
+    for x in 24..26 { spot(x, 5, map_table); }
+    spot(27, 6, coin_box);
+    spot(13, 8, carrots);
+    for x in 18..20 { for y in 9..11 { spot(x, y, fire_place); } }
+    chest(21, 4, Item::Nothing, 80, Flag::ChestCamp1);
+    chest(4, 6, Item::Axe, 0, Flag::ChestCamp2);
+    chest(28, 4, Item::Bomb, 0, Flag::ChestCamp3);
+}
+
+fn enter_mountains() {
+    if !is(Flag::WatchBeaten) { say("Thin air, and old snow far above. Somebody has walked here lately, in stolen boots."); }
+}
+
+// ---- On the way ----
+
+fn bridge_watch() {
+    talk("Bandit", "Stop! Nobody crosses. My brother has a bridge too, down in the valley. His is smaller.");
+    talk("Bandit", "Hey! Come and look, we have guests!");
+    if !battle(Group::Outlaws) { return; }
+    set(Flag::WatchBeaten);
+    talk("Bandit", "Take the bridge. I never liked heights anyway.");
+    walk(who, Dir::Up, 1);
+    walk(who, Dir::Left, 2);
+    vanish(who);
+}
+
+fn hermit() {
+    if is(Flag::ChiefBeaten) {
+        talk("Voice", "So quiet up there since you came. I could get used to people like you. Leaving people.");
+    } else {
+        talk("Voice", "Nobody is at home! The bench is free, the soup is cold, and I am not talking to you.");
+    }
+    if ask("Rest on the bench of the hermit?") {
+        rest();
+        say("Health and magic are back. The soup was not bad.");
+    }
+}
+
+fn grave() {
+    say("Here lies Odo, the first to climb the north face. He was the first down, too.");
+}
+
+fn loose_stone() {
+    if is(Flag::StoneSearched) {
+        say("A stone. It has done its part.");
+        return;
+    }
+    say("There is a bag behind this stone. Whoever hid it forgot which stone it was.");
+    set(Flag::StoneSearched);
+    give(Item::Dew);
+}
+
+fn camp_sign() {
+    say("PRIVATE CAMP. Visitors, please surrender at the gate.");
+}
+
+// ---- The camp ----
+
+fn sentry() {
+    if is(Flag::SentryBeaten) { return; }
+    talk("Sentry", "Password!");
+    talk("Other Sentry", "We have a password?");
+    talk("Sentry", "We do now. And they do not know it. Get them!");
+    if !battle(Group::Outlaws) { return; }
+    set(Flag::SentryBeaten);
+    talk("Sentry", "That was the password. Go right in.");
+    // They run to both sides at once.
+    for i in 0..2 { begin_step(sentries[i], if i == 0 { Dir::Left } else { Dir::Right }); }
+    wait(10);
+    vanish(sentries[0]);
+    vanish(sentries[1]);
+}
+
+fn map_table() {
+    if is(Flag::ClueMap) {
+        say("The map of the cave. Keep everyone out, it says. It does not say please.");
+        return;
+    }
+    say("A map of the far east. A cave has a red cross, and beside it stands: Keep everyone out.");
+    say("Bandits who guard a hole in the ground? Somebody must want that very much.");
+    set(Flag::ClueMap);
+    clues();
+}
+
+fn coin_box() {
+    if is(Flag::ClueCoins) {
+        say("The cold coins. Your fingers still remember them.");
+        return;
+    }
+    say("New coins, all alike. No king is on them, only an open hand.");
+    say("They are as cold as ice. They stay cold, however long you hold them.");
+    set(Flag::ClueCoins);
+    clues();
+}
+
+fn clues() {
+    if is(Flag::ClueMap) && is(Flag::ClueCoins) && !is(Flag::ChiefBeaten) {
+        say("Somebody pays the bandits to close that cave. The chief will know who.");
+    }
+}
+
+fn fire_place() {
+    say("Good dry wood, a ring of stones, and a heap of broken flints. It just will not burn.");
+}
+
+fn carrots() {
+    say("Stolen carrots. They have not been cooked. Nothing here has.");
+}
+
+fn chief() {
+    if is(Flag::TrustWon) {
+        talk("Red Marn", "Ysra let you in? She once chased me over that gate. We were both younger, and the gate was lower.");
+        return;
+    }
+    if is(Flag::ChiefBeaten) {
+        talk("Red Marn", "Show that letter to Ysra. And tell her that I went down fighting. Leave out the squeak.");
+        return;
+    }
+    if is(Flag::ClueMap) || is(Flag::ClueCoins) {
+        talk("Red Marn", "So you have been reading my post. That is a crime, you know. I am an expert.");
+    } else {
+        talk("Red Marn", "Guests! And nobody offered you a carrot? What a camp.");
+    }
+    talk("Red Marn", "I am paid to keep people out of a cave, and paid well. You look like people.");
+    if !ask("Fight Red Marn?") {
+        talk("Red Marn", "Clever. Take your time. I charge by the hour.");
+        return;
+    }
+    talk("Red Marn", "This is Judith. Judith is an axe. Say hello, Judith!");
+    if !battle(Group::Chief) { return; }
+    set(Flag::ChiefBeaten);
+    shake(20);
+    talk("Red Marn", "Enough! Mind the hair! I give up, and Judith gives up too.");
+    talk("Red Marn", "I never saw who pays us. A letter comes, the coins come, and my fingers freeze. Here, take the last one.");
+    give(Item::Letter);
+    say("Nobody enters the cave before the wyrm has eaten: that is all it says. There is no name. Only the print of a white hand.");
+    talk("Red Marn", "The Pale Hand, we call them. Bring that to the captain in Emberfall. She likes evidence. She never liked me.");
+}
+
+fn cold_bandit() {
+    if is(Flag::TrustWon) {
+        talk("Bandit", "What does a bandit without a fire tell at night? Chilling tales. That is the only joke we have left.");
+    } else if is(Flag::ChiefBeaten) {
+        talk("Bandit", "You beat the chief? Sit down, sit down. The log is cold, but it is honest. We cut it ourselves.");
+    } else {
+        talk("Bandit", "Forty flints, and not one spark. The camp is off duty until somebody gets warm. Bother the chief.");
+    }
+}
+
+fn cook() {
+    if is(Flag::TrustWon) {
+        talk("Cook", "I hear that the king eats cold soup too. Tell him: more salt. It helps nothing, but one feels busy.");
+    } else if is(Flag::ChiefBeaten) {
+        talk("Cook", "No more jobs from strangers, says the chief. Back to honest theft. Carrot?");
+    } else {
+        talk("Cook", "Raw carrots today. Raw carrots yesterday. If you are here to arrest the cook, I will get my coat.");
+    }
+}
+
+fn camp_gambler() {
+    if is(Flag::TrustWon) {
+        talk("Bandit", "My cousin runs a dice den in the city. He says that nobody cheats there. He says it a lot.");
+    } else if is(Flag::ChiefBeaten) {
+        talk("Bandit", "I had bet on you. Do not tell the chief. Or do, I can run now.");
+    } else {
+        talk("Bandit", "The new coins? I do not gamble with those. Whoever wins them gets cold feet.");
+    }
+}

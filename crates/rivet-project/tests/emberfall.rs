@@ -46,39 +46,103 @@ fn opens_with(target: Target, opening: &str, declarations: &str) -> Box<dyn Mach
 }
 
 /// The game with a probe that logs what the bot has to know.
-fn probed() -> Box<dyn Machine> {
-    game(Target::Pc, main_file() + include_str!("emberfall/probe.rv"))
+fn probed(main: String) -> Bot {
+    let main = main + include_str!("emberfall/probe.rv");
+    Bot::new(game(Target::Pc, main), 120_000)
 }
 
+/// A later chapter of the story, for a party of three with experience to spend.
+fn chapter(opening: &str) -> Bot {
+    let opening = format!(
+        "fn opening() {{
+            party.size = 3;
+            for i in 0..15 {{ hero.stats[i] = 11; }}
+            for i in 0..3 {{ ready(i); hero.xp[i] = 1850; }}
+            set(Flag::MetCaptain);
+            set(Flag::TrustWon);
+            set(Flag::QuestGiven);
+            {opening}
+            lights_on();
+        }}
+        fn first_opening() {{"
+    );
+    probed(main_file().replace("fn opening() {", &opening))
+}
+
+/// From the dice over the bandits' camp in the mountains to the king.
 #[test]
-fn a_party_can_bring_the_flame_back() {
-    let mut bot = Bot::new(probed(), 200_000);
+fn a_party_can_win_the_trust_of_the_captain() {
+    let mut bot = probed(main_file());
     bot.go_on();
     bot.act_at(bot::ELDER, Button::Up);
-    assert!(bot.has(bot::MET_ELDER), "the elder gave no quest");
+    assert!(bot.has(bot::MET_ELDER), "the elder said nothing");
     bot.act_at(bot::RANGER, Button::Up);
     assert_eq!(bot.state.party, 3, "the ranger stayed at home");
+    bot.act_at(bot::CAPTAIN, Button::Up);
+    assert!(bot.has(bot::MET_CAPTAIN), "the captain said nothing");
+    assert!(!bot.can_reach(21, 6), "the castle is open to all");
     bot.grind(3);
-    assert!(!bot.can_reach(40, 20), "one can walk around the bandit");
+    bot.fight_at(bot::WATCH, bot::WATCH_BEATEN);
+    bot.act_at(bot::HERMIT, Button::Up);
+    bot.fight_at(bot::SENTRIES, bot::SENTRY_BEATEN);
+    bot.fight_at(bot::CHIEF, bot::CHIEF_BEATEN);
+    bot.act_at(bot::CAPTAIN, Button::Up);
+    assert!(bot.has(bot::TRUST_WON), "the letter is worth nothing");
+    bot.act_at(bot::KING, Button::Up);
+    assert!(bot.has(bot::QUEST_GIVEN), "the king gave no quest");
+}
+
+/// Over the bridge, through the cave and back.
+#[test]
+fn a_party_can_bring_the_flame_back() {
+    let mut bot = chapter("enter_area(Area::World, 30, 17, Dir::Down);");
+    bot.visit(bot::MEADOW);
+    assert!(!bot.can_reach(48, 26), "one can walk around the bandit");
     while !bot.has(bot::BANDIT_BEATEN) {
+        bot.train();
         bot.act_at(bot::BANDIT, Button::Right);
     }
-    bot.grind(5);
     bot.visit(bot::MEADOW);
-    assert!(bot.can_reach(40, 20), "the bridge is still closed");
+    assert!(bot.can_reach(48, 26), "the bridge is still closed");
     while !bot.has(bot::CHEST_KEY) {
         bot.act_at(bot::KEY, Button::Up);
     }
     while !bot.has(bot::GATE_OPEN) {
         bot.act_at(bot::GATE, Button::Up);
     }
-    while !bot.has(bot::WYRM_BEATEN) {
-        bot.train();
-        bot.act_at(bot::WYRM, Button::Up);
-    }
+    bot.fight_at(bot::WYRM, bot::WYRM_BEATEN);
     bot.act_at(bot::BRAZIER, Button::Up);
     assert!(bot.has(bot::FLAME_BACK), "the brazier is still cold");
-    println!("finished in {} frames: {:?}", bot.frames, bot.state);
+    assert!(bot.has(bot::NEWS_HEARD), "nobody brought the news");
+}
+
+/// From the news to the town beyond the sea, and back over it.
+#[test]
+fn a_party_can_sail_away() {
+    let mut bot = chapter(
+        "set(Flag::FlameBack);
+        set(Flag::NewsHeard);
+        enter_area(Area::Village, 21, 15, Dir::Up);",
+    );
+    bot.train();
+    bot.act_at(bot::KING, Button::Up);
+    assert!(bot.has(bot::HAS_BOAT), "the king kept his boat");
+    bot.sail_away();
+    bot.act_at(bot::KEEPER, Button::Up);
+    assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    bot.sail_home();
+}
+
+/// A lost fight in the Frostmark ends in Saltmere, and the boat waits where it can be boarded.
+#[test]
+fn a_beaten_party_can_sail_home() {
+    let mut bot = chapter(
+        "set(Flag::HasBoat);
+        set(Flag::MetKeeper);
+        here = Area::Coast;
+        run(wake_up);",
+    );
+    bot.sail_home();
 }
 
 /// Presses `a` again and again, and returns the sound.

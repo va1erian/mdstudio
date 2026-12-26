@@ -1,0 +1,218 @@
+// The dice den, where gold can be won: twenty-one with dice.
+//
+// Both throw two dice and then one at a time. Over 21 loses at once, the higher sum wins,
+// and Rook wins what is even. With these rules he keeps 9 of 100 gold from those who hold
+// at 18, and gives 5 to those who hold at 19, as he knows quite well.
+
+let GOAL: i16 = 21;
+// Rook throws until he has this many.
+let ROOK_HOLDS: i16 = 18;
+
+let STAKES: [i16; 4] = [10, 25, 50, 100];
+
+// The table, with a line for each player and one for choices, and beside it the purse.
+let TABLE_WIDE: i16 = 22;
+let TABLE_HIGH: i16 = 10;
+let ROOK_LINE: i16 = 1;
+let YOUR_LINE: i16 = 4;
+let CHOICE_LINE: i16 = 7;
+// How many dice there is room for; those after them are thrown on the last place.
+let DICE_SEEN: i16 = 7;
+
+struct Den {
+    // Whether the rules have been told.
+    told: bool,
+    won: i16, lost: i16,
+    stake: i16,
+    // The dice on the table in the line of the player whose turn it is.
+    dice: i16,
+}
+let mut den = Den {};
+
+let WELCOMES: [text; 3] = [
+    "How much? The dice are cold, so be gentle.",
+    "Another one? I like you. How much?",
+    "Place your gold. The table does not bite.",
+];
+let LOW_WORDS: [text; 3] = ["That is nothing yet.", "Go on, go on. It is only gold.", "My grandmother throws higher."];
+let HIGH_WORDS: [text; 3] = ["Careful now...", "I would stop. But I would, would I not?", "Oh, this is thin ice."];
+let LOSS_WORDS: [text; 3] = [
+    "Mine! Better luck next time.",
+    "Thank you kindly. This pays for my hat.",
+    "The dice love me. Nobody else does.",
+];
+let WIN_WORDS: [text; 3] = [
+    "Hmpf. Yours. Take it, quickly.",
+    "You win! I shall eat cold soup tonight. As always.",
+    "Are those dice mine? They do not act like it.",
+];
+
+fn gambler() {
+    if !den.told {
+        talk("Rook", "Welcome to the only warm words in town! Twenty-one with dice: whoever comes closer wins.");
+        tell_rules();
+    } else if party.gold >= STAKES[0] as i32 && ask("Shall Rook tell the rules again?") {
+        tell_rules();
+    }
+    if party.gold < STAKES[0] as i32 {
+        talk("Rook", "No gold, no game. Slimes have some, I hear. Do not ask me where they keep it.");
+        return;
+    }
+    play_dice();
+    talk("Rook", if den.won > den.lost { "Leaving with my gold! Do come back. Please." } else { "Come back soon! And bring friends. Rich ones." });
+}
+
+fn tell_rules() {
+    den.told = true;
+    talk("Rook", "We throw two dice, then one at a time, as often as we like. Over 21 and you have lost. I throw until I have 18 or more.");
+    talk("Rook", "If we are even, I win: my house. But hit 21 exactly and beat me, and I pay double.");
+}
+
+fn play_dice() {
+    draw_table();
+    let mut choice = 0;
+    while choice >= 0 && party.gold >= STAKES[0] as i32 {
+        rook_says(WELCOMES[random(3)]);
+        choice = pick_stake(choice);
+        if choice >= 0 { play_hand(STAKES[choice]); }
+    }
+    if choice >= 0 { rook_says("That was your last coin? I am almost sorry."); read_on(); }
+    close_box();
+    close(LEFT, 0, 32, TABLE_HIGH);
+}
+
+// ---- The table ----
+
+fn draw_table() {
+    window(LEFT, 0, TABLE_WIDE, TABLE_HIGH);
+    label(LEFT + 1, ROOK_LINE, "Rook");
+    label(LEFT + 1, YOUR_LINE, HERO_NAMES[0]);
+    window(LEFT + TABLE_WIDE, 0, 32 - TABLE_WIDE, TABLE_HIGH);
+    label(LEFT + TABLE_WIDE + 1, 1, "Gold");
+    label(LEFT + TABLE_WIDE + 1, 3, "Stake");
+    label(LEFT + TABLE_WIDE + 1, 5, "Won");
+    label(LEFT + TABLE_WIDE + 1, 7, "Lost");
+    show_purse();
+}
+
+fn show_purse() {
+    let x = LEFT + TABLE_WIDE + 4;
+    tally(x, 1, party.gold, 5);
+    tally(x + 1, 3, den.stake as i32, 4);
+    tally(x + 1, 5, den.won as i32, 4);
+    tally(x + 1, 7, den.lost as i32, 4);
+}
+
+// The words stay while the player chooses.
+fn rook_says(words: text) {
+    open_box();
+    write("Rook: ");
+    write(words);
+}
+
+// The choices are side by side in a line of the table.
+fn clear_choices() { paper(LEFT + 1, CHOICE_LINE, TABLE_WIDE - 2, LINE); }
+
+// Lets the player choose one of the stakes that they can pay; -1 to go home.
+fn pick_stake(before: i16) -> i16 {
+    let mut count = 0;
+    clear_choices();
+    for i in 0..STAKES.len() {
+        if party.gold >= STAKES[i] as i32 {
+            // Right behind the cursor, so that it is clear whose it is.
+            front.write_number((corner.x + LEFT + 2 + i * 4) * 8, corner.y + CHOICE_LINE, STAKES[i] as i32);
+            count += 1;
+        }
+    }
+    label(LEFT + 2 + count * 4, CHOICE_LINE, "Home");
+    let choice = pick_in_columns(LEFT + 1, CHOICE_LINE, count + 1, before.min(count - 1), 1, 4);
+    clear_choices();
+    if choice == count { -1 } else { choice }
+}
+
+// Whether the player throws once more. There is no way back from a game that has begun.
+fn throws_again() -> bool {
+    label(LEFT + 3, CHOICE_LINE, "Throw again");
+    label(LEFT + 14, CHOICE_LINE, "Hold");
+    let mut choice = -1;
+    while choice < 0 { choice = pick_in_columns(LEFT + 2, CHOICE_LINE, 2, 0, 1, 11); }
+    clear_choices();
+    choice == 0
+}
+
+// ---- A game ----
+
+fn play_hand(stake: i16) {
+    // The stake is on the table before anything is thrown.
+    if !pay(stake) { return; }
+    den.stake = stake;
+    show_purse();
+    paper(LEFT + 5, ROOK_LINE, TABLE_WIDE - 6, 2);
+    paper(LEFT + 5, YOUR_LINE, TABLE_WIDE - 6, 2);
+    let yours = your_turn();
+    let rooks = if yours > GOAL { 0 } else { turn_of_rook() };
+    if yours <= GOAL && (rooks > GOAL || yours > rooks) {
+        win(stake, yours);
+    } else {
+        den.lost += 1;
+        play(CANCEL);
+        rook_says(if yours > GOAL { "Too many! What a pity. For you." } else if yours == rooks { "Even! And even is mine. House rules." } else { LOSS_WORDS[random(3)] });
+    }
+    den.stake = 0;
+    show_purse();
+    read_on();
+}
+
+// The stake comes back with as much again, or with twice as much for exactly 21.
+fn win(stake: i16, yours: i16) {
+    den.won += 1;
+    party.gold += stake as i32 * if yours == GOAL { 3 } else { 2 };
+    play(if yours == GOAL { LEVEL_UP } else { CHEST });
+    rook_says(if yours == GOAL { "Twenty-one! Double! My poor heart!" } else { WIN_WORDS[random(3)] });
+}
+
+fn your_turn() -> i16 {
+    let mut sum = first_throw(YOUR_LINE);
+    let mut going = true;
+    while going && sum < GOAL {
+        rook_says(if sum < 15 { LOW_WORDS[random(3)] } else { HIGH_WORDS[random(3)] });
+        going = throws_again();
+        if going { sum += throw_die(YOUR_LINE, sum); }
+    }
+    sum
+}
+
+fn turn_of_rook() -> i16 {
+    rook_says("My turn. Watch my hands.");
+    let mut sum = first_throw(ROOK_LINE);
+    while sum < ROOK_HOLDS {
+        wait(24);
+        sum += throw_die(ROOK_LINE, sum);
+    }
+    wait(30);
+    sum
+}
+
+fn first_throw(line: i16) -> i16 {
+    den.dice = 0;
+    let first = throw_die(line, 0);
+    first + throw_die(line, first)
+}
+
+// One die tumbles and stops in a line, and the sum there grows from `before`.
+fn throw_die(line: i16, before: i16) -> i16 {
+    let x = LEFT + 5 + den.dice.min(DICE_SEEN - 1) * 2;
+    den.dice += 1;
+    play(DICE);
+    // It turns more and more slowly.
+    for turn in 0..6 {
+        draw_die(x, line, dice(1, 6));
+        wait(2 + turn as u16 / 2);
+    }
+    let value = dice(1, 6);
+    draw_die(x, line, value);
+    play(BLIP);
+    tally(LEFT + TABLE_WIDE - 3, line, (before + value) as i32, 2);
+    wait(8);
+    value
+}

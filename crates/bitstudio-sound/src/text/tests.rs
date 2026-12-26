@@ -12,6 +12,9 @@ fn sources() -> Vec<String> {
         "bricks/src/sound.snd",
         "chess/src/sound.snd",
         "copper/src/coast.snd",
+        "emberfall/src/songs_home.snd",
+        "emberfall/src/songs_land.snd",
+        "emberfall/src/songs_story.snd",
         "emberfall/src/sound.snd",
         "shapes/src/show.snd",
     ];

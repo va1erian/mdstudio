@@ -40,7 +40,7 @@ fn show_menu() {
 fn leave_menu() {
     screen.fade(0);
     break_camp();
-    screen.stage(AREA_STAGES[here]);
+    screen.stage(area_stage());
     front.clear();
     scroll_area();
     draw_tops(-1, -1, WIDE + 3, 31);
@@ -99,43 +99,75 @@ fn pick_hero() -> i16 {
 
 // ---- Lists ----
 
-let mut lines: [u8; 13] = [0; 13];
+let mut lines: [u8; 21] = [0; 21];
 
-// The bag is shown in two columns, which hold every kind of item.
+// The bag is shown in two columns. When there are more kinds of items than places, the
+// last place of each page leads to the next one.
 let BAG_LINES: i16 = 6;
 let BAG_WIDE: i16 = 15;
+let BAG_PLACES: i16 = 12;
 
 // Lists what the bag holds and `wanted` asks for, and lets the player choose.
 // `wanted` is a kind of item; in a fight only what works there is listed.
 fn pick_from_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
     let top = CAMP_Y;
-    let mut count = 0;
-    window(LEFT, top, 32, high(BAG_LINES));
-    // A console needs a few frames for a page, so it appears bit by bit.
-    wait(1);
-    for i in 1..ITEMS {
-        let right = everything || ITEM_KIND[i] == wanted;
-        if bag[i] > 0 && right && (!fight || works_in_fight(i)) {
-            let x = LEFT + 3 + count / BAG_LINES * BAG_WIDE;
-            let y = top + 1 + count % BAG_LINES * LINE;
-            label(x, y, ITEM_NAMES[i]);
-            tally(x + 9, y, bag[i] as i32, 2);
-            lines[count] = i as u8;
-            count += 1;
-            if count % 3 == 0 { wait(1); }
-        }
-    }
+    let count = list_bag(wanted, everything, fight);
     let mut item = -1;
     if count == 0 {
+        window(LEFT, top, 32, high(BAG_LINES));
         label(LEFT + 3, top + 1, "Nothing here");
         until_button();
     } else {
-        let choice = pick_in_columns(LEFT + 1, top + 1, count, 0, BAG_LINES, BAG_WIDE);
-        if choice >= 0 { item = lines[choice] as i16; }
+        item = pick_from_pages(count);
     }
     close(LEFT, top, 32, high(BAG_LINES));
     item
 }
+
+// Puts the items that are asked for into `lines`, and says how many there are.
+fn list_bag(wanted: Kind, everything: bool, fight: bool) -> i16 {
+    let mut count = 0;
+    for i in 1..ITEMS {
+        let right = everything || ITEM_KIND[i] == wanted;
+        if bag[i] > 0 && right && (!fight || works_in_fight(i)) {
+            lines[count] = i as u8;
+            count += 1;
+        }
+    }
+    count
+}
+
+// Shows `lines` page by page until an item is chosen; -1 if none is.
+fn pick_from_pages(count: i16) -> i16 {
+    let more = count > BAG_PLACES;
+    let page = if more { BAG_PLACES - 1 } else { BAG_PLACES };
+    let mut first = 0;
+    loop {
+        let shown = page.min(count - first);
+        draw_bag_page(first, shown, more);
+        let places = if more { shown + 1 } else { shown };
+        let choice = pick_in_columns(LEFT + 1, CAMP_Y + 1, places, 0, BAG_LINES, BAG_WIDE);
+        if choice < 0 { return -1; }
+        if choice < shown { return lines[first + choice] as i16; }
+        first = if first + shown < count { first + shown } else { 0 };
+    }
+}
+
+fn draw_bag_page(first: i16, shown: i16, more: bool) {
+    window(LEFT, CAMP_Y, 32, high(BAG_LINES));
+    // A console needs a few frames for a page, so it appears bit by bit.
+    wait(1);
+    for place in 0..shown {
+        let i = lines[first + place];
+        label(bag_x(place), bag_y(place), ITEM_NAMES[i]);
+        tally(bag_x(place) + 9, bag_y(place), bag[i] as i32, 2);
+        if place % 3 == 2 { wait(1); }
+    }
+    if more { label(bag_x(shown), bag_y(shown), "More..."); }
+}
+
+fn bag_x(place: i16) -> i16 { LEFT + 3 + place / BAG_LINES * BAG_WIDE }
+fn bag_y(place: i16) -> i16 { CAMP_Y + 1 + place % BAG_LINES * LINE }
 
 fn works_in_fight(i: i16) -> bool {
     item_works(item_of(i), true)
@@ -145,9 +177,10 @@ fn item_of(i: i16) -> Item {
     ALL_ITEMS[i]
 }
 
-let ALL_ITEMS: [Item; 13] = [
+let ALL_ITEMS: [Item; 21] = [
     Item::Nothing, Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Dagger, Item::Staff,
     Item::Sword, Item::Emberblade, Item::Tunic, Item::Mail, Item::Key, Item::Ember,
+    Item::Tonic, Item::Bomb, Item::Axe, Item::Pike, Item::Cloak, Item::Plate, Item::Letter, Item::Deed,
 ];
 
 let ALL_SPELLS: [Spell; 3] = [Spell::Mend, Spell::Flame, Spell::Quake];
