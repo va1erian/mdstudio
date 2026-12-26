@@ -1,6 +1,6 @@
 //! Expressions.
 
-use super::{Failed, MAX_HEIGHT, Parsed, Parser};
+use super::{Failed, MAX_HEIGHT, MAX_PATTERNS, Parsed, Parser};
 use crate::TokenKind;
 use crate::ast::{Arm, Binary, Expr, ExprKind, Name, Pattern, StructInit, Unary};
 
@@ -286,6 +286,18 @@ impl Parser<'_> {
         self.expect("match")?;
         let value = self.head()?;
         self.expect("{")?;
+        let before = self.patterns;
+        let arms = self.arms();
+        if self.patterns > MAX_PATTERNS {
+            // Recovery would take the brace of this `match` for a block's.
+            self.skip_past_brace();
+        }
+        self.patterns = before;
+        Ok(ExprKind::Match(Box::new(value), arms?))
+    }
+
+    /// The arms of a `match`, after its `{`.
+    fn arms(&mut self) -> Parsed<Vec<Arm>> {
         let mut arms = Vec::new();
         while !self.eat("}") {
             let patterns = self.patterns()?;
@@ -297,15 +309,48 @@ impl Parser<'_> {
                 return self.fail("`,`");
             }
         }
-        Ok(ExprKind::Match(Box::new(value), arms))
+        Ok(arms)
+    }
+
+    /// Skips past the brace that closes what the next token is inside.
+    fn skip_past_brace(&mut self) {
+        let mut open = 0_u32;
+        while self.peek().kind != TokenKind::End {
+            match self.bump().text {
+                "{" => open += 1,
+                "}" if open == 0 => return,
+                "}" => open -= 1,
+                _ => {}
+            }
+        }
+    }
+
+    /// Counts one more pattern of a `match`, which starts here.
+    fn count_pattern(&mut self) -> Parsed<()> {
+        self.patterns += 1;
+        if self.patterns <= MAX_PATTERNS {
+            return Ok(());
+        }
+        let span = self.peek().span;
+        self.report(
+            span,
+            format!(
+                "a `match` has at most {MAX_PATTERNS} patterns, \
+                 counting those of the `match`es around it"
+            ),
+        );
+        Err(Failed)
     }
 
     fn patterns(&mut self) -> Parsed<Vec<Pattern>> {
-        if self.eat("_") {
+        if self.at("_") {
+            self.count_pattern()?;
+            self.bump();
             return Ok(Vec::new());
         }
         let mut patterns = Vec::new();
         loop {
+            self.count_pattern()?;
             let from = self.with_structs(false, Self::unary)?;
             let to = if self.eat("..=") {
                 Some(self.unary()?)

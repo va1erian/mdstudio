@@ -170,3 +170,36 @@ fn long_programs_compile() {
 fn a_byte_order_mark_is_no_problem() {
     assert!(try_compile("\u{FEFF}on start { log(1); }", Target::Pc).is_ok());
 }
+
+#[test]
+fn a_match_with_too_many_patterns_is_refused_where_it_gets_too_long() {
+    let arms = |n: usize| {
+        let arms: String = (1..n).map(|i| format!("{i} => {{}}\n")).collect();
+        format!("fn f(x: i32) {{ match x {{ {arms} _ => {{}} }} }}")
+    };
+    let joined = |n: usize| {
+        let patterns: Vec<String> = (1..n).map(|i| i.to_string()).collect();
+        let patterns = patterns.join(" | ");
+        format!("fn f(x: i32) {{ match x {{ {patterns} => {{}} _ => {{}} }} }}")
+    };
+    // The `match` inside adds to what the outer one has up to there.
+    let nested = |n: usize| {
+        let outer: String = (0..300).map(|i| format!("{i} => {{}}\n")).collect();
+        let inner: String = (0..n - 302).map(|i| format!("{i} => {{}}\n")).collect();
+        let inner = format!("match x {{ {inner} _ => {{}} }}");
+        format!("fn f(x: i32) {{ match x {{ {outer} _ => {{ {inner} }} }} }}")
+    };
+    for source in [arms(513), joined(513), nested(513), arms(5000), joined(50_000)] {
+        let problems = try_compile(&source, Target::Pc).expect_err("too long");
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].message.contains("at most 512 patterns"));
+        assert!(problems[0].span.start > 0);
+    }
+    for source in [arms(512), joined(512), nested(512)] {
+        assert!(try_compile(&source, Target::Pc).is_ok());
+    }
+    // Those beside each other do not add up.
+    let one = "match x { 1 | 2 | 3 => {} _ => {} }";
+    let many = format!("fn f(x: i32) {{ {} }}", one.repeat(500));
+    assert!(try_compile(&many, Target::Pc).is_ok());
+}
