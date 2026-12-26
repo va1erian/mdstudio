@@ -333,6 +333,10 @@ the window and the IDE in `build/<target>/<name>.sav`, and for an exported game 
 the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
 under the game's title. `rivet test` keeps nothing.
 
+A file that is missing is no saved game. One that is there and cannot be read is
+reported, on a screen that holds the game back in the window and in the IDE's
+console, and is copied to `<name>.sav.bak` before anything is written over it.
+
 ## Debugging
 
 Only programs for the PC are debugged. A debug build is a build of its own, so what

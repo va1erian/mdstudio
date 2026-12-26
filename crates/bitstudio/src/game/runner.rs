@@ -89,18 +89,21 @@ impl<'a> Runner<'a> {
         shared: Arc<Shared>,
         notify: &'a dyn Fn(Signal),
     ) -> Runner<'a> {
-        let saves = options.saves.map(SaveFile::at);
-        if let Some(bytes) = saves.as_ref().and_then(SaveFile::read) {
-            engine.insert_save(&bytes);
+        let mut saves = options.saves.map(SaveFile::at);
+        let found = saves.as_mut().map(SaveFile::read).unwrap_or_default();
+        if let Some(bytes) = &found.saved {
+            engine.insert_save(bytes);
         }
-        Runner {
+        let runner = Runner {
             engine,
             sound: options.sound.then(Audio::open).flatten(),
             saves,
             shared,
             notify,
             frames: 0,
-        }
+        };
+        runner.tell_unsaved(found.problem.map(Err));
+        runner
     }
 
     /// Obeys `orders` and runs frames until the channel is closed.

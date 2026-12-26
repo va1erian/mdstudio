@@ -14,15 +14,24 @@ pub struct SaveFile {
     places: Vec<PathBuf>,
     /// What no place took yet.
     waiting: Option<Vec<u8>>,
+    /// The places holding something that could not be read, which is copied
+    /// before anything is written over it.
+    unread: Vec<PathBuf>,
+}
+
+/// What [`SaveFile::read`] found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// What was saved last, of all that can be read.
+    pub saved: Option<Vec<u8>>,
+    /// Why something that is there could not be read, for people.
+    pub problem: Option<String>,
 }
 
 impl SaveFile {
     /// The file `path`.
     pub fn at(path: impl Into<PathBuf>) -> SaveFile {
-        SaveFile {
-            places: vec![path.into()],
-            waiting: None,
-        }
+        SaveFile::of(vec![path.into()])
     }
 
     /// `<program>.sav` beside a program, or in the user's folder for the data of
@@ -31,19 +40,52 @@ impl SaveFile {
         let beside = program.with_extension("sav");
         let own = data_folder().zip(beside.file_name());
         let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
+        SaveFile::of(std::iter::once(beside).chain(own).collect())
+    }
+
+    fn of(places: Vec<PathBuf>) -> SaveFile {
         SaveFile {
-            places: std::iter::once(beside).chain(own).collect(),
+            places,
             waiting: None,
+            unread: Vec::new(),
         }
     }
 
-    /// What was saved last, if anything was.
-    pub fn read(&self) -> Option<Vec<u8>> {
-        let written = |path: &PathBuf| -> io::Result<SystemTime> { path.metadata()?.modified() };
-        let there = self.places.iter().filter(|path| path.is_file());
-        // The place may have changed since: a folder can become read-only.
-        let newest = there.max_by_key(|path| written(path).unwrap_or(SystemTime::UNIX_EPOCH));
-        std::fs::read(newest?).ok()
+    /// What was saved last, if anything was. A file that is missing is no saved
+    /// game; one that is there and cannot be read is a [`Found::problem`].
+    pub fn read(&mut self) -> Found {
+        let mut there = Vec::new();
+        let mut problem = None;
+        let mut unread = |place: &PathBuf, e: io::Error| {
+            self.unread.push(place.clone());
+            let place = place.display();
+            problem = Some(format!("cannot read the saved game {place}: {e}"));
+        };
+        for place in &self.places {
+            match place.metadata() {
+                // The place may have changed since: a folder can become read-only.
+                Ok(data) => {
+                    let written = data.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+                    there.push((written, place));
+                }
+                Err(e) if missing(&e) => {}
+                Err(e) => unread(place, e),
+            }
+        }
+        // Newest first; of two as old, the one of the earlier place.
+        there.sort_by_key(|&(written, _)| std::cmp::Reverse(written));
+        let mut saved = None;
+        for (_, place) in there {
+            match std::fs::read(place) {
+                Ok(bytes) => {
+                    saved = Some(bytes);
+                    break;
+                }
+                Err(e) if missing(&e) => {}
+                Err(e) => unread(place, e),
+            }
+        }
+        Found { saved, problem }
     }
 
     /// Keeps `saved`, the result of [`Machine::take_save`](crate::Machine::take_save).
@@ -73,9 +115,19 @@ impl SaveFile {
         written
     }
 
-    fn write(&self, bytes: &[u8]) -> Result<(), String> {
+    fn write(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut problem = Ok(());
         for place in &self.places {
+            if self.unread.contains(place) {
+                if let Err(e) = set_aside(place) {
+                    let place = place.display();
+                    problem = Err(format!(
+                        "cannot save to {place}: it could not be read, nor copied: {e}"
+                    ));
+                    continue;
+                }
+                self.unread.retain(|unread| unread != place);
+            }
             match replace(place, bytes) {
                 Ok(()) => return Ok(()),
                 Err(e) => problem = Err(format!("cannot save to {}: {e}", place.display())),
@@ -83,6 +135,44 @@ impl SaveFile {
         }
         problem
     }
+}
+
+/// Whether there is no file, as opposed to one that cannot be reached.
+fn missing(error: &io::Error) -> bool {
+    // `NotADirectory`: a file stands where one of the folders would be.
+    matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+    )
+}
+
+/// Copies `path` to `<path>.bak`, or `.bak2` and on, so that no copy is lost.
+fn set_aside(path: &Path) -> io::Result<()> {
+    let mut old = match File::open(path) {
+        Ok(old) => old,
+        Err(e) if missing(&e) => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let mut number = 1;
+    let (name, mut copy) = loop {
+        let mut name = path.as_os_str().to_owned();
+        name.push(".bak");
+        if number > 1 {
+            name.push(number.to_string());
+        }
+        match File::create_new(&name) {
+            Ok(copy) => break (name, copy),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => number += 1,
+            Err(e) => return Err(e),
+        }
+    };
+    let copied = io::copy(&mut old, &mut copy).and_then(|_| copy.sync_all());
+    if copied.is_err() {
+        drop(copy);
+        // Half a copy would pass for a whole one.
+        let _ = std::fs::remove_file(name);
+    }
+    copied
 }
 
 /// Writes a file whole or not at all: the old one stays until the new one is there.
@@ -122,16 +212,14 @@ mod tests {
         // A file where the folder should be: nothing can be written in there.
         std::fs::write(root.join("blocked"), "").unwrap();
         let good = root.join("deep/game.sav");
-        let mut file = SaveFile {
-            places: vec![root.join("blocked/game.sav"), good.clone()],
-            waiting: None,
-        };
-        assert_eq!(file.read(), None);
+        let mut file = SaveFile::of(vec![root.join("blocked/game.sav"), good.clone()]);
+        // A missing file is no saved game, and nothing to report.
+        assert_eq!(file.read(), Found::default());
         assert_eq!(file.keep(None), Ok(()));
         assert!(!good.exists());
         for bytes in [vec![1, 2, 3], vec![4]] {
             assert_eq!(file.keep(Some(bytes.clone())), Ok(()));
-            assert_eq!(file.read(), Some(bytes));
+            assert_eq!(file.read().saved, Some(bytes));
         }
         assert_eq!(std::fs::read_dir(root.join("deep")).unwrap().count(), 1);
         let mut nowhere = SaveFile::at(root.join("blocked/game.sav"));
@@ -140,9 +228,61 @@ mod tests {
         // It is not lost when the place is free again before the game ends.
         std::fs::remove_file(root.join("blocked")).unwrap();
         assert_eq!(nowhere.keep(None), Ok(()));
-        assert_eq!(nowhere.read(), None);
+        assert_eq!(nowhere.read().saved, None);
         assert_eq!(nowhere.finish(None), Ok(()));
-        assert_eq!(nowhere.read(), Some(vec![1]));
+        assert_eq!(nowhere.read().saved, Some(vec![1]));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// An empty folder of this test's own.
+    fn folder(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("rivet-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn a_save_that_cannot_be_read_is_copied_before_it_is_written_over() {
+        let root = folder("unread");
+        let path = root.join("game.sav");
+        // A folder in the place of the file cannot be read, as a locked file cannot.
+        std::fs::create_dir(&path).unwrap();
+        let mut file = SaveFile::at(&path);
+        let found = file.read();
+        assert_eq!(found.saved, None);
+        let problem = found.problem.unwrap();
+        assert!(problem.contains("game.sav"), "{problem}");
+        // While it cannot be copied, it is not written over.
+        let problem = file.keep(Some(vec![2])).unwrap_err();
+        assert!(problem.contains("nor copied"), "{problem}");
+        assert!(path.is_dir());
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+        // The lock is gone, and the old game is there again.
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::write(&path, [1]).unwrap();
+        std::fs::write(root.join("game.sav.bak"), [0]).unwrap();
+        assert_eq!(file.keep(None), Ok(()));
+        assert_eq!(file.finish(None), Ok(()));
+        let read = |name: &str| std::fs::read(root.join(name)).unwrap();
+        assert_eq!(read("game.sav"), [2]);
+        assert_eq!(read("game.sav.bak"), [0]);
+        assert_eq!(read("game.sav.bak2"), [1]);
+        // One copy is enough.
+        assert_eq!(file.keep(Some(vec![3])), Ok(()));
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 3);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn an_older_save_is_read_when_the_newest_cannot_be() {
+        let root = folder("older");
+        let (first, second) = (root.join("a.sav"), root.join("b.sav"));
+        std::fs::write(&second, [7]).unwrap();
+        std::fs::create_dir(&first).unwrap();
+        let mut file = SaveFile::of(vec![first, second]);
+        let found = file.read();
+        assert_eq!(found.saved, Some(vec![7]));
+        assert!(found.problem.is_some());
         std::fs::remove_dir_all(&root).unwrap();
     }
 
