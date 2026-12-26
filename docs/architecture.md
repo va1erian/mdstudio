@@ -10,10 +10,12 @@ an IDE around them.
  rivet-project   manifest and builds      rivet-machine   the `Machine` trait, headless and window hosts
  rivet-emu       ROMs as `Machine`s       rivet (CLI), rivet-player (exported PC games), bitstudio (IDE)
  rivet-screen    scaling and CRT shader   rivet-web (exported web pages)
+ rivet-files     safe saving, for whatever writes a person's files
 ```
 
 | Crate | Role |
 |---|---|
+| `rivet-files` | Saving a file whole or not at all: the one way sources, maps, pictures, the manifest and saved games are written |
 | `rivet-mir` | The typed IR, targets, native asset formats, the lifetimes of locals and the reference interpreter |
 | `rivet-syntax` | Lexer, parser, syntax tree, diagnostics |
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
