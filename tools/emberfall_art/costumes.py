@@ -5,7 +5,7 @@ A head may look at us or away, so what is on its front is only hidden by the hea
 
 from mathutils import Vector
 
-from rig import arms, ball, block, chest, face, frustum, group, legs, limb, pose_of, rod, skirt, skull
+from rig import arms, ball, block, chest, face, frustum, head, legs, limb, pose_of, rod, skirt, skull
 
 
 def belt(pose, name, buckle, high=5.4, wide=5.4):
@@ -224,12 +224,6 @@ COSTUMES = {make.__name__: make for make in (knight, ranger, mage, woman, farmer
                                              bandit)}
 
 
-def head(pose):
-    """Everything made within is a part of the head."""
-    side, front, up = pose["head"]
-    return group((side, front, up - pose["sink"]), (0, 0, 11), pose.get("nod", (0, 0, 0)))
-
-
 # ---- What the heroes fight with ----
 
 # For each pose, the way that a sword or a staff points from the hand.
@@ -298,3 +292,13 @@ def dress(who, name, armed=False, eyes=True, nods=False):
     COSTUMES[who](pose, eyes)
     if armed and name in POINTS:
         WEAPONS[who](pose["hands"][0], name)
+
+
+# The people of other places are dressed in files of their own, which use what is above.
+import dress_castle  # noqa: E402
+import dress_city  # noqa: E402
+import dress_north  # noqa: E402
+import dress_peaks  # noqa: E402
+
+for others in (dress_castle, dress_city, dress_north, dress_peaks):
+    COSTUMES.update(others.COSTUMES)

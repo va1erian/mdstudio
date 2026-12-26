@@ -53,9 +53,9 @@ fn lines_seen(target: Target, x: i32, y: i32) -> usize {
 fn the_brazier_hides_who_is_behind_it_and_not_who_is_before_it() {
     for target in MACHINES {
         let name = target.title();
-        let behind = lines_seen(target, 14, 7);
+        let behind = lines_seen(target, 22, 12);
         assert!((16..28).contains(&behind), "{name}: {behind} lines behind");
-        let before = lines_seen(target, 14, 10);
+        let before = lines_seen(target, 22, 15);
         assert!(before > 28, "{name}: {before} lines in front");
     }
 }
@@ -63,7 +63,7 @@ fn the_brazier_hides_who_is_behind_it_and_not_who_is_before_it() {
 #[test]
 fn a_closed_window_gives_the_tops_back() {
     // The box covers the roof of the well.
-    let opening = "enter_area(Area::Village, 14, 7, Dir::Down); lights_on();
+    let opening = "enter_area(Area::Village, 31, 8, Dir::Down); lights_on();
         wait(250); open_box(); wait(200); close_box(); wait(30000);";
     for target in MACHINES {
         let mut machine = opens_with(target, opening, "");

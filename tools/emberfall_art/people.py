@@ -4,7 +4,8 @@ the renders of `costumes.py`, `beasts.py`, `giants.py` and `treasure.py`."""
 import numpy as np
 
 from develop import MIXED_LARGE, person
-from space import CAMP, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
+from space import (CAMP, CASTLE_FOLK, DEN_FOLK, FIGHT, HAVEN_FOLK, HEROES, HOUSE_FOLK, MONSTERS, STILL,
+                   VILLAGE_FOLK, WALK)
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
@@ -14,6 +15,8 @@ ROBED = ("mage",)
 def walking(who, views):
     """Somebody who walks, seen from all sides."""
     shown = ["side_step" if view == "side_other" and who in ROBED else view for view in views]
+    if who in STILL:
+        shown = [view.removesuffix("_step") for view in shown]
     return np.hstack([person(f"{who}-{view}") for view in shown])
 
 
@@ -26,9 +29,26 @@ def sheets():
         "village_folk": np.vstack([walking(who, views[:-1]) for who in VILLAGE_FOLK]),
         "house_folk": np.vstack([walking(who, views[:-1]) for who in HOUSE_FOLK]),
         "fighters": np.vstack([np.hstack([person(f"{who}-{pose}") for pose in FIGHT]) for who in HEROES]),
+        "den_folk": np.vstack([walking(who, views[:-1]) for who in DEN_FOLK]),
+        "captain": walking("captain", views[:-1]),
         "bandit": walking("bandit", views[:-1]),
+        "castle_folk": castle_folk(views[:-1]),
+        "chief": walking("chief", views[:-1]),
+        "haven_folk": np.vstack([walking(who, views[:-1]) for who in HAVEN_FOLK]),
+        "boat": walking("boat", views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }
+
+
+def castle_folk(views):
+    """The king, who sits and is seen from before only, the captain and the steward, who
+    stand, and a guard. Only the guard walks: a Super Nintendo has no tiles for the steps
+    of all of them."""
+    return np.vstack([
+        np.hstack([person("king-front")] * len(views)),
+        *[walking(who, views) for who in CASTLE_FOLK],
+        walking("guard", views),
+    ])
 
 
 def parts(picture, size):

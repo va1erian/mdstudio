@@ -212,7 +212,7 @@ fn run_away(i: i16) {
     note_text("The party runs...");
     play(STEP_BACK);
     wait(24);
-    let from_boss = foes.kind[0] == Foe::Wyrm || foes.kind[0] == Foe::Bandit;
+    let from_boss = foes.kind[0] == Foe::Wyrm || foes.kind[0] == Foe::Bandit || foes.kind[0] == Foe::Chief;
     if from_boss || random(20) as i16 + stat(i, Stat::Agility) < 14 {
         note_text("There is no way out!");
         wait(30);
@@ -231,7 +231,7 @@ fn foe_turn(i: i16) {
         play(FLAME);
         shake(20);
         for target in 0..party.size {
-            if hero.hp[target] > 0 { hurt_hero(target, guarded(target, 6 + dice(2, 5))); }
+            if hero.hp[target] > 0 { hurt_hero(target, guarded(target, 10 + dice(2, 6))); }
         }
         return;
     }
@@ -244,7 +244,7 @@ fn foe_turn(i: i16) {
         write(" burns ");
         write(HERO_NAMES[target]);
         play(FLAME);
-        hurt_hero(target, guarded(target, 3 + dice(1, 6)));
+        hurt_hero(target, guarded(target, 5 + dice(1, 6)));
         return;
     }
     write(" attacks ");

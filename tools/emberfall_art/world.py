@@ -5,24 +5,25 @@ import numpy as np
 from core import paste
 from kit import Kit, Yard
 from palettes import LAND, TOWN
-from plans import WORLD as PLAN
+from plans_world import WORLD as PLAN
 from village import cells, grounds, meadow
 
 GROUND = {
     ".": "open", "*": "open", "n": "open", ":": "open", "V": "open", "O": "open",
-    "-": "path", "=": "path", "i": "tall", "W": "woods",
+    "-": "path", "=": "path", "J": "path", "i": "tall", "W": "woods", "~": "water",
 }
-PLACES = {"O": "cave_mouth", "V": "hamlet", "u": "shrine", "s": "sign"}
+PLACES = {"O": "cave_mouth", "V": "city", "u": "shrine", "s": "sign", "P": "broken_pillar"}
 # Cells that stay open even if something high is before them.
-KEPT = "-VO="
+KEPT = "-VO=J"
 
 
 def paint_ground(kit):
     """The land and the sea, with what one walks over."""
     picture = meadow(kit, "world", PLAN)
-    planks = kit.piece("bridge", LAND)[4:20, :16]
-    for x, y in cells(PLAN, "="):
-        paste(picture, planks, x * 16, y * 16)
+    planks, pier = kit.piece("bridge", LAND)[4:20, :16], kit.piece("pier", LAND)[8:24]
+    for letter, piece in (("=", planks), ("J", pier)):
+        for x, y in cells(PLAN, letter):
+            paste(picture, piece, x * 16, y * 16)
     hill = kit.piece("hill")
     for x, y in cells(PLAN, "n"):
         if (x + y) % 2 == 0:
@@ -65,7 +66,7 @@ def close_covered(ground, things):
 def paint():
     """The stage of the land, and what each cell is."""
     kit = Kit(LAND)
-    for name in ("cave_mouth", "hamlet", "shrine", "sign"):
+    for name in ("cave_mouth", "city", "shrine", "sign", "broken_pillar"):
         kit.piece(name, TOWN)
     yard = Yard(kit, paint_ground(kit))
     add_mountains(yard)

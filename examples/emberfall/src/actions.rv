@@ -7,9 +7,20 @@ enum Flag {
     MetElder, WellSearched,
     BanditBeaten, GateOpen, WyrmBeaten, FlameBack,
     ChestWoods, ChestShore, ChestCave, ChestKey, ChestDeep, ChestHouse,
+    // The way to the king, and what comes after the flame is back.
+    MetCaptain, ClueMap, ClueCoins, SentryBeaten, ChiefBeaten, TrustWon, QuestGiven,
+    NewsHeard, HasBoat, MetKeeper,
+    // Chests, by the area they are in.
+    ChestCity, ChestDen, ChestWorld1, ChestWorld2, ChestWorld3, ChestWorld4,
+    ChestCave1, ChestCave2, ChestCave3, ChestCave4,
+    ChestPeak1, ChestPeak2, ChestPeak3, ChestCamp1, ChestCamp2, ChestCamp3,
+    ChestCastle1, ChestCastle2, ChestCoast1, ChestCoast2, ChestCoast3, ChestCoast4,
+    ChestHaven1, ChestHaven2,
+    // The man at the bridge in the mountains, and the bag behind a stone there.
+    WatchBeaten, StoneSearched,
 }
 
-let mut flags: [bool; 12] = [false; 12];
+let mut flags: [bool; 48] = [false; 48];
 
 fn set(flag: Flag) {
     flags[flag] = true;

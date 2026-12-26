@@ -12,24 +12,32 @@ from PIL import Image
 
 from colors import COLORS
 from core import GFX
-from palettes import BEASTS, EVENING, FIRE, LAND, NIGHT, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
+from palettes import AURORA, BEASTS, EVENING, FIRE, FROST, HALL, HARBOUR, LAND, NIGHT, PEAKS, PEOPLE, ROOM, SCALES, SKY, STONE, TOWN, UI, WILDS, WOODS
 
 PARTY = ["fighters", "effects", "slash"]
 
 # For each stage: its sheets and its palettes, without the ones of all stages.
 STAGES = {
     "world": (["world", "heroes", "bandit", "things"], [LAND, TOWN]),
-    "village": (["village", "heroes", "village_folk", "fire"], [LAND, TOWN]),
+    "village": (["village", "heroes", "village_folk", "captain", "fire"], [LAND, TOWN]),
     "house": (["house", "heroes", "house_folk", "things"], [ROOM, LAND]),
+    "den": (["house", "heroes", "den_folk", "things"], [ROOM, LAND]),
     "cave": (["cave", "heroes", "wyrm_asleep", "things"], [STONE, SCALES]),
+    "castle": (["castle", "heroes", "castle_folk", "things"], [HALL, ROOM]),
     "menu": (["camp", "campers", "fire"], [NIGHT]),
     "title": (["title", "logo", "heroes"], [SKY]),
-    "meadow": (["meadow", "slime", "bat", *PARTY], [EVENING, BEASTS]),
-    "woods": (["woods", "slime", "bat", "wolf", *PARTY], [WOODS, BEASTS]),
-    "wilds": (["wilds", "bat", "wolf", "wisp", *PARTY], [WILDS, BEASTS]),
+    "meadow": (["meadow", "slime", "bat", "boar", *PARTY], [EVENING, BEASTS]),
+    "woods": (["woods", "slime", "bat", "wolf", "spider", *PARTY], [WOODS, BEASTS]),
+    "wilds": (["wilds", "bat", "wolf", "wisp", "spider", *PARTY], [WILDS, BEASTS]),
     "bridge": (["wilds", "bandit_armed", *PARTY], [WILDS]),
-    "cavern": (["cavern", "bat", "wisp", "golem", *PARTY], [STONE, BEASTS]),
+    "cavern": (["cavern", "wisp", "golem", "spider", *PARTY], [STONE, BEASTS]),
+    "coast": (["coast", "heroes", "boat", "things"], [FROST, HARBOUR]),
+    "haven": (["haven", "heroes", "haven_folk", "things"], [FROST, HARBOUR]),
+    "tundra": (["tundra", "wolf", "shade", "yeti", *PARTY], [AURORA, BEASTS]),
     "lair": (["lair", "wyrm", *PARTY], [FIRE, SCALES]),
+    "mountains": (["mountains", "heroes", "bandit", "chief", "things"], [LAND, TOWN]),
+    "peaks": (["peaks", "wolf", "harpy", *PARTY], [PEAKS, BEASTS]),
+    "bandit camp": (["peaks", "bandit_armed", "chief_armed", *PARTY], [PEAKS]),
 }
 
 LEVELS = np.array([0, 52, 87, 116, 144, 172, 206, 255])

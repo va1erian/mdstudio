@@ -528,7 +528,7 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
-The paintings of a program have at most 16384 tiles in all.
+The paintings of a program have at most 32768 tiles in all.
 
 Graphics that are never on the screen together can take turns in video memory:
 
@@ -548,7 +548,8 @@ Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has a
 most 32.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
-`LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
+`LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
+all maps of a program have at most 16384 blocks, and 4096 different ones. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ### Things in a level
