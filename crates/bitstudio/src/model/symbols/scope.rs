@@ -156,7 +156,8 @@ impl Search<'_> {
             | ExprKind::Str(_)
             | ExprKind::None
             | ExprKind::Name(_)
-            | ExprKind::Path(..) => {}
+            | ExprKind::Path(..)
+            | ExprKind::Broken => {}
             ExprKind::Unary(_, value) | ExprKind::Cast(value, _) | ExprKind::Field(value, _) => {
                 self.expr(value);
             }
