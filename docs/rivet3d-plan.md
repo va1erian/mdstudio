@@ -1,0 +1,314 @@
+# Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
+
+Status: a draft to decide on. Nothing is built. What was tried for the plan is marked
+*measured*; what was only read in a source is cited; what is neither is marked *to check*.
+
+## In short
+
+- **The PlayStation comes first, beside the PC.** Its picture hardware is simple enough to
+  drive and to emulate in plain Rust. The Nintendo 64's wants a program for a second processor
+  to be fast, and both of its accurate emulators that were looked at need Vulkan, which the tests
+  and the IDE cannot count on.
+- A project says in `rivet.toml` that it is 3D and which machines it is for. 2D projects
+  stay exactly as they are.
+- No SDK, neither a leaked one nor a free one: BitStudio makes PlayStation programs itself, as it
+  makes cartridges today. The open projects serve as references and as a second opinion.
+- The language gets one new type, `vec`, and three kinds of asset: `texture`, `mesh`, `level`.
+- The IDE gets a level editor in space, then an editor for low-poly meshes.
+- Ten milestones, the last being the Nintendo 64. The first thing to see, a turning crate from
+  Rivet source on both machines, is the third.
+
+## Which console first
+
+| | PlayStation | Nintendo 64 |
+|---|---|---|
+| Processor | MIPS I, 33.87 MHz, little endian, no floating point | MIPS III, 93.75 MHz (libdragon `include/n64sys.h`), big endian, floating point |
+| Turning and projecting points | Instructions of the processor (the GTE) | A vector processor, for which we would write a program, with 4 KiB for its code (libdragon `include/rsp.h`) |
+| Drawing | Lists of small packets in memory | Triangles prepared as edge slopes, and many modes |
+| Depth | None: the program sorts | A depth buffer |
+| Textures | Bend on large faces; 1 MiB of video memory for all | Correct in perspective; 4 KiB of texture memory, loaded for each (libdragon `include/sprite.h`) |
+| Sound | A chip with 24 voices, much like the Super Nintendo's | The program mixes every sample itself |
+| Emulators in Rust | Several, some without any dependency on a graphics card | gopher64: its picture part is C++ and Vulkan, and it links SDL3 (`Cargo.toml`, `build.rs`) |
+| Starting a program | Needs a BIOS in most emulators. An open one exists | Clean: libdragon's start code is in the public domain and signed (`boot/README.md`) |
+| On a real console | Needs a modified console, a drive replacement or a loader | A flash cartridge, and it runs |
+
+The Nintendo 64 is better in the last two rows, and will be the more pleasant machine to give
+to players. But rule one here is *evidence over assertion*: a compiler is checked by running what
+it makes, in CI and on every computer that opens BitStudio. libdragon's README names Ares as the
+only accurate emulator, and says that it needs a discrete graphics card with Vulkan. That alone
+decides the order.
+
+The two share more than it seems: the MIPS code generator, meshes, levels, the language and
+the IDE. What the Nintendo 64 needs on its own is in [its section](#the-nintendo-64-later).
+
+## What was tried
+
+A program of some 260 lines of assembly, written for this plan, draws textured and shaded cubes
+over a floor. The GTE turns the points, a table sorts the faces and the DMA sends it. It uses no
+SDK and calls no BIOS function.
+
+![Seven crates in space, with their tops missing](images/rivet3d-spike.png)
+
+*Its picture. The floor and the tops are missing because of a mistake in the test, not in the
+machine: the camera's tilt has the wrong sign, so it looks from below and they are rightly left out.*
+
+- It ran in `trapezoid-core` 0.3.0 (MIT), with Vulkan switched off and a software renderer of
+  about 100 lines in its place, without a window or a graphics card (*measured*).
+- 600 frames took 4.8 ms each on a cloud machine with 4 cores, so there is room for 60 a second
+  (*measured*).
+- The program reached its frame 594 of the 600: it kept up with the screen (*measured*).
+- OpenBIOS, the open BIOS (MIT), builds with Debian's own MIPS compiler if it is given
+  `FORMAT=elf32-tradlittlemips`, and started the program (*measured*).
+
+Not shown yet, and the work of milestone 0:
+
+- The picture with the camera put right.
+- Starting without any BIOS, from 24 bytes of our own. They are written, and have not run.
+- `starpsx-core`, which was read and not run.
+- **Speed on a real console.** The test's own count, 10,736 cycles for 135 faces, is worth
+  little: nearly all were dropped early, and no waiting for the GTE was modelled.
+
+## Licences, and terms about AI
+
+Checked in the licence, the README and the contributing notes of each, on 26 December 2026.
+**None of them has a "no AI" licence.** One has such a rule for contributions.
+
+| Project | Licence | Says about AI | Use here |
+|---|---|---|---|
+| `starpsx` | GPL-3.0 | nothing | first choice for the core |
+| `trapezoid-core` | MIT | nothing | second choice |
+| PSoXide emulator | GPL-2.0-or-later | largely written with it, and says so | second opinion in tests, not linked |
+| PCSX-Redux | GPL-2.0-or-later | contributions welcome if labelled | reference |
+| nugget, with OpenBIOS | MIT | nothing | reference; fallback BIOS |
+| libdragon | Unlicense | nothing | reference; its start code for the Nintendo 64 |
+| tiny3d | MIT | nothing | reference |
+| gopher64 | GPL-3.0 | **no pull requests written with AI agents** | reference; send nothing upstream that an agent wrote |
+
+- All of them fit BitStudio's GPL-3.0-or-later.
+- Terms change: whoever takes a new revision looks again, and `THIRD_PARTY.md` records it.
+- CoffeePSX, by the author of the jgenesis cores we use now, is on Codeberg, which could not be
+  reached from here. It is worth a look in milestone 0.
+- OpenBIOS was written from a disassembly of Sony's, as its README explains, and it argues that
+  this is lawful. Our own start code avoids the question, so it is preferred.
+- PSoXide is also the closest thing to this plan: a Rust SDK, engine and scene editor for the
+  PlayStation. What sets Rivet3D apart is the language, and one source for several machines.
+
+## Choosing the machines of a project
+
+```toml
+title = "Crate Yard"
+kind = "3d"                  # "2d" if left out, so old projects stay valid
+targets = ["pc", "ps1"]      # which machines it must fit; all of its kind if left out
+rate = 30                    # pictures a second: 30 or 60
+```
+
+- `kind` decides which library, types, templates and editors a project has. A target of the
+  other kind is an error at its line.
+- `targets` decides what is checked and built. The limits of every machine named count for the whole
+  project, so the size of a texture is known to be wrong while it is drawn.
+- 2D projects may name `targets` too. It is then only a shorter list of builds.
+
+In the code, `Target` gets `Ps1` and `Pc3d`, and a `Kind` with the targets that belong to it. The PC
+of a 3D project is a machine of its own, with its own screen, colours and assets, although people
+see "PC" and write `pc` for both. That way no backend is handed a program it cannot run. The
+uses of `Target::ALL` in the CLI, the IDE and the sound preview become `kind.targets()`.
+`Program::assets` becomes one of two: the flat assets of today, or those of space.
+
+## In a game
+
+A draft of what it should feel like:
+
+```text
+let CRATE = mesh("models/crate.mesh");
+let YARD = level("levels/yard.level");
+
+struct Spin { speed: u16 = 300 }
+
+on start {
+    space.open(YARD);
+    space.fog(20.0, 60.0, color(40, 80, 190));
+    spawn(Pos { at: vec(0.0, 1.0, 0.0) }, Turn, Model { mesh: CRATE }, Spin);
+}
+
+system spin {
+    for (turn: mut Turn, spin: Spin) { turn.yaw += spin.speed; }
+}
+
+system look {
+    camera.at = vec(0.0, 6.0, -12.0);
+    camera.look(vec(0.0, 1.0, 0.0));
+}
+```
+
+| New | Is |
+|---|---|
+| `vec` | three `fix`: `+ -`, `* fix`, `.x .y .z`, `dot`, `cross`, `length`, `normal`. A value like any other |
+| `texture("gfx/wall.png")` | a picture with 16 or 256 colours, up to 256x256 |
+| `mesh("models/crate.mesh")` | points, faces of three or four corners, colours and places in textures |
+| `level("levels/yard.level")` | meshes in their places, lights, and things as in a map |
+| `Pos { at }`, `Turn { yaw, pitch, roll }`, `Model { mesh, tint }`, `Billboard { image, frame }` | components of 3D projects |
+| `camera`, `space`, `light` | where from, what is open and in which fog, and up to three directions of light |
+| `screen.draw`, `screen.text` | flat, over the scene: scores and menus |
+
+- `x` is right, `y` up and `z` away, as on the canvas today. Angles are `u16`, a full turn being
+  65536, so that they wrap by themselves; 256 steps are too coarse for a camera.
+- Entities, queries, events, scripts, sounds and saves are unchanged. That is most of the
+  language, and the reason to extend Rivet instead of starting another.
+- Playfields, stages, lines and the canvas do not exist in a 3D project; using one says so.
+- **`vec` is the one real change to the compiler.** It is taken apart into three numbers
+  before MIR, so backends never see it. A function that gives one back leaves it in three hidden
+  variables, which is safe because nothing in Rivet calls itself.
+
+## How it is built
+
+```text
+ *.rv, *.snd ───────▶ rivet-syntax ─▶ rivet-compiler ─▶ MIR ─┬▶ rivet-pc    3D machine ─┐
+ *.png ──▶ rivet-assets ─────────────┘ (prelude/space/)      │                          ├▶ rivet-raster
+ *.mesh, *.level ▶ rivet-space ──────┘                       └▶ rivet-ps1   PS-EXE      │
+                                                                 └ rivet-mips           │
+ rivet-emu   the PlayStation core as a `Machine`      the IDE's views in space ─────────┘
+```
+
+| New crate | Role |
+|---|---|
+| `rivet-mips` | MIPS assembler and the code generator from MIR; knows no console |
+| `rivet-ps1` | The PlayStation's runtime in assembly, textures and meshes in its formats, the PS-EXE and disc files |
+| `rivet-space` | Reads and writes `.mesh` and `.level`, imports OBJ, and checks them against limits |
+| `rivet-raster` | Draws triangles as the PlayStation does. For the PC machine and the editors |
+
+**The hardware operations.** Turning thousands of points in Rivet would be too slow, so a mesh is
+one operation. The prelude works out where everything is.
+
+| Operation | Does |
+|---|---|
+| `Transform` (nine `I16`, three `I32`) | the turn and place of what comes next, as the camera sees it |
+| `Mesh` (mesh, tint) | turns, lights, drops and sorts the faces of a mesh |
+| `Board` (image, frame, place, size) | a picture that faces the camera |
+| `Lens`, `Light`, `Fog` | how the scene is seen; kept until changed |
+
+`EndFrame`, `Sprite`, `Pad`, `Fade`, `Log`, `Voice` and the save operations are used as they are.
+
+**The PlayStation's code generator** should be the easiest of the three: 32 registers of 32 bits,
+where `fix` is one register and `FixMul` one multiplication and a few instructions more.
+`rivet-m68k` without its tests and runtime is about 6,000 lines, and this should not take more.
+What needs care: the instruction after a jump or a load runs too early, the GTE wants pauses, and
+`FixDiv` is 64 bits by 32.
+
+**The PC draws like a PlayStation:** 320x240, 15-bit colour, whole-pixel corners, sorted faces. That
+keeps the promise that a game looks the same everywhere, and shows its author what players will
+see. A sharper picture can be an option of the player later, without a change to a game.
+
+**A trap to avoid.** If `rivet-raster` also drew for the emulator, a mistake in it would be on both sides
+of every comparison. So the emulator keeps its own renderer, and a few scenes are compared
+with the PSoXide emulator and, once, with a photograph of a console.
+
+## What the PlayStation demands
+
+| Limit | What Rivet3D does |
+|---|---|
+| Textures bend on large faces near the camera | The builder cuts large faces of levels; the runtime cuts again up close, in space and not on the screen (as nugget's `psyqo/subdivision.hh` explains). The editor marks faces that are too large |
+| Nothing is cut off at the camera | Faces that cross its near plane are cut or dropped by the runtime |
+| No depth buffer | A table of 1024 depths, as in the test. A level can put a mesh behind all others, for floors and skies |
+| 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
+| 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
+| 564,480 cycles for each 60th of a second | `rate = 30` in the template, and a budget for each level that the editor shows |
+| 512 KiB for sounds | The recordings `rivet-w65816` makes today, in the PlayStation's format, which is close to the Super Nintendo's |
+
+The sizes of the memories, the 24 voices and the cycles are those in the source of `trapezoid-core`
+(`memory/ram.rs`, `spu.rs`, `gpu/vulkan/gpu_context.rs`, `lib.rs`). How the GTE treats what is too near is
+*to check*: the usual reference, psx-spx, could not be reached from here. Milestone 0 names a source for
+each fact, as `AGENTS.md` asks.
+
+**Real consoles.** A normal disc holds data from Sony that we must not ship. PCSX-Redux's
+disc tool leaves that part empty, and we would too (`tools/authoring/README.md`). So our discs will
+run in emulators, on modified consoles and on drive replacements, and the PS-EXE with loaders such
+as Unirom. An untouched console will not start such a disc by itself (*to check* in milestone 7). The
+README has to say this plainly.
+
+## The IDE
+
+All views in space are drawn by `rivet-raster` into a picture, which is shown as the game view shows
+its own (`Image::from_rgba`). So xui needs nothing new, and what is edited looks like the game.
+
+| Part | Does | Builds on |
+|---|---|---|
+| **Level editor** | Place, turn and copy meshes on a grid; lights; things with `@place`, which get a `z`; walk through it | `map/catalog.rs`, `placing.rs`, the split between document and view |
+| **Mesh editor** | Points, edges and faces: move, extrude, cut, join, mirror; paint colours at corners; lay faces on a texture | the same split; undo as in the map editor |
+| **Textures** | The picture editor of today, with the palette kept to 16 or 256 | `bitstudio-editors/src/picture` |
+| **Video memory** | A panel with what lies where, and what is still free | `rivet_mir::footprint` |
+| **Budget** | Faces, points and cycles of the level from where the camera stands | the runtime's own counts, *measured* in milestone 2 |
+| **Animation** | Turning parts of a model over time | milestone 8 |
+
+`.mesh` and `.level` are text, like `.map`: the editor keeps comments, a change is a small
+difference in Git, and people without the IDE can write them. OBJ import comes before the mesh editor, so that
+games can be made with Blender or Blockbench from milestone 3 on.
+
+## Milestones
+
+Each ends with something that runs, and is one or more pull requests that pass the usual checks.
+
+| | Contents | Done when |
+|---|---|---|
+| **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | The test above, camera put right, looks the same in two emulators, without a BIOS |
+| **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | The conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` |
+| **2. Space** | `rivet-raster`, `texture`, `mesh`, the new operations, on PC and PlayStation | A turning crate from Rivet source, compared on both. The cost of a face, *measured* |
+| **3. Language** | `vec`, components, camera, light, fog, OBJ import, a template | A small game to walk around in, documented in the guide |
+| **4. Levels** | `.level`, the level editor, things in space, floors and walls to touch | Its level is made in the IDE alone |
+| **5. Meshes** | The mesh editor, colours at corners, laying on textures | A model is made in the IDE from an empty file |
+| **6. Sound and saves** | Voices, songs and samples on the PlayStation's chip; the memory card | The sound editor plays a song on it, and a game continues after a reset |
+| **7. Discs** | Disc images, stages from the disc, a run on a real console | A photograph, and measured speed beside the emulator's |
+| **8. Movement** | Models in parts, animations and their editor | A character that walks |
+| **9. Nintendo 64** | See below | The game of milestone 3 runs on it |
+
+- The web export needs no work of its own: it runs the PC machine.
+- The debugger works on the PC machine, as today.
+- Milestone 7 can move up if a console is at hand. The sooner a real one is seen, the better.
+
+## The Nintendo 64, later
+
+A path that puts off the hardest part:
+
+1. `rivet-mips` learns big endian. Programs start with libdragon's IPL3, which loads an ELF file.
+2. The main processor turns the points itself; its clock is almost three times the PlayStation's,
+   and it has floating point. It writes the drawing commands to memory, without any microcode.
+3. Only if that is too slow, a small microcode of our own, with tiny3d (MIT) to learn from.
+4. For tests, gopher64's processor parts are Rust; a drawing part without Vulkan, for just the
+   commands we send, would be ours to write. **This is the largest unknown of the whole plan**, and
+   should be tried for a few days before anything else of milestone 9.
+
+Its gifts, a depth buffer and textures that do not bend, need no change to a game. The limits
+of `targets` cover the rest.
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| The core is not accurate about time: `starpsx-core` counts two cycles for every instruction | Use it for pictures and logic. Take speed from PSoXide, which profiles cycles, and from a console |
+| Cores panic on what they do not know (62 places in `starpsx-core`, 135 in `trapezoid-core`) | Only our own programs are run in them. Pin a revision, and keep small fixes in a fork |
+| Two languages in one | One syntax, one compiler, one `prelude` with two sets of parts. A test compiles every 2D example to the same bytes as before |
+| The mesh editor grows without end | It is for some hundred faces. Everything else is imported |
+| 2D work waits | Milestones 0 to 2 touch 2D code only at `Target`, the manifest and `Assets` |
+
+## How it is checked
+
+- **Unchanged:** the ROMs of all examples are the same as before, byte for byte.
+- **Arithmetic:** the conformance programs, on a third console.
+- **Pictures:** each scene on the PC and the PlayStation, looked at and compared. The corners must be
+  the same; for pixels inside a texture a small difference is allowed, and its size is written down.
+- **Files:** broken `.mesh`, `.level` and OBJ files give a problem with a line, and never a panic.
+- **Editors:** the whole window in `tests/ui`, with pictures in `target/snapshots`, as now.
+- **CI:** all of it without a graphics card.
+
+## Decisions
+
+Proposed, and open until someone says otherwise:
+
+1. **PlayStation first**, then the Nintendo 64.
+2. **Our own code generator**, not PSn00bSDK, nugget or libdragon. It is more work at first. But
+   "no external assembler, SDK or emulator is needed" is a promise of the README, and an SDK in C
+   would bring a second toolchain to install on every computer.
+3. **The PC looks like a PlayStation**, with a sharper picture as a later option.
+4. **`vec` as a type of the language**, rather than three numbers everywhere.
+5. **`starpsx-core` as the emulator**, if milestone 0 confirms it: the same licence as ours, no
+   `unsafe`, a renderer in software, and it takes a program from memory.
+6. **30 pictures a second** as the usual rate of a 3D game.
