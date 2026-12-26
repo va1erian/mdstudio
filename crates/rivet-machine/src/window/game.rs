@@ -36,7 +36,7 @@ impl Game {
         let notice = found.problem.map(|problem| {
             eprintln!("{problem}");
             Notice {
-                picture: message::unread(machine.size(), &problem),
+                picture: message::unread(machine.size(), &problem, found.saved.is_some()),
                 pressed: false,
             }
         });

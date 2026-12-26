@@ -14,9 +14,9 @@ pub struct SaveFile {
     places: Vec<PathBuf>,
     /// What no place took yet.
     waiting: Option<Vec<u8>>,
-    /// The places holding something that could not be read, which is copied
-    /// before anything is written over it.
-    unread: Vec<PathBuf>,
+    /// The places holding something that was not loaded, unreadable or older,
+    /// which is copied before anything is written over it.
+    unloaded: Vec<PathBuf>,
 }
 
 /// What [`SaveFile::read`] found.
@@ -47,7 +47,7 @@ impl SaveFile {
         SaveFile {
             places,
             waiting: None,
-            unread: Vec::new(),
+            unloaded: Vec::new(),
         }
     }
 
@@ -57,19 +57,23 @@ impl SaveFile {
         let mut there = Vec::new();
         let mut problem = None;
         let mut unread = |place: &PathBuf, e: io::Error| {
-            self.unread.push(place.clone());
             let place = place.display();
             problem = Some(format!("cannot read the saved game {place}: {e}"));
         };
+        self.unloaded.clear();
         for place in &self.places {
             match place.metadata() {
                 // The place may have changed since: a folder can become read-only.
                 Ok(data) => {
                     let written = data.modified().unwrap_or(SystemTime::UNIX_EPOCH);
                     there.push((written, place));
+                    self.unloaded.push(place.clone());
                 }
                 Err(e) if missing(&e) => {}
-                Err(e) => unread(place, e),
+                Err(e) => {
+                    self.unloaded.push(place.clone());
+                    unread(place, e);
+                }
             }
         }
         // Newest first; of two as old, the one of the earlier place.
@@ -79,6 +83,7 @@ impl SaveFile {
             match std::fs::read(place) {
                 Ok(bytes) => {
                     saved = Some(bytes);
+                    self.unloaded.retain(|unloaded| unloaded != place);
                     break;
                 }
                 Err(e) if missing(&e) => {}
@@ -118,15 +123,15 @@ impl SaveFile {
     fn write(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut problem = Ok(());
         for place in &self.places {
-            if self.unread.contains(place) {
+            if self.unloaded.contains(place) {
                 if let Err(e) = set_aside(place) {
                     let place = place.display();
                     problem = Err(format!(
-                        "cannot save to {place}: it could not be read, nor copied: {e}"
+                        "cannot save to {place}: what is there cannot be copied first: {e}"
                     ));
                     continue;
                 }
-                self.unread.retain(|unread| unread != place);
+                self.unloaded.retain(|unloaded| unloaded != place);
             }
             match replace(place, bytes) {
                 Ok(()) => return Ok(()),
@@ -254,7 +259,7 @@ mod tests {
         assert!(problem.contains("game.sav"), "{problem}");
         // While it cannot be copied, it is not written over.
         let problem = file.keep(Some(vec![2])).unwrap_err();
-        assert!(problem.contains("nor copied"), "{problem}");
+        assert!(problem.contains("cannot be copied"), "{problem}");
         assert!(path.is_dir());
         assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
         // The lock is gone, and the old game is there again.
@@ -283,6 +288,25 @@ mod tests {
         let found = file.read();
         assert_eq!(found.saved, Some(vec![7]));
         assert!(found.problem.is_some());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_save_that_was_passed_over_is_copied_before_it_is_written_over() {
+        let root = folder("passed-over");
+        let (first, second) = (root.join("a.sav"), root.join("b.sav"));
+        // The first place was locked last time, so that the newer game is in the second.
+        std::fs::write(&first, [1]).unwrap();
+        std::fs::write(&second, [2]).unwrap();
+        let earlier = SystemTime::now() - std::time::Duration::from_secs(60);
+        let old = File::options().write(true).open(&first).unwrap();
+        old.set_modified(earlier).unwrap();
+        drop(old);
+        let mut file = SaveFile::of(vec![first.clone(), second]);
+        assert_eq!(file.read().saved, Some(vec![2]));
+        assert_eq!(file.keep(Some(vec![3])), Ok(()));
+        assert_eq!(std::fs::read(&first).unwrap(), [3]);
+        assert_eq!(std::fs::read(root.join("a.sav.bak")).unwrap(), [1]);
         std::fs::remove_dir_all(&root).unwrap();
     }
 

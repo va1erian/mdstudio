@@ -94,16 +94,17 @@ impl<'a> Runner<'a> {
         if let Some(bytes) = &found.saved {
             engine.insert_save(bytes);
         }
-        let runner = Runner {
+        if let Some(problem) = found.problem {
+            notify(Signal::Unread(problem));
+        }
+        Runner {
             engine,
             sound: options.sound.then(Audio::open).flatten(),
             saves,
             shared,
             notify,
             frames: 0,
-        };
-        runner.tell_unsaved(found.problem.map(Err));
-        runner
+        }
     }
 
     /// Obeys `orders` and runs frames until the channel is closed.

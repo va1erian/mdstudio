@@ -10,10 +10,19 @@ pub(super) fn stopped(size: (u32, u32), problem: &str) -> Vec<u8> {
 }
 
 /// Says that a saved game is there and was not read, before the game begins.
-pub(super) fn unread(size: (u32, u32), problem: &str) -> Vec<u8> {
+/// `loaded` is whether another one was found in its stead.
+pub(super) fn unread(size: (u32, u32), problem: &str, loaded: bool) -> Vec<u8> {
+    let (what, go_on) = if loaded {
+        (
+            "A saved game could not be read, so another one, maybe older, was loaded.",
+            "play on from that",
+        )
+    } else {
+        ("Your saved game could not be read.", "play without it")
+    };
     let text = format!(
-        "Your saved game could not be read.\n\nPress Escape to close and try again, or \
-         Enter to play without it. It is copied before anything is saved over it.\n\n{problem}"
+        "{what}\n\nPress Escape to close and try again, or Enter to {go_on}. A game \
+         is only saved over after it was copied to a file ending in .bak.\n\n{problem}"
     );
     picture(size, &text)
 }
@@ -94,7 +103,7 @@ mod tests {
         assert_eq!(drawn.len(), 320 * 224 * 4);
         assert!(drawn.chunks(4).any(|p| p == [255, 255, 255, 255]));
         for size in [(0, 0), (1, 1), (15, 9), (24, 17)] {
-            let drawn = unread(size, "a long problem");
+            let drawn = unread(size, "a long problem", false);
             assert_eq!(drawn.len(), (size.0 * size.1 * 4) as usize);
         }
     }

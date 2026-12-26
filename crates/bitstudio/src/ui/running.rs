@@ -350,6 +350,11 @@ impl Studio {
                 self.log(problem);
                 self.widgets.bottom.get().select(1);
             }
+            Signal::Unread(problem) => {
+                self.log(format!("{problem}. It is copied before it is saved over."));
+                self.say("The saved game could not be read");
+                self.widgets.bottom.get().select(1);
+            }
             Signal::Saved(Ok(path)) => self.log(format!("Saved {}", path.display())),
             Signal::Saved(Err(problem)) => self.log(problem),
             Signal::Debug => {

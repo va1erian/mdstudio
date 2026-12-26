@@ -335,7 +335,8 @@ under the game's title. `rivet test` keeps nothing.
 
 A file that is missing is no saved game. One that is there and cannot be read is
 reported, on a screen that holds the game back in the window and in the IDE's
-console, and is copied to `<name>.sav.bak` before anything is written over it.
+console. No save that was not loaded, unreadable or passed over, is written over
+before it has been copied to `<name>.sav.bak`.
 
 ## Debugging
 
