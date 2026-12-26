@@ -390,7 +390,9 @@ is run or exported otherwise is the same with and without a debugger.
   asked, so it knows what was just typed. It looks at the words around the caret
   to tell a field from a name, and at the syntax tree for local names. The parts
   of the prelude are opened from the compiler (`PRELUDE_PARTS`), under names that
-  begin with `//prelude/`.
+  begin with `//prelude/`. F12 asks about the
+  caret; a Ctrl+click or a right click asks about the name under the pointer
+  (`ui::pointing`, over the editor's symbol mappers) and leaves the caret alone.
 
 On Windows the window is drawn by `xui-d2d`, with Direct2D: xui's software
 renderer, used elsewhere and for headless pictures, cannot enlarge a game to a

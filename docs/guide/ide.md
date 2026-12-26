@@ -54,7 +54,9 @@ others can do after their dot.
 ## What is this name?
 
 **F12**, or **Edit > Go to definition**, goes from the name at the caret to the place that
-says what it is:
+says what it is. So do **Ctrl+click** on a name, which is underlined while Ctrl is held,
+and **Go to definition** in the menu that a right click on a name opens. The right click
+itself leaves the caret and the selection where they are.
 
 - A name of the project leads to its declaration, in whichever file that is. That works for
   fields, events, local names, sounds, and the instruments in `notes` too.

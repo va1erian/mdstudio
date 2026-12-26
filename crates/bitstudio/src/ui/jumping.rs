@@ -45,6 +45,13 @@ impl Studio {
     /// Goes to the declaration of the word at the caret, or to its explanation in
     /// the guide.
     pub(super) fn go_to_definition(&mut self) {
+        if let Some(caret) = self.current_editor().map(|editor| editor.get().caret()) {
+            self.go_to_definition_at(caret);
+        }
+    }
+
+    /// The same for the word at the character `offset` of the current text.
+    pub(super) fn go_to_definition_at(&mut self, offset: usize) {
         // The other face of a sound file has no caret.
         if self.sound_shown() {
             return;
@@ -57,7 +64,7 @@ impl Studio {
         };
         let project = self.project_now();
         let sources = project.map_or(Vec::new(), |project| sources(&project));
-        let found = symbols::find(&sources, tab.name(), &editor.text(), editor.caret());
+        let found = symbols::find(&sources, tab.name(), &editor.text(), offset);
         match found {
             Some(Destination::Source(place)) => {
                 self.go_to(&place.file, place.line, place.column);
@@ -67,7 +74,7 @@ impl Studio {
                 self.open_guide_at(page, heading);
                 self.say("");
             }
-            None => self.say("Nothing is known about what is at the caret"),
+            None => self.say("Nothing is known about what is there"),
         }
     }
 

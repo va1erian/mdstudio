@@ -2,6 +2,7 @@
 
 use super::form::{Form, Purpose};
 use super::msg::{Cmd, Msg};
+use super::pointing;
 use super::sound::Faces;
 use super::state::Studio;
 use super::tab::{Page, Tab, TextPage, title};
@@ -66,8 +67,9 @@ pub(super) fn plain_editor(
         .on_change(move |_| Some(Msg::Edited(id)));
     Ok(match language {
         Language::Plain => editor,
-        Language::Code => editor.with_highlighter(RivetHighlighter),
-        Language::Sounds => editor.with_highlighter(SoundHighlighter),
+        // Only in these is there anywhere for a name to lead.
+        Language::Code => pointing::report_names(editor.with_highlighter(RivetHighlighter), id),
+        Language::Sounds => pointing::report_names(editor.with_highlighter(SoundHighlighter), id),
     })
 }
 
