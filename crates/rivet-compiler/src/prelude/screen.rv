@@ -13,15 +13,34 @@ fn __map(layer: u8, x: i16, y: i16, m: map, tiles: tile) {
     }
 }
 
-// A map has blocks of 2 by 2 cells: `maps.rs` of the compiler packs them.
+// A map has blocks of 2 by 2 cells: `maps.rs` of the compiler packs them. Where its
+// blocks are, and what is in them, may go over several tables (`spill.rs`).
 fn __map_at(m: map, x: i16, y: i16) -> i16 {
     let start = m as u16;
-    let width = __MAPS[start] as i16;
-    if x < 0 || y < 0 || x >= width || y >= __MAPS[start + 1] as i16 {
+    let width = __MAPS[start];
+    // As unsigned numbers, what is left of the map or above it is past its sides too.
+    let column = x as u16;
+    let row = y as u16;
+    if column >= width || row >= __MAPS[start + 1] {
         return -1;
     }
-    let block = __MAPS[start + 2 + ((y >> 1) * (width + 1 >> 1) + (x >> 1)) as u16];
-    __BLOCKS[block + ((y & 1) * 2 + (x & 1)) as u16] as i16
+    let place = __MAPS[start + 2] + (row >> 1) * (width + 1 >> 1) + (column >> 1);
+    let part = (row & 1) * 2 + (column & 1);
+    // Maps that are all in the first tables are read without a look at the others, and
+    // the others are written out here: a call for them would cost a 68000 a third more.
+    if __PLACE_TABLES == 1 && __BLOCK_TABLES == 1 {
+        __BLOCKS[__PLACES[place] + part] as i16
+    } else {
+        let block = if __PLACE_TABLES == 1 || place < __TABLE_ENTRIES { __PLACES[place] }
+            else if __PLACE_TABLES == 2 || place < 2 * __TABLE_ENTRIES { __PLACES_1[place - __TABLE_ENTRIES] }
+            else if __PLACE_TABLES == 3 || place < 3 * __TABLE_ENTRIES { __PLACES_2[place - 2 * __TABLE_ENTRIES] }
+            else { __PLACES_3[place - 3 * __TABLE_ENTRIES] };
+        let cell = block + part;
+        if __BLOCK_TABLES == 1 || cell < __TABLE_ENTRIES { __BLOCKS[cell] as i16 }
+        else if __BLOCK_TABLES == 2 || cell < 2 * __TABLE_ENTRIES { __BLOCKS_1[cell - __TABLE_ENTRIES] as i16 }
+        else if __BLOCK_TABLES == 3 || cell < 3 * __TABLE_ENTRIES { __BLOCKS_2[cell - 2 * __TABLE_ENTRIES] as i16 }
+        else { __BLOCKS_3[cell - 3 * __TABLE_ENTRIES] as i16 }
+    }
 }
 
 // `front.scroll`: the pixel of a playfield that is at the screen's corner.
@@ -30,10 +49,14 @@ fn __scroll(layer: u8, x: i16, y: i16) {
     if __BANDS { __line_scroll(layer, x); }
 }
 
-// A tile of a sheet that needs more than one palette.
+// A tile of a sheet that needs more than one palette. Their cells may go over several
+// tables too.
 fn __sheet_at(first: u16, at: i16) -> tile {
     let place = first + at as u16;
-    if place < __FIRST_CELLS { __CELLS[place] as tile } else { __MORE_CELLS[place - __FIRST_CELLS] as tile }
+    if __CELL_TABLES == 1 || place < __TABLE_ENTRIES { __CELLS[place] as tile }
+    else if __CELL_TABLES == 2 || place < 2 * __TABLE_ENTRIES { __MORE_CELLS[place - __TABLE_ENTRIES] as tile }
+    else if __CELL_TABLES == 3 || place < 3 * __TABLE_ENTRIES { __CELLS_2[place - 2 * __TABLE_ENTRIES] as tile }
+    else { __CELLS_3[place - 3 * __TABLE_ENTRIES] as tile }
 }
 
 // `screen.stage`: loads the graphics of a stage. This takes some frames.

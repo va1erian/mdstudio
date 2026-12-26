@@ -53,6 +53,11 @@ written**: `main.rv` first, then the other files by name.
 Every value is a plain number inside, so all of them can be stored, passed and
 compared. There are no references, no heap and no strings built at run time.
 
+A text in the source has at most 255 characters, all of them ASCII. All texts of a
+program together take at most 160 KiB, and the same text written twice is stored
+once. Each takes a byte more than it has characters, and those that no longer fit
+in the first 32 KiB up to 3 more.
+
 `let` infers its type. A whole number adapts to what is expected of it (`1` is a
 `fix` next to a `fix`) and is an `i16` when nothing is. Other conversions are
 written `as`. Converting a `fix` to an integer rounds down.
@@ -528,7 +533,7 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
-The paintings of a program have at most 32768 tiles in all.
+The paintings of a program have at most 65535 tiles in all.
 
 Graphics that are never on the screen together can take turns in video memory:
 
@@ -549,7 +554,9 @@ most 64.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
-all maps of a program have at most 16384 blocks, and 4096 different ones. `LEVEL_1.at(x, y)` is the tile number there
+all maps of a program have at most 65536 blocks, and 16384 different ones, the empty one
+among them. Past 16384 blocks or 4096 different ones, reading any map of the program
+takes up to a third longer. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ### Things in a level

@@ -28,19 +28,19 @@ fn __clear(layer: u8) {
 
 // `front.text`: a text with one letter in each cell, over sprites.
 fn __text(layer: u8, x: i16, y: i16, t: text) {
-    let start = t as u16 + 1;
-    for i in 0..__TEXT[start - 1] as u16 {
-        let letter = __TEXT[start + i] as u16 - 32;
-        hal::set_cell(layer, x as u16 + i, y as u16, (__FONT + letter).over());
+    // A loop for each kind of text, as a choice for every letter shows on a console.
+    if t as u16 < __FAR_TEXTS {
+        let start = t as u16 + 1;
+        for i in 0..__TEXT[start - 1] as u16 {
+            let letter = __TEXT[start + i] as u16 - 32;
+            hal::set_cell(layer, x as u16 + i, y as u16, (__FONT + letter).over());
+        }
+    } else {
+        for i in 0..__text_len(t) as u16 {
+            let letter = __far_byte(t, 1 + i) as u16 - 32;
+            hal::set_cell(layer, x as u16 + i, y as u16, (__FONT + letter).over());
+        }
     }
-}
-
-fn __text_len(t: text) -> i16 {
-    __TEXT[t as u16] as i16
-}
-
-fn __text_at(t: text, at: i16) -> u8 {
-    if at < 0 || at >= __text_len(t) { 0 } else { __TEXT[t as u16 + 1 + at as u16] }
 }
 
 // The tile of one letter, by its ASCII code.
