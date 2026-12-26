@@ -116,6 +116,34 @@ fn save_memory_that_cannot_be_is_an_error() {
     }
 }
 
+/// A HiROM cartridge that begins with `sei`, and has a part of its game at `$7FC0`
+/// that looks like a header with far too much save memory.
+fn hirom(map_mode: u8) -> Vec<u8> {
+    let mut bytes = vec![0; 0x10000];
+    bytes[0x7FD5] = map_mode;
+    bytes[0x7FD8] = 255;
+    bytes[0x7FFC..0x7FFE].copy_from_slice(&0x9000u16.to_le_bytes());
+    bytes[0x8000] = 0x78; // sei
+    bytes[0xFFD5] = 0x31; // HiROM
+    bytes[0xFFFC..0xFFFE].copy_from_slice(&0x8000u16.to_le_bytes());
+    bytes
+}
+
+/// The core reads the header at `$FFC0` of such a cartridge, so only that one counts.
+#[test]
+fn what_looks_like_a_second_header_does_not_count() {
+    for map_mode in 0x20..0x40 {
+        assert!(Snes::new(hirom(map_mode)).is_ok(), "{map_mode:#x}");
+    }
+    // Both headers are as good now, and the core might take either.
+    let mut both = hirom(0x20);
+    both[0x1000] = 0x78;
+    assert!(Snes::new(both).is_err());
+    let mut too_much = hirom(0);
+    too_much[0xFFD8] = 11;
+    assert!(Snes::new(too_much).is_err());
+}
+
 #[test]
 fn a_header_followed_by_garbage_does_not_panic() {
     let mut bytes = vec![0xFF; 0x10000];
