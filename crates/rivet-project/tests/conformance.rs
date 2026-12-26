@@ -115,6 +115,36 @@ fn entities_and_events_are_the_same() {
     same_everywhere(&source, 60, |_| Pad(0));
 }
 
+/// The other machines are only compared with the PC, so what all of them should
+/// show is compared with a program that writes the numbers out.
+#[test]
+fn entity_fields_without_a_value_are_none_everywhere() {
+    let source = format!(
+        "{SHOW}
+        struct Game {{ target: Entity, team: [Entity; 3] }} let mut game = Game {{}};
+        struct Aim {{ at: Entity }}
+        on start {{
+            show((game.target == none) as i32); show(game.target.alive() as i32);
+            for i in 0..3 {{ show((game.team[i] == none) as i32); }}
+            let e = spawn(Aim {{}}); show((e[Aim].at == none) as i32);
+            show(e[Aim].at.alive() as i32);
+        }}"
+    );
+    let wanted = format!(
+        "{SHOW}
+        on start {{ show(1); show(0); show(1); show(1); show(1); show(1); show(0); }}"
+    );
+    same_everywhere(&source, 60, |_| Pad(0));
+    let pictures = [&source, &wanted].map(|source| {
+        let mut machine = machine(source, &Unsaved::new(), Target::Pc);
+        for _ in 0..60 {
+            machine.step([Pad(0); 2]).expect("it runs");
+        }
+        bright(machine.as_ref())
+    });
+    assert_eq!(difference(&pictures[0], &pictures[1]), None);
+}
+
 #[test]
 fn pads_and_sprites_are_the_same() {
     let source = "let STAR = image(\"star.png\", 8, 8); struct Me;

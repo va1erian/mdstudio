@@ -93,7 +93,7 @@ a `Mode`. An array needs its type.
 
 A `struct` is a list of fields, each with a type and perhaps a default. A global
 whose value is one groups several variables under a name (`game.score`). The value
-gives the fields that are not to have their default, or 0:
+gives the fields that are not to have their default, or 0 (`none` for an `Entity`):
 `let mut game = Game { lives: 5 };`. Such a global is always `let mut`. Otherwise a
 struct is a [component](#entities); it cannot be the type of anything else, such as
 a local or a parameter.
@@ -141,7 +141,7 @@ struct Falling;                          // a tag
 `spawn(..)` creates an entity and returns it, or `none` when there is no room
 (`entities` in `rivet.toml` sets the limit). It is given components with their
 values, or by their name alone, such as a tag. A field without a value takes its
-default, or 0.
+default, or 0; an `Entity` field without one is `none`.
 
 ```rust
 let e = spawn(Pos { x: 10.0, y: 20.0 }, Brick { row: 2 }, Falling);

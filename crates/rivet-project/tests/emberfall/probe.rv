@@ -1,7 +1,9 @@
 
 // Added to the game by its test: tells the bot what a player would see.
-struct Probe { area: i16 = -1, house: i16, flags: i32 = -1, more: i32 = -1 }
+struct Probe { area: i16 = -1, house: i16 }
 let mut probe = Probe {};
+// The flags as they were last seen, 30 to a number.
+let mut seen: [i32; (FLAGS + 29) / 30] = [0; (FLAGS + 29) / 30];
 
 // 30 flags from `first` on, as the bits of a number.
 fn flag_bits(first: i16) -> i32 {
@@ -13,16 +15,27 @@ fn flag_bits(first: i16) -> i32 {
     bits
 }
 
+// Whether a flag has changed since the last time this was asked.
+fn flags_changed() -> bool {
+    let mut changed = false;
+    for word in 0..seen.len() {
+        let bits = flag_bits(word * 30);
+        if seen[word] != bits { changed = true; }
+        seen[word] = bits;
+    }
+    changed
+}
+
 system report {
-    let bits = flag_bits(0);
-    let more = flag_bits(30);
     let area = here as i16;
-    if view == View::Explore && !script.running && (probe.area != area || probe.house != house || probe.flags != bits || probe.more != more) {
-        probe.area = area;
-        probe.house = house;
-        probe.flags = bits;
-        probe.more = more;
-        report_cells();
+    if view == View::Explore && !script.running {
+        // Asked every time, so that what is seen stays up to date.
+        let flagged = flags_changed();
+        if flagged || probe.area != area || probe.house != house {
+            probe.area = area;
+            probe.house = house;
+            report_cells();
+        }
     }
     let mut weakest = 100 as i16;
     let mut lowest = 99 as i16;
@@ -32,6 +45,8 @@ system report {
         lowest = lowest.min(hero.level[i]);
         if can_rise(i) { richest = i; }
     }
+    for word in 0..seen.len() { log(flag_bits(word * 30)); }
+    log(seen.len() as i32);
     log(view as i32);
     log(script.running as i32);
     log(area as i32);
@@ -39,8 +54,6 @@ system report {
     log((if leader.has(At) { leader[At].column } else { 0 }) as i32);
     log((if leader.has(At) { leader[At].row } else { 0 }) as i32);
     log((if leader.has(Walk) { leader[Walk].left as i16 } else { 0 }) as i32);
-    log(bits);
-    log(more);
     log(party.size as i32);
     log(weakest as i32);
     log(lowest as i32);

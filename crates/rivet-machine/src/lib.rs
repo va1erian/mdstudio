@@ -45,6 +45,19 @@ pub trait Machine: Send {
     /// When the program failed; the machine must be reset before going on.
     fn step(&mut self, pads: [Pad; 2]) -> Result<(), MachineError>;
 
+    /// Runs a frame that nobody will see or hear, for tests and bots. The program
+    /// does what it does in [`Machine::step`], but a machine may leave the
+    /// picture as it was and make no sound. The notes then do not move on, so
+    /// sound heard afterwards may differ. A machine that cannot leave them out
+    /// runs a `step`.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Machine::step`].
+    fn step_unseen(&mut self, pads: [Pad; 2]) -> Result<(), MachineError> {
+        self.step(pads)
+    }
+
     /// The last picture: `width * height` RGBA pixels, row by row.
     fn picture(&self) -> &[u8];
 

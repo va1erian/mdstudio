@@ -220,9 +220,10 @@ struct ProjectFiles<'a> {
 impl Files for ProjectFiles<'_> {
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
         // Paths that leave the project or use `\` would only work on the
-        // computer they were written on.
+        // computer they were written on. A `:` names a drive on Windows, and
+        // elsewhere a folder that Windows cannot have.
         let plain = |c: Component<'_>| matches!(c, Component::Normal(_));
-        if path.contains('\\') || !Path::new(path).components().all(plain) {
+        if path.contains(['\\', ':']) || !Path::new(path).components().all(plain) {
             return Err("write the path from the project's folder, with `/`".into());
         }
         if let Some(bytes) = self.unsaved.get(path) {
