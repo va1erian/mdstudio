@@ -1,0 +1,9 @@
+// The land beyond the sea.
+
+fn into_coast() { warp(Area::Coast, 6, 10, Dir::Up); }
+
+fn out_of_haven() { warp(Area::Coast, 6, 10, Dir::Up); }
+
+fn fill_coast() { trap(6, 11, into_haven); }
+
+fn enter_coast() {}

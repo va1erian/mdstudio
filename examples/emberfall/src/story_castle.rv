@@ -1,0 +1,7 @@
+// The castle of Emberfall.
+
+fn into_castle() { warp(Area::Castle, 6, 10, Dir::Up); }
+
+fn fill_castle() { trap(6, 11, out_of_castle); }
+
+fn enter_castle() {}

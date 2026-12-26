@@ -10,7 +10,7 @@ use rivet_syntax::ast::{File, Name};
 use crate::context::{Checked, Context, Symbol};
 use crate::declared::{self, Declared};
 use crate::types::Type;
-use crate::{Canvas, Files, Font, MANIFEST_FILE, Options};
+use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps};
 
 /// Where problems of the manifest are.
 const MANIFEST: Span = Span {
@@ -343,14 +343,14 @@ fn sprite(
     Ok((id, (width, height, frames)))
 }
 
-/// Adds a map to the maps table as `[width, height, cell...]`.
+/// Adds a map to the tables of maps and blocks; see `maps.rs`.
 fn map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<i32> {
     let bytes = read(cx, files, path)?;
     let text = String::from_utf8_lossy(&bytes);
     let map = asset_result(cx, path.span, Map::parse(&text))?;
-    let pool = &mut cx.tables[cx.pools.maps.index()].data;
-    let at = pool.len();
-    pool.extend([i32::from(map.width), i32::from(map.height)]);
-    pool.extend(map.cells.iter().map(|cell| i32::from(*cell)));
+    let (maps, blocks) = (cx.pools.maps.index(), cx.pools.blocks.index());
+    let mut known = std::mem::take(&mut cx.tables[blocks].data);
+    let at = maps::pack(&map, &mut cx.tables[maps].data, &mut known);
+    cx.tables[blocks].data = known;
     Ok(at as i32)
 }

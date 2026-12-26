@@ -11,6 +11,7 @@ else the one on the path.
     python tools/emberfall_art/make.py --reduce           uses the renders there are
 """
 
+import concurrent.futures
 import pathlib
 import sys
 
@@ -41,6 +42,10 @@ AREAS = {
     "village": (village, LAND, TOWN),
     "house": (house, ROOM, LAND),
     "cave": (cave, STONE),
+    "mountains": (house, ROOM, LAND),
+    "castle": (house, ROOM, LAND),
+    "coast": (house, ROOM, LAND),
+    "haven": (house, ROOM, LAND),
 }
 
 
@@ -52,14 +57,19 @@ def render(names):
     farm.render(HERE / "render.py", RENDERS, names or everything)
 
 
+def save_area(name):
+    """The tiles and the map of an area; returns what `write_grounds` needs of it."""
+    area, *colors = AREAS[name]
+    stage, grounds = area.paint()
+    ground, tops = stage.layers(np.isin(grounds, OPEN))
+    return cut(fit(ground, *colors), fit(tops, *colors), grounds, name)
+
+
 def save_areas():
     """The tiles and maps of the areas, and what the game has to know of them."""
-    starts = []
-    for name, (area, *colors) in AREAS.items():
-        stage, grounds = area.paint()
-        ground, tops = stage.layers(np.isin(grounds, OPEN))
-        starts.append(cut(fit(ground, *colors), fit(tops, *colors), grounds, name))
-    write_grounds(starts)
+    # Each area is painted by a process of its own.
+    with concurrent.futures.ProcessPoolExecutor(8) as pool:
+        write_grounds(list(pool.map(save_area, AREAS)))
 
 
 def main():

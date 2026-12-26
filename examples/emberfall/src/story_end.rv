@@ -1,0 +1,23 @@
+// How the flame comes back, and the news that it is not over.
+
+fn ending() {
+    take(Item::Ember);
+    set(Flag::FlameBack);
+    stop_music();
+    play(FLAME);
+    for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
+    warp(Area::Village, 13, 10, Dir::Up);
+    run(celebrate);
+}
+
+fn celebrate() {
+    play_music(ENDING_SONG);
+    say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
+    talk("Elder", "Three hundred years more! And this time we will put a lid on it.");
+    window(LEFT + 8, 2, 16, 3);
+    centred(3, "T H E   E N D");
+    wait(200);
+    say("You can go on exploring. Thank you for playing!");
+    close(LEFT + 8, 2, 16, 3);
+    silent = true;
+}

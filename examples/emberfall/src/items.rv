@@ -6,42 +6,48 @@ enum Item {
     Dagger, Staff, Sword, Emberblade,
     Tunic, Mail,
     Key, Ember,
+    Tonic, Bomb, Axe, Pike, Cloak, Plate, Letter, Deed,
 }
 
 enum Kind { Useful, Weapon, Armor, Quest }
 
-let ITEMS: i16 = 13;
+let ITEMS: i16 = 21;
 
-let ITEM_NAMES: [text; 13] = [
+let ITEM_NAMES: [text; 21] = [
     "Nothing",
     "Herb", "Moon Dew", "Firepot", "Home Bell",
     "Dagger", "Staff", "Sword", "Emberblade",
     "Tunic", "Mail",
     "Iron Key", "The Ember",
+    "Tonic", "Fire Jar", "War Axe", "Frost Pike", "Wolf Cloak", "Plate", "A Letter", "Boat Deed",
 ];
 
-let ITEM_NOTES: [text; 13] = [
+let ITEM_NOTES: [text; 21] = [
     "",
     "Heals about 20 health.", "Gives back 10 magic.", "Burns every foe.", "Rings you home to Emberfall.",
     "A light blade.", "It helps the mind.", "Good steel.", "It glows like coal.",
     "Better than nothing.", "Heavy, and worth it.",
     "It is cold and heavy.", "The living flame.",
+    "Heals about 60 health.", "Burns every foe badly.", "Heavy as a door.", "Winter on a stick.",
+    "Warm, and hard to bite through.", "The best that a smith can do.",
+    "Signed with a white hand.", "The king's own boat is yours.",
 ];
 
-let ITEM_KIND: [Kind; 13] = [
+let ITEM_KIND: [Kind; 21] = [
     Kind::Quest,
     Kind::Useful, Kind::Useful, Kind::Useful, Kind::Useful,
     Kind::Weapon, Kind::Weapon, Kind::Weapon, Kind::Weapon,
     Kind::Armor, Kind::Armor,
     Kind::Quest, Kind::Quest,
+    Kind::Useful, Kind::Useful, Kind::Weapon, Kind::Weapon, Kind::Armor, Kind::Armor, Kind::Quest, Kind::Quest,
 ];
 
 // The attack of a weapon and the defence of an armor.
-let ITEM_POWER: [i16; 13] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0];
-let ITEM_PRICE: [i16; 13] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0];
+let ITEM_POWER: [i16; 21] = [0, 0, 0, 0, 0, 3, 2, 7, 13, 2, 6, 0, 0, 0, 0, 10, 17, 4, 9, 0, 0];
+let ITEM_PRICE: [i16; 21] = [0, 8, 20, 25, 30, 15, 15, 60, 0, 12, 70, 0, 0, 24, 60, 140, 0, 45, 180, 0, 0];
 
 // How many of each the party carries, besides what the heroes wear.
-let mut bag: [u8; 13] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let mut bag: [u8; 21] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 // What an item or a spell is used on, by whom, and whether in a fight.
 struct Act {
@@ -71,6 +77,11 @@ fn use_herb() {
     mend(act.target, points);
 }
 
+fn use_tonic() {
+    let points = 52 + dice(3, 4);
+    mend(act.target, points);
+}
+
 fn use_dew() {
     hero.mp[act.target] = (hero.mp[act.target] + 10).min(hero.most_mp[act.target]);
     play(HEAL);
@@ -80,6 +91,11 @@ fn use_dew() {
 fn use_firepot() {
     play(FLAME);
     burn_all(10 + dice(2, 6));
+}
+
+fn use_bomb() {
+    play(FLAME);
+    burn_all(26 + dice(3, 6));
 }
 
 fn use_bell() {
@@ -95,18 +111,20 @@ fn use_item(item: Item) {
         Item::Dew => use_dew(),
         Item::Firepot => use_firepot(),
         Item::Bell => use_bell(),
+        Item::Tonic => use_tonic(),
+        Item::Bomb => use_bomb(),
         _ => {}
     }
 }
 
 fn item_aims_at_hero(item: Item) -> bool {
-    item == Item::Herb || item == Item::Dew
+    item == Item::Herb || item == Item::Dew || item == Item::Tonic
 }
 
 fn item_works(item: Item, fight: bool) -> bool {
     match item {
-        Item::Herb | Item::Dew => true,
-        Item::Firepot => fight,
+        Item::Herb | Item::Dew | Item::Tonic => true,
+        Item::Firepot | Item::Bomb => fight,
         Item::Bell => !fight,
         _ => false,
     }

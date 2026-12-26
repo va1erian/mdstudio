@@ -15,7 +15,7 @@
 // shop.rv     buying and resting
 // sound.snd   music and effects
 // spells.rv   spells, each with its script
-// story_*.rv  the areas: who is there, and the scripts they trigger
+// story_*.rv  the areas: who is there, and the scripts they trigger; how it ends
 // ui.rv       windows, messages and choices
 // walk.rv     walking about, and what a step or a button triggers
 // world.rv    areas, the camera and the map on the screen

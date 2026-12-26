@@ -6,21 +6,27 @@ let WOLF = image("gfx/wolf.png", 64, 48);
 let WISP = image("gfx/wisp.png", 48, 56);
 let GOLEM = image("gfx/golem.png", 64, 64);
 let BANDIT_ARMED = image("gfx/bandit_armed.png", 48, 64);
+let SPIDER = image("gfx/spider.png", 48, 40);
+let BOAR = image("gfx/boar.png", 64, 48);
+let HARPY = image("gfx/harpy.png", 64, 48);
+let CHIEF_ARMED = image("gfx/chief_armed.png", 64, 64);
+let SHADE = image("gfx/shade.png", 48, 56);
+let YETI = image("gfx/yeti.png", 64, 64);
 // The wyrm is too large for one sprite: four quarters.
 let WYRM = image("gfx/wyrm.png", 48, 48);
 
-enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm }
+enum Foe { Slime, Bat, Wolf, Wisp, Golem, Bandit, Wyrm, Spider, Boar, Harpy, Outlaw, Chief, Shade, Yeti }
 
-let FOE_NAMES: [text; 7] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm"];
-let FOE_IMAGE: [image; 7] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM];
-let FOE_WIDE: [i16; 7] = [48, 48, 64, 48, 64, 48, 96];
-let FOE_HIGH: [i16; 7] = [40, 40, 48, 56, 64, 64, 96];
-let FOE_HP: [i16; 7] = [12, 10, 20, 18, 40, 34, 160];
-let FOE_ATTACK: [i16; 7] = [7, 8, 12, 10, 17, 14, 22];
-let FOE_DEFENCE: [i16; 7] = [2, 1, 4, 8, 12, 5, 10];
-let FOE_AGILITY: [i16; 7] = [4, 14, 11, 12, 3, 10, 12];
-let FOE_XP: [i16; 7] = [5, 6, 11, 14, 28, 30, 200];
-let FOE_GOLD: [i16; 7] = [6, 4, 9, 12, 25, 40, 300];
+let FOE_NAMES: [text; 14] = ["Slime", "Bat", "Wolf", "Wisp", "Golem", "Bandit", "Wyrm", "Spider", "Boar", "Harpy", "Outlaw", "Red Marn", "Shade", "Yeti"];
+let FOE_IMAGE: [image; 14] = [SLIME, BAT, WOLF, WISP, GOLEM, BANDIT_ARMED, WYRM, SPIDER, BOAR, HARPY, BANDIT_ARMED, CHIEF_ARMED, SHADE, YETI];
+let FOE_WIDE: [i16; 14] = [48, 48, 64, 48, 64, 48, 96, 48, 64, 64, 48, 64, 48, 64];
+let FOE_HIGH: [i16; 14] = [40, 40, 48, 56, 64, 64, 96, 40, 48, 48, 64, 64, 56, 64];
+let FOE_HP: [i16; 14] = [12, 10, 20, 18, 40, 34, 160, 22, 24, 26, 24, 80, 44, 70];
+let FOE_ATTACK: [i16; 14] = [7, 8, 12, 10, 17, 14, 22, 13, 11, 13, 12, 16, 20, 24];
+let FOE_DEFENCE: [i16; 14] = [2, 1, 4, 8, 12, 5, 10, 5, 4, 3, 4, 6, 12, 10];
+let FOE_AGILITY: [i16; 14] = [4, 14, 11, 12, 3, 10, 12, 9, 6, 15, 9, 9, 14, 6];
+let FOE_XP: [i16; 14] = [5, 6, 11, 14, 28, 30, 200, 14, 12, 16, 16, 70, 34, 48];
+let FOE_GOLD: [i16; 14] = [6, 4, 9, 12, 25, 40, 300, 10, 8, 12, 22, 120, 24, 40];
 
 let FOE_SEATS: i16 = 3;
 
@@ -32,7 +38,7 @@ struct Foes {
 }
 let mut foes = Foes {};
 
-enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm }
+enum Group { Meadow, Woods, Wilds, Cave, Bandit, Wyrm, Peaks, Outlaws, Chief, Tundra }
 
 fn add_foe(kind: Foe) {
     if foes.size == FOE_SEATS { return; }
@@ -53,10 +59,11 @@ fn gather(group: Group) {
         Group::Meadow => {
             add_foe(Foe::Slime);
             if more > 0 { add_foe(any_of(Foe::Slime, Foe::Bat)); }
+            if more == 2 && here == Area::World { add_foe(Foe::Boar); }
         }
         Group::Woods => {
             add_foe(any_of(Foe::Bat, Foe::Wolf));
-            add_foe(any_of(Foe::Slime, Foe::Bat));
+            add_foe(any_of(Foe::Slime, Foe::Spider));
         }
         Group::Wilds => {
             add_foe(Foe::Wolf);
@@ -65,11 +72,27 @@ fn gather(group: Group) {
         }
         Group::Cave => {
             add_foe(any_of(Foe::Wisp, Foe::Golem));
-            add_foe(any_of(Foe::Bat, Foe::Wisp));
-            if more == 2 { add_foe(Foe::Bat); }
+            add_foe(any_of(Foe::Spider, Foe::Wisp));
+            if more == 2 { add_foe(Foe::Spider); }
         }
         Group::Bandit => add_foe(Foe::Bandit),
         Group::Wyrm => add_foe(Foe::Wyrm),
+        Group::Peaks => {
+            add_foe(any_of(Foe::Harpy, Foe::Wolf));
+            if more > 0 { add_foe(Foe::Harpy); }
+        }
+        Group::Outlaws => {
+            add_foe(Foe::Outlaw);
+            add_foe(Foe::Outlaw);
+        }
+        Group::Chief => {
+            add_foe(Foe::Chief);
+            add_foe(Foe::Outlaw);
+        }
+        Group::Tundra => {
+            add_foe(any_of(Foe::Shade, Foe::Yeti));
+            if more > 0 { add_foe(any_of(Foe::Shade, Foe::Wolf)); }
+        }
     }
 }
 
@@ -79,7 +102,7 @@ fn gather(group: Group) {
 let mut peace: i16 = 200;
 
 fn meet_monsters(x: i16, y: i16) {
-    if here == Area::Village || here == Area::House { return; }
+    if is_safe(here) { return; }
     let block = block_at(x, y);
     // Paths are safe; high grass is worse than a meadow, and woods are worst.
     peace -= match block {
@@ -91,9 +114,19 @@ fn meet_monsters(x: i16, y: i16) {
     if peace < 0 { run(ambush); }
 }
 
+// Nothing attacks where people live.
+fn is_safe(area: Area) -> bool {
+    match area {
+        Area::Village | Area::House | Area::Castle | Area::Haven => true,
+        _ => false,
+    }
+}
+
 // What lives where the party is.
 fn dwellers() -> Group {
     if here == Area::Cave { return Group::Cave; }
+    if here == Area::Mountains { return Group::Peaks; }
+    if here == Area::Coast { return Group::Tundra; }
     if leader[At].column > 32 { return Group::Wilds; }
     if block_at(leader[At].column, leader[At].row) == Ground::Woods { Group::Woods } else { Group::Meadow }
 }

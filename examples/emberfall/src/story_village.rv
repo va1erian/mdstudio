@@ -1,4 +1,4 @@
-// Emberfall and its houses.
+// The city of Emberfall.
 
 fn fill_village() {
     trap(5, 6, door_elder);
@@ -39,6 +39,12 @@ system flicker if here == Area::Village && view == View::Explore && is(Flag::Fla
     if flame.has(At) { flame[Sprite].frame = ((screen.ticks >> 3) % 3) as u8; }
 }
 
+// The party comes in through the gate.
+fn into_village() { warp(Area::Village, 15, 22, Dir::Up); }
+
+// The party comes out of the castle.
+fn out_of_castle() { warp(Area::Village, 15, 9, Dir::Down); }
+
 fn enter_village() {
     if is(Flag::MetElder) { return; }
     say("Emberfall. The great brazier in the square is cold.");
@@ -56,7 +62,7 @@ fn village_gate() {
         walk_party(Dir::Up);
         return;
     }
-    warp(Area::World, 14, 25, Dir::Down);
+    run(out_of_village);
 }
 
 // Sends everybody one step back.
@@ -117,147 +123,4 @@ fn guard() {
     } else {
         talk("Guard", "Three is a good number. Watch the bridge: there is a man who takes a toll.");
     }
-}
-
-// ---- Houses ----
-
-// All houses look alike inside. This is the door the party came through.
-let mut house: i16 = 0;
-
-let HOUSE_X: [i16; 4] = [5, 23, 10, 23];
-let HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
-
-fn door_elder() { go_inside(0); }
-fn door_inn() { go_inside(1); }
-fn door_shop() { go_inside(2); }
-fn door_ranger() { go_inside(3); }
-
-fn go_inside(which: i16) {
-    house = which;
-    play(DOOR);
-    warp(Area::House, 6, 10, Dir::Up);
-}
-
-fn go_outside() {
-    play(DOOR);
-    warp(Area::Village, HOUSE_X[house], HOUSE_Y[house], Dir::Down);
-}
-
-fn fill_house() {
-    trap(6, 11, go_outside);
-    trap(7, 11, go_outside);
-    match house {
-        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
-        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
-        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
-        _ => if party.size < 3 { finn() } else { none },
-    };
-    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
-}
-
-// Finn at home: a hero who has not joined yet.
-fn finn() -> Entity {
-    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
-    e[Person].look = 7;
-    e[Person].steps = 2;
-    e
-}
-
-fn elder() {
-    if is(Flag::FlameBack) {
-        talk("Elder", "Songs will be sung about you. Short ones, but still.");
-    } else if has(Item::Ember) {
-        talk("Elder", "You have it! Quick, to the brazier in the square!");
-    } else if is(Flag::MetElder) {
-        talk("Elder", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
-    } else {
-        talk("Elder", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
-        if ask("Will you bring the ember back?") {
-            talk("Elder", "Bless you. Take this for the road.");
-        } else {
-            talk("Elder", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
-        }
-        give_gold(40);
-        set(Flag::MetElder);
-    }
-}
-
-fn innkeeper() {
-    talk("Hilde", "A bed is 8 gold for all of you.");
-    if !ask("Stay for the night?") { return; }
-    if pay(8) {
-        rest();
-        talk("Hilde", "Good morning! You snore, the one with the helmet.");
-    } else {
-        talk("Hilde", "No gold, no blanket.");
-    }
-}
-
-// Where a lost fight ends.
-fn wake_up() {
-    house = 1;
-    heal_party();
-    trip.area = Area::House;
-    trip.x = 3;
-    trip.y = 4;
-    trip.dir = Dir::Down;
-    run(travel);
-    run(after_waking);
-}
-
-fn after_waking() {
-    talk("Hilde", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
-}
-
-fn merchant() {
-    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
-    shop();
-    talk("Dora", "Come back alive, dear.");
-}
-
-fn ranger() {
-    talk("Finn", "The deer are gone and my bow is bored. You are looking for the ember?");
-    if !ask("Let Finn the ranger join you?") {
-        talk("Finn", "Your loss. I will be here.");
-        return;
-    }
-    party.size = 3;
-    open_sheet("Who is Finn?");
-    roll_hero_at(2, COLUMN);
-    wait(40);
-    close(LEFT, 0, 32, 19);
-    // Someone who joins late has seen something of the world.
-    if hero.level[0] > 2 { hero.xp[2] = 60; }
-    play(LEVEL_UP);
-    say("Finn joins the party!");
-    let new = who;
-    new.remove(Solid);
-    new.remove(Talk);
-    new.add(Follows { seat: 2 });
-    walk(new, Dir::Down, 1);
-    place_with_leader(new);
-}
-
-// ---- The end ----
-
-fn ending() {
-    take(Item::Ember);
-    set(Flag::FlameBack);
-    stop_music();
-    play(FLAME);
-    for i in 0..4 { screen.fade(4); wait(6); screen.fade(15); wait(6); }
-    warp(Area::Village, 13, 10, Dir::Up);
-    run(celebrate);
-}
-
-fn celebrate() {
-    play_music(ENDING_SONG);
-    say("The brazier roars. For the first time in a year, Emberfall has a shadow again.");
-    talk("Elder", "Three hundred years more! And this time we will put a lid on it.");
-    window(LEFT + 8, 2, 16, 3);
-    centred(3, "T H E   E N D");
-    wait(200);
-    say("You can go on exploring. Thank you for playing!");
-    close(LEFT + 8, 2, 16, 3);
-    silent = true;
 }

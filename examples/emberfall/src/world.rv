@@ -6,12 +6,22 @@ let WORLD = tiles("gfx/world.png");
 let VILLAGE = tiles("gfx/village.png");
 let HOUSE = tiles("gfx/house.png");
 let CAVE = tiles("gfx/cave.png");
+let MOUNTAINS = tiles("gfx/mountains.png");
+let CASTLE = tiles("gfx/castle.png");
+let COAST = tiles("gfx/coast.png");
+let HAVEN = tiles("gfx/haven.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
 let HEROES = image("gfx/heroes.png", 24, 32);
 let VILLAGE_FOLK = image("gfx/village_folk.png", 24, 32);
 let HOUSE_FOLK = image("gfx/house_folk.png", 24, 32);
 let BANDIT = image("gfx/bandit.png", 24, 32);
+let DEN_FOLK = image("gfx/den_folk.png", 24, 32);
+let CASTLE_FOLK = image("gfx/castle_folk.png", 24, 32);
+let HAVEN_FOLK = image("gfx/haven_folk.png", 24, 32);
+let CAPTAIN = image("gfx/captain.png", 24, 32);
+let CHIEF = image("gfx/chief.png", 24, 32);
+let BOAT = image("gfx/boat.png", 24, 32);
 // Two chests and a gate; three flames, two sparkles, a spark and a hand.
 let THINGS = image("gfx/things.png", 32, 32);
 let EFFECTS = image("gfx/effects.png", 16, 16);
@@ -24,32 +34,53 @@ let SPARKLES: u8 = 3;
 let HAND: u8 = 6;
 
 // What is in video memory in each area. Windows and letters always are.
-let IN_WORLD = stage(WORLD, HEROES, BANDIT, THINGS);
-let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
+let IN_WORLD = stage(WORLD, HEROES, BANDIT, THINGS, BOAT);
+// The captain leaves the gate when the flame is back, and its fire takes the room.
+let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
+let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS);
+let IN_DEN = stage(HOUSE, HEROES, DEN_FOLK, THINGS, DIE);
+let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS);
+let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS);
+let IN_COAST = stage(COAST, HEROES, THINGS, BOAT);
+let IN_HAVEN = stage(HAVEN, HEROES, HAVEN_FOLK, THINGS);
 
 let WORLD_MAP = map("maps/world.map");
 let VILLAGE_MAP = map("maps/village.map");
 let HOUSE_MAP = map("maps/house.map");
 let CAVE_MAP = map("maps/cave.map");
+let MOUNTAINS_MAP = map("maps/mountains.map");
+let CASTLE_MAP = map("maps/castle.map");
+let COAST_MAP = map("maps/coast.map");
+let HAVEN_MAP = map("maps/haven.map");
 
-enum Area { World, Village, House, Cave }
+// In the order of `AREAS` in tools/emberfall_art/make.py. `Village` is the city of Emberfall,
+// `Coast` the land beyond the sea and `Haven` its town.
+enum Area { World, Village, House, Cave, Mountains, Castle, Coast, Haven }
 
-let AREA_MAPS: [map; 4] = [WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP];
-let AREA_STAGES: [stage; 4] = [IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE];
-let AREA_SONGS: [music; 4] = [FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG];
+let AREA_MAPS: [map; 8] = [
+    WORLD_MAP, VILLAGE_MAP, HOUSE_MAP, CAVE_MAP, MOUNTAINS_MAP, CASTLE_MAP, COAST_MAP, HAVEN_MAP,
+];
+let AREA_STAGES: [stage; 8] = [
+    IN_WORLD, IN_VILLAGE, IN_HOUSE, IN_CAVE, IN_MOUNTAINS, IN_CASTLE, IN_COAST, IN_HAVEN,
+];
+let AREA_SONGS: [music; 8] = [
+    FIELD_SONG, VILLAGE_SONG, VILLAGE_SONG, CAVE_SONG, MOUNTAIN_SONG, CASTLE_SONG, COAST_SONG, HAVEN_SONG,
+];
 // Each area can have a script for coming and one for going.
-let AREA_ENTER: [script; 4] = [enter_world, enter_village, none, enter_cave];
-let AREA_LEAVE: [script; 4] = [none, leave_village, none, leave_cave];
+let AREA_ENTER: [script; 8] = [
+    enter_world, enter_village, none, enter_cave, enter_mountains, enter_castle, enter_coast, enter_haven,
+];
+let AREA_LEAVE: [script; 8] = [none, leave_village, none, leave_cave, none, none, none, none];
 
 enum View { Nothing, Explore, Fight }
 
 let mut view: View = View::Nothing;
 let mut here: Area = Area::House;
 let mut leader: Entity = none;
-// The song that plays, so that it goes on from the village into a house.
-let mut song_of: Area = Area::World;
+// The song that plays, so that it goes on from a town into a house.
+let mut playing: music = TITLE_SONG;
 let mut silent: bool = true;
 let mut screen_shift: i16 = 0;
 // Whether the brazier of the village burns in this area.
@@ -145,6 +176,10 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
         Area::Village => fill_village(),
         Area::House => fill_house(),
         Area::Cave => fill_cave(),
+        Area::Mountains => fill_mountains(),
+        Area::Castle => fill_castle(),
+        Area::Coast => fill_coast(),
+        Area::Haven => fill_haven(),
     }
     show_area();
 }
@@ -167,20 +202,28 @@ fn seat_look(seat: i16) -> i16 {
 
 // Draws the area again and plays its song. The screen is dark meanwhile.
 fn show_area() {
-    screen.stage(AREA_STAGES[here]);
+    screen.stage(area_stage());
     screen.backdrop(color(0, 0, 0));
     aim_camera();
     scroll_area();
     draw_area();
     view = View::Explore;
-    let same = song_of == here || is_home(song_of) && is_home(here);
-    if silent || !same { play_music(AREA_SONGS[here]); }
-    song_of = here;
+    let song = song_here();
+    if silent || song != playing { play_music(song); }
+    playing = song;
     silent = false;
 }
 
-fn is_home(area: Area) -> bool {
-    area == Area::Village || area == Area::House
+// The song of this area; the houses of a town have that of the town, so that it goes on.
+fn song_here() -> music {
+    if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
+}
+
+// What is in video memory here. The houses from `DEN_HOUSES` on have other people.
+fn area_stage() -> stage {
+    if here == Area::House && house >= DEN_HOUSES { return IN_DEN; }
+    if here == Area::Village && is(Flag::FlameBack) { return IN_LIT_VILLAGE; }
+    AREA_STAGES[here]
 }
 
 // ---- The camera ----
@@ -210,6 +253,10 @@ fn area_tile(cell: i16) -> tile {
         Area::Village => VILLAGE.at(cell),
         Area::House => HOUSE.at(cell),
         Area::Cave => CAVE.at(cell),
+        Area::Mountains => MOUNTAINS.at(cell),
+        Area::Castle => CASTLE.at(cell),
+        Area::Coast => COAST.at(cell),
+        Area::Haven => HAVEN.at(cell),
     }
 }
 

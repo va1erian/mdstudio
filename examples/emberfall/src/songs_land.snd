@@ -1,0 +1,7 @@
+// The songs of the mountains, the castle and the land beyond the sea.
+
+music MOUNTAIN_SONG { speed: 9, track { instrument: brass, volume: 12, notes: "A4 - C5 - E5 - - -" } }
+music CASTLE_SONG { speed: 12, track { instrument: brass, volume: 12, notes: "C5 - E5 - G5 - - -" } }
+music COAST_SONG { speed: 12, track { instrument: flute, volume: 12, notes: "D5 - F5 - A5 - - -" } }
+music HAVEN_SONG { speed: 14, track { instrument: flute, volume: 12, notes: "D5 - A4 - F4 - - -" } }
+music SEA_SONG { speed: 10, track { instrument: flute, volume: 12, notes: "G4 - B4 - D5 - - -" } }

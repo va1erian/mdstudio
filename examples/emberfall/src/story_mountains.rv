@@ -1,0 +1,7 @@
+// The mountains in the north, and the camp of the bandits.
+
+fn into_mountains() { warp(Area::Mountains, 6, 10, Dir::Up); }
+
+fn fill_mountains() { trap(6, 11, out_of_mountains); }
+
+fn enter_mountains() {}

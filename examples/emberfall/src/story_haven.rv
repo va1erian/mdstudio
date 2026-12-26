@@ -1,0 +1,14 @@
+// Haven, a town beyond the sea that has lost its fire too.
+
+fn into_haven() { warp(Area::Haven, 6, 10, Dir::Up); }
+
+fn fill_haven() { trap(6, 11, out_of_haven); }
+
+fn enter_haven() {}
+
+// From a house, back before its door.
+fn back_to_haven() { warp(Area::Haven, 6, 10, Dir::Up); }
+
+fn fill_haven_house() {}
+
+fn after_waking_in_haven() {}

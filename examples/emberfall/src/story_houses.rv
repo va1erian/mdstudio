@@ -1,0 +1,137 @@
+// The houses of Emberfall, and what all houses share.
+
+// All houses look alike inside. This is the door the party came through: that of the
+// elder, the inn, the shop, the ranger and the dice den, and from `HAVEN_HOUSES` on those
+// of Haven, in `story_haven.rv`.
+let mut house: i16 = 0;
+// From this one on the people are those of `DEN_FOLK`.
+let DEN_HOUSES: i16 = 4;
+let HAVEN_HOUSES: i16 = 8;
+
+let HOUSE_X: [i16; 4] = [5, 23, 10, 23];
+let HOUSE_Y: [i16; 4] = [7, 7, 19, 19];
+
+fn door_elder() { go_inside(0); }
+fn door_inn() { go_inside(1); }
+fn door_shop() { go_inside(2); }
+fn door_ranger() { go_inside(3); }
+
+fn go_inside(which: i16) {
+    house = which;
+    play(DOOR);
+    warp(Area::House, 6, 10, Dir::Up);
+}
+
+fn go_outside() {
+    play(DOOR);
+    if house >= HAVEN_HOUSES {
+        run(back_to_haven);
+    } else {
+        warp(Area::Village, HOUSE_X[house], HOUSE_Y[house], Dir::Down);
+    }
+}
+
+fn fill_house() {
+    trap(6, 11, go_outside);
+    trap(7, 11, go_outside);
+    if house >= HAVEN_HOUSES { fill_haven_house(); } else { fill_city_house(); }
+}
+
+fn fill_city_house() {
+    match house {
+        0 => person(HOUSE_FOLK, 0, 6, 5, Dir::Down, elder),
+        1 => person(HOUSE_FOLK, 1, 6, 5, Dir::Down, innkeeper),
+        2 => person(HOUSE_FOLK, 2, 6, 5, Dir::Down, merchant),
+        _ => if party.size < 3 { finn() } else { none },
+    };
+    if house == 3 { chest(10, 8, Item::Herb, 0, Flag::ChestHouse); }
+}
+
+// Finn at home: a hero who has not joined yet.
+fn finn() -> Entity {
+    let e = person(HEROES, 0, 7, 8, Dir::Down, ranger);
+    e[Person].look = 7;
+    e[Person].steps = 2;
+    e
+}
+
+fn elder() {
+    if is(Flag::FlameBack) {
+        talk("Elder", "Songs will be sung about you. Short ones, but still.");
+    } else if has(Item::Ember) {
+        talk("Elder", "You have it! Quick, to the brazier in the square!");
+    } else if is(Flag::MetElder) {
+        talk("Elder", "The wyrm sleeps in the cave beyond the river. Follow the road to the east.");
+    } else {
+        talk("Elder", "So you came. A wyrm has swallowed our flame. It sleeps in a cave, far in the east, behind the river.");
+        if ask("Will you bring the ember back?") {
+            talk("Elder", "Bless you. Take this for the road.");
+        } else {
+            talk("Elder", "Ha! That is what the last heroes said, too. Take this, and think about it on the way.");
+        }
+        give_gold(40);
+        set(Flag::MetElder);
+    }
+}
+
+fn innkeeper() {
+    talk("Hilde", "A bed is 8 gold for all of you.");
+    if !ask("Stay for the night?") { return; }
+    if pay(8) {
+        rest();
+        talk("Hilde", "Good morning! You snore, the one with the helmet.");
+    } else {
+        talk("Hilde", "No gold, no blanket.");
+    }
+}
+
+// Where a lost fight ends.
+fn wake_up() {
+    house = if beyond_the_sea() { HAVEN_HOUSES } else { 1 };
+    heal_party();
+    trip.area = Area::House;
+    trip.x = 3;
+    trip.y = 4;
+    trip.dir = Dir::Down;
+    run(travel);
+    run(after_waking);
+}
+
+// The inn of Haven is nearer to these.
+fn beyond_the_sea() -> bool {
+    here == Area::Coast || here == Area::Haven || here == Area::House && house >= HAVEN_HOUSES
+}
+
+fn after_waking() {
+    if house >= HAVEN_HOUSES { after_waking_in_haven(); return; }
+    talk("Hilde", "You are awake! A traveller found you on the road. Half of your gold was gone already...");
+}
+
+fn merchant() {
+    talk("Dora", "Everything a hero needs. Remember to put it on: Equip, in your bag.");
+    shop();
+    talk("Dora", "Come back alive, dear.");
+}
+
+fn ranger() {
+    talk("Finn", "The deer are gone and my bow is bored. You are looking for the ember?");
+    if !ask("Let Finn the ranger join you?") {
+        talk("Finn", "Your loss. I will be here.");
+        return;
+    }
+    party.size = 3;
+    open_sheet("Who is Finn?");
+    roll_hero_at(2, COLUMN);
+    wait(40);
+    close(LEFT, 0, 32, 19);
+    // Someone who joins late has seen something of the world.
+    if hero.level[0] > 2 { hero.xp[2] = 60; }
+    play(LEVEL_UP);
+    say("Finn joins the party!");
+    let new = who;
+    new.remove(Solid);
+    new.remove(Talk);
+    new.add(Follows { seat: 2 });
+    walk(new, Dir::Down, 1);
+    place_with_leader(new);
+}

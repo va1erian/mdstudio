@@ -95,7 +95,9 @@ pub struct FunctionInfo {
 /// machine plays them by itself.
 pub struct Pools {
     pub text: TableId,
+    /// The size and the blocks of each map, and the cells of the blocks; see `maps.rs`.
     pub maps: TableId,
+    pub blocks: TableId,
     pub notes: TableId,
     pub cells: TableId,
     /// Where the lines of gradients and waves are; see `raster.rs`.

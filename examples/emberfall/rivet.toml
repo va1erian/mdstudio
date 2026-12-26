@@ -1,6 +1,6 @@
 title = "Emberfall"
 author = "BitStudio"
-entities = 48
+entities = 64
 
 [font]
 file = "gfx/font.png"

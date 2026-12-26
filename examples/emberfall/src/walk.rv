@@ -6,16 +6,16 @@ let DIR_X: [i16; 4] = [0, 0, -1, 1];
 let DIR_Y: [i16; 4] = [1, -1, 0, 0];
 let DIR_LOOK: [u8; 4] = [0, 2, 4, 4];
 
-enum Ground { Open, Path, Tall, Woods, Door, Closed, Counter }
+enum Ground { Open, Path, Tall, Woods, Door, Water, Closed, Counter }
 
-let GROUNDS: i16 = 7;
-let GROUND_KINDS: [Ground; 7] = [
+let GROUNDS: i16 = 8;
+let GROUND_KINDS: [Ground; 8] = [
     Ground::Open, Ground::Path, Ground::Tall, Ground::Woods,
-    Ground::Door, Ground::Closed, Ground::Counter,
+    Ground::Door, Ground::Water, Ground::Closed, Ground::Counter,
 ];
 
 // Which kinds of ground can be walked on.
-let OPEN: [bool; 7] = [true, true, true, true, true, false, false];
+let OPEN: [bool; 8] = [true, true, true, true, true, false, false, false];
 
 // Whether the leader is on the way to a cell.
 let mut stepping: bool = false;

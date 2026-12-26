@@ -10,7 +10,7 @@ from village import cells, grounds, meadow
 
 GROUND = {
     ".": "open", "*": "open", "n": "open", ":": "open", "V": "open", "O": "open",
-    "-": "path", "=": "path", "i": "tall", "W": "woods",
+    "-": "path", "=": "path", "i": "tall", "W": "woods", "~": "water",
 }
 PLACES = {"O": "cave_mouth", "V": "hamlet", "u": "shrine", "s": "sign"}
 # Cells that stay open even if something high is before them.

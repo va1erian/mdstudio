@@ -1,8 +1,8 @@
-// The land between the village and the cave, and the cave itself.
+// The open land between the city, the mountains and the cave.
 
 fn fill_world() {
-    trap(14, 24, to_village);
-    trap(52, 11, to_cave);
+    trap(14, 24, into_village);
+    trap(52, 11, cave_mouth);
     spot(16, 25, road_sign);
     spot(20, 8, shrine);
     chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
@@ -12,9 +12,14 @@ fn fill_world() {
 
 fn enter_world() {}
 
-fn to_village() { warp(Area::Village, 15, 22, Dir::Up); }
+// Where the party comes out of the other areas.
+fn out_of_village() { warp(Area::World, 14, 25, Dir::Down); }
 
-fn to_cave() { warp(Area::Cave, 18, 21, Dir::Up); }
+fn out_of_cave() { warp(Area::World, 52, 12, Dir::Down); }
+
+fn out_of_mountains() { warp(Area::World, 14, 25, Dir::Down); }
+
+fn cave_mouth() { run(into_cave); }
 
 fn road_sign() {
     say("West of the river: Emberfall. East: do not go east.");
@@ -46,70 +51,4 @@ fn bandit() {
     walk(who, Dir::Right, 2);
     vanish(who);
     give(Item::Herb);
-}
-
-// ---- The cave ----
-
-fn fill_cave() {
-    trap(18, 22, out_of_cave);
-    chest(2, 17, Item::Nothing, 45, Flag::ChestCave);
-    chest(5, 5, Item::Key, 0, Flag::ChestKey);
-    chest(24, 18, Item::Mail, 0, Flag::ChestDeep);
-    if !is(Flag::GateOpen) { thing(2, 21, 9, gate); }
-    if !is(Flag::WyrmBeaten) {
-        // The wyrm is larger than its cell.
-        spawn(
-            Pos { x: -64.0, y: 0.0 },
-            Sprite { image: WYRM_ASLEEP },
-            Depth { feet: 64 },
-            At { x: 312, y: 48, column: 21, row: 6 },
-            Solid,
-            Talk { what: wyrm },
-        );
-    }
-    spot(18, 4, altar);
-}
-
-fn enter_cave() {
-    if !is(Flag::GateOpen) { say("Cold air. Something large is breathing, far away."); }
-}
-
-fn leave_cave() {
-    if has(Item::Ember) { say("The ember glows in your bag. Time to go home."); }
-}
-
-fn out_of_cave() { warp(Area::World, 52, 12, Dir::Down); }
-
-fn gate() {
-    if !has(Item::Key) {
-        say("An iron gate, and it is locked.");
-        return;
-    }
-    say("The key turns with a scream.");
-    take(Item::Key);
-    set(Flag::GateOpen);
-    play(DOOR);
-    vanish(who);
-}
-
-fn wyrm() {
-    talk("Wyrm", "Little sparks... I ate a fire, and I am still cold.");
-    if !ask("Attack the wyrm?") { return; }
-    if !battle(Group::Wyrm) { return; }
-    set(Flag::WyrmBeaten);
-    shake(40);
-    vanish(who);
-    say("The wyrm crumbles to ash. In the ash, something glows.");
-    give(Item::Ember);
-    heal_party();
-    say("Its warmth heals every wound.");
-    give(Item::Emberblade);
-}
-
-fn altar() {
-    if is(Flag::WyrmBeaten) {
-        say("Old letters: Fire is only lent.");
-    } else {
-        say("You cannot reach it past the wyrm.");
-    }
 }

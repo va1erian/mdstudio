@@ -99,7 +99,7 @@ fn pick_hero() -> i16 {
 
 // ---- Lists ----
 
-let mut lines: [u8; 13] = [0; 13];
+let mut lines: [u8; 21] = [0; 21];
 
 // The bag is shown in two columns, which hold every kind of item.
 let BAG_LINES: i16 = 6;
@@ -145,9 +145,10 @@ fn item_of(i: i16) -> Item {
     ALL_ITEMS[i]
 }
 
-let ALL_ITEMS: [Item; 13] = [
+let ALL_ITEMS: [Item; 21] = [
     Item::Nothing, Item::Herb, Item::Dew, Item::Firepot, Item::Bell, Item::Dagger, Item::Staff,
     Item::Sword, Item::Emberblade, Item::Tunic, Item::Mail, Item::Key, Item::Ember,
+    Item::Tonic, Item::Bomb, Item::Axe, Item::Pike, Item::Cloak, Item::Plate, Item::Letter, Item::Deed,
 ];
 
 let ALL_SPELLS: [Spell; 3] = [Spell::Mend, Spell::Flame, Spell::Quake];
