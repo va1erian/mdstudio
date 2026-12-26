@@ -53,6 +53,11 @@ written**: `main.rv` first, then the other files by name.
 Every value is a plain number inside, so all of them can be stored, passed and
 compared. There are no references, no heap and no strings built at run time.
 
+A text in the source has at most 255 characters, all of them ASCII. All texts of a
+program together take at most 160 KiB, and the same text written twice is stored
+once. Each takes a byte more than it has characters, and those that no longer fit
+in the first 32 KiB up to 3 more.
+
 `let` infers its type. A whole number adapts to what is expected of it (`1` is a
 `fix` next to a `fix`) and is an `i16` when nothing is. Other conversions are
 written `as`. Converting a `fix` to an integer rounds down.
