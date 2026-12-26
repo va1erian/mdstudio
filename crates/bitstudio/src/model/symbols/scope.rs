@@ -64,7 +64,12 @@ impl Search<'_> {
             Item::Function(function) => {
                 // The names in an event's declaration are used nowhere.
                 let scope = function.body.as_ref().map_or(Span::default(), |b| b.span);
+                // `@place` can use them to say how the map editor shows it.
+                let look = function.placed.as_ref().and_then(|p| p.look.as_ref());
                 for param in &function.params {
+                    for shown in look.into_iter().flatten() {
+                        self.bind(&param.name, shown.span, scalar(&param.ty));
+                    }
                     self.bind(&param.name, scope, scalar(&param.ty));
                 }
                 if let Some(body) = &function.body {
@@ -237,5 +242,7 @@ mod tests {
             Some("e: Entity, Ball) { g(e); } }")
         );
         assert!(line("on hit(x, y) { g(^y); }").is_some());
+        let shown = "@place(A[^n]) fn f(x: i16, y: i16, n: u8) { }";
+        assert_eq!(line(shown).as_deref(), Some("n: u8) { }"));
     }
 }

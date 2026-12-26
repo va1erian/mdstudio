@@ -195,20 +195,16 @@ fn lie(x: i16, y: i16) -> i16 {
 }
 
 fn show_things() {
-    let right = view.x + screen.width + 16;
-    let mut i = near_cell;
     let frame = ((screen.ticks >> 3) & 3) as u8;
-    while i < CELLS && CELL_X[i] < right {
-        if !taken[i] { screen.draw(CELL, frame, CELL_X[i] - 8 - view.x, CELL_Y[i] - 8 - view.y, 0); }
-        i += 1;
-    }
-    for i in near_drone..far_drone {
-        if !broken[i] {
-            screen.draw(DRONE, ((screen.ticks >> 2) & 1) as u8, drone_x(i) - 12 - view.x, drone_y(i) - 12 - view.y, 0);
+    let flap = ((screen.ticks >> 2) & 1) as u8;
+    for (one: Entity, item: Item) {
+        match item.kind {
+            Kind::Cell => screen.draw(CELL, frame, item.x - 8 - view.x, item.y - 8 - view.y, 0),
+            Kind::Drone => screen.draw(DRONE, flap, drone_x(one) - 12 - view.x, drone_y(one) - 12 - view.y, 0),
+            Kind::Beacon => {
+                let lit: u8 = if item.number <= game.beacon { 1 } else { 0 };
+                screen.draw(BEACON, lit, item.x - 8 - view.x, item.y - 21 - view.y, 0);
+            },
         }
-    }
-    for i in 0..BEACONS {
-        let x = BEACON_X[i] - 8 - view.x;
-        if x > -16 && x < screen.width { screen.draw(BEACON, if i < game.beacon { 1 } else { 0 }, x, BEACON_Y[i] - 21 - view.y, 0); }
     }
 }

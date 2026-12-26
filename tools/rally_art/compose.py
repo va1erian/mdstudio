@@ -8,6 +8,7 @@ from PIL import Image
 
 import inks as colors
 import layout
+import levels
 import signs
 import title
 from space import (CAR_AT, CAR_DOWN, CAR_UP, CAR_WIDE, CELL, DUST_FRAMES, DUST_SIDE, HEADINGS,
@@ -296,19 +297,16 @@ def write(renders_in: pathlib.Path, project: pathlib.Path) -> None:
         (project / folder).mkdir(parents=True, exist_ok=True)
     for name, picture in pictures.items():
         Image.fromarray(picture).save(project / "gfx" / f"{name}.png", optimize=True)
-    _write_map(project / "maps/world.map", numbers, "the block in each square of the world")
-    _write_map(project / "maps/surface.map", floors,
-               f"in each block {EARTH} road, {GRASS} grass, {SOLID} what stops a car")
+    levels.write(project / "maps/world.map",
+                 ["Made by tools/rally_art: the block in each square of the world.",
+                  "tiles gfx/land.png", f"block {CELL}"], numbers)
+    levels.write(project / "maps/surface.map",
+                 [f"Made by tools/rally_art: in each block {EARTH} road, {GRASS} grass, "
+                  f"{SOLID} what stops a car."], floors)
     # Most of the world is grass.
     plain = np.bincount(numbers.ravel()).argmax()
     _write_track(project / "src/track.rv", land.shape[0] // 2 * land.shape[1] // TILE ** 2, plain,
                  [bool(top[..., 3].any()) for top in _parts(land[len(land) // 2:], different)])
-
-
-def _write_map(path: pathlib.Path, numbers: np.ndarray, what: str) -> None:
-    lines = [f"# Made by tools/rally_art: {what}.", f"map {numbers.shape[1]} {numbers.shape[0]}",
-             *(" ".join(map(str, row)) for row in numbers)]
-    path.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
 
 
 def _write_track(path: pathlib.Path, tops: int, plain: int, high: list[bool]) -> None:

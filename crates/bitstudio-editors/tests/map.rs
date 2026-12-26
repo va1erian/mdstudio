@@ -2,140 +2,17 @@
 
 mod common;
 
-use std::cell::RefCell;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use bitstudio_editors::map::Tool;
-use bitstudio_editors::{MapFile, MapMsg, MapView, MapWindow, MapWindowMsg, open_map};
-use common::{capture, child, level, project, snapshot_path, tile_pixel, with_host, write_picture};
+use bitstudio_editors::{MapMsg, MapWindowMsg, open_map};
+use common::driver::{Driver, drive, drive_in, saved_map};
+use common::{capture, child, level, project, tile_pixel, with_host, write_picture};
 use rivet_assets::Map;
-use xui_canvas::snapshot::{Snapshot, SnapshotError, Stage, render_with};
-use xui_core::app::{App, Ui};
-use xui_core::backend::{BackendError, Event};
+use xui_core::Theme;
+use xui_core::backend::Event;
 use xui_core::message::{Key, Modifiers, MouseButton};
 use xui_core::widget::TaskDialogAction;
-use xui_core::{Dip, Theme};
-
-type Window = Rc<RefCell<Option<MapWindow>>>;
-
-/// Lets a test ask the running window where things are.
-struct Shared(Window);
-
-impl App for Shared {
-    type Msg = MapWindowMsg;
-
-    fn update(&mut self, msg: MapWindowMsg, ui: &mut Ui<MapWindowMsg>) {
-        if let Some(window) = self.0.borrow_mut().as_mut() {
-            window.update(msg, ui);
-        }
-    }
-}
-
-struct Driver<'a, 'b> {
-    stage: &'a Stage<'b, MapWindowMsg>,
-    window: Window,
-}
-
-impl Driver<'_, '_> {
-    fn view<T>(&self, ask: impl FnOnce(&MapView<MapWindowMsg>) -> T) -> T {
-        ask(self.window.borrow().as_ref().unwrap().view())
-    }
-
-    fn cell(&self, x: u16, y: u16) -> (i32, i32) {
-        self.view(|view| view.cell_point(self.stage.ui(), x, y))
-            .unwrap_or_else(|| panic!("cell {x},{y} is not on screen"))
-    }
-
-    fn tile(&self, x: u16, y: u16) -> (i32, i32) {
-        self.view(|view| view.palette_point(self.stage.ui(), x, y))
-            .unwrap_or_else(|| panic!("tile {x},{y} is not on screen"))
-    }
-
-    fn drag(&self, button: MouseButton, from: (i32, i32), to: (i32, i32)) {
-        let modifiers = Modifiers::NONE;
-        let (x, y) = from;
-        self.stage.inject(Event::MouseDown {
-            x,
-            y,
-            button,
-            modifiers,
-        });
-        let (x, y) = to;
-        self.stage.inject(Event::MouseMove { x, y, modifiers });
-        self.stage.inject(Event::MouseUp {
-            x,
-            y,
-            button,
-            modifiers,
-        });
-    }
-
-    fn click(&self, at: (i32, i32)) {
-        self.drag(MouseButton::Left, at, at);
-    }
-
-    fn send(&self, msg: MapMsg) {
-        self.stage.emit(MapWindowMsg::View(msg));
-    }
-}
-
-/// Runs `script` against a window on `maps/level.map` of `root`, returning the
-/// paths reported saved.
-fn drive(
-    root: &Path,
-    theme: Theme,
-    shot: Option<String>,
-    script: impl FnOnce(&Driver<'_, '_>) + 'static,
-) -> Vec<PathBuf> {
-    drive_in(Dip(1100.0), Dip(720.0), root, theme, shot, script)
-}
-
-/// Like [`drive`], in a window of this size.
-fn drive_in(
-    width: Dip,
-    height: Dip,
-    root: &Path,
-    theme: Theme,
-    shot: Option<String>,
-    script: impl FnOnce(&Driver<'_, '_>) + 'static,
-) -> Vec<PathBuf> {
-    let saves: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
-    let window: Window = Rc::default();
-    let file = MapFile::load(root, root.join("maps/level.map")).unwrap();
-    let (report, slot, driven) = (Rc::clone(&saves), Rc::clone(&window), Rc::clone(&window));
-    let outcome = render_with(
-        Snapshot::new(width, height).theme(theme),
-        move |ui| {
-            let built = MapWindow::build(ui, file, move |path| {
-                report.borrow_mut().push(path.to_path_buf());
-            })
-            .map_err(|error| BackendError::Other(error.to_string()))?;
-            *slot.borrow_mut() = Some(built);
-            Ok(Shared(slot))
-        },
-        move |stage| {
-            // A first frame, so that the grids know their sizes.
-            stage.ui().capture().unwrap();
-            script(&Driver {
-                stage,
-                window: driven,
-            });
-        },
-    );
-    match (outcome, shot) {
-        (Ok(image), Some(name)) => image.save_png(snapshot_path(&name)).unwrap(),
-        (Ok(_) | Err(SnapshotError::NoFrame), None) => {}
-        (outcome, _) => panic!("{outcome:?}"),
-    }
-
-    saves.borrow().clone()
-}
-
-fn saved_map(root: &Path) -> Map {
-    Map::parse(&fs::read_to_string(root.join("maps/level.map")).unwrap()).unwrap()
-}
 
 #[test]
 fn pencil_palette_stamp_save_and_undo() {
@@ -249,8 +126,8 @@ fn the_tile_palette_is_large_on_a_large_screen_and_zooms() {
     });
     assert_eq!(saved_map(&root).get(2, 2), Some(4));
     let shot = Some("map-4k.png".to_string());
-    let (width, height) = (Dip(3840.0), Dip(2160.0));
-    drive_in(width, height, &root, Theme::dark(), shot, move |driver| {
+    let (size, map) = ((3840.0, 2160.0), "maps/level.map");
+    drive_in(size, &root, map, Theme::dark(), shot, move |driver| {
         assert!(tile(driver) >= 88, "{}", tile(driver));
     });
 }

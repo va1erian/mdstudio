@@ -5,29 +5,39 @@ use std::path::{Path, PathBuf};
 
 use crate::EditorError;
 
-/// The most pictures listed, so a huge folder cannot stall the editor.
-const MAX_PICTURES: usize = 500;
+/// The most files listed, so a huge folder cannot stall the editor.
+const MAX_FILES: usize = 500;
 
-/// The deepest folder searched for pictures.
+/// The deepest folder searched.
 const MAX_DEPTH: usize = 8;
 
 /// Every PNG under `root`, relative to it with `/` separators, sorted.
 /// Hidden folders and build output are skipped.
 pub fn pictures(root: &Path) -> Vec<String> {
     let mut found = Vec::new();
-    search(root, "", 0, &mut found);
+    search(root, "", 0, ".png", &mut found);
     found.sort();
     found
 }
 
-fn search(folder: &Path, prefix: &str, depth: usize, found: &mut Vec<String>) {
+/// The texts of the code files in `src` under `root`, by name. Files that
+/// cannot be read are left out: the compiler reports them.
+pub(crate) fn sources(root: &Path) -> Vec<String> {
+    let (root, mut found) = (root.join("src"), Vec::new());
+    search(&root, "", 0, ".rv", &mut found);
+    found.sort();
+    let texts = found.iter().map(|name| fs::read_to_string(root.join(name)));
+    texts.filter_map(Result::ok).collect()
+}
+
+fn search(folder: &Path, prefix: &str, depth: usize, ending: &str, found: &mut Vec<String>) {
     let Ok(entries) = fs::read_dir(folder) else {
         return;
     };
     let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
-        if found.len() >= MAX_PICTURES {
+        if found.len() >= MAX_FILES {
             return;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -39,9 +49,9 @@ fn search(folder: &Path, prefix: &str, depth: usize, found: &mut Vec<String>) {
             let skipped = name.starts_with('.') || name == "build" || name == "target";
             if !skipped && depth < MAX_DEPTH {
                 let prefix = format!("{prefix}{name}/");
-                search(&entry.path(), &prefix, depth + 1, found);
+                search(&entry.path(), &prefix, depth + 1, ending, found);
             }
-        } else if name.to_ascii_lowercase().ends_with(".png") {
+        } else if name.to_ascii_lowercase().ends_with(ending) {
             found.push(format!("{prefix}{name}"));
         }
     }

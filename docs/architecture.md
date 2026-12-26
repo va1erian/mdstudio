@@ -29,7 +29,7 @@ an IDE around them.
 | `rivet-screen` | Where the picture goes in a window, and the shader that draws it there |
 | `rivet-web` | The PC machine as WebAssembly, and the page around it that a web game is attached to |
 | `bitstudio` | The IDE: projects, code editor, checks and builds on threads, the game view |
-| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and tile maps |
+| `bitstudio-editors` | The IDE's asset editors: pictures (`xui-paint` bound to a PNG file) and levels: tile maps and the things in them |
 | `bitstudio-sound` | The IDE's songs and effects: reading them, their piano roll, hearing them on every machine |
 | `xui-paint` | The picture editor itself: layers, selections, paint tools, undo |
 
@@ -301,6 +301,13 @@ is run or exported otherwise is the same with and without a debugger.
 - **Maps**, and pictures moved out of their tab, have windows of their own
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps.
+- **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
+  The compiler (`things.rs`) checks them against the functions with `@place` and turns
+  them into tables sorted by x, which `prelude/things.rv` walks as the camera
+  moves. The map editor reads the same functions with the parser alone
+  (`map/catalog.rs`), so that it shows kinds even while other code has mistakes,
+  and works out their pictures from constants. Its camera tool decides who is there
+  by the rule of the prelude, for things that have not moved.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,
   over the same document. A check also reads a `Book`: every `sound` and `music`

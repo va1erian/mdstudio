@@ -26,6 +26,7 @@ mod raster;
 pub mod settings;
 mod sound;
 mod structs;
+mod things;
 mod trees;
 mod types;
 
@@ -93,6 +94,7 @@ macro_rules! prelude {
 
 prelude!(
     "entities.rv",
+    "things.rv",
     "frames.rv",
     "playfields.rv",
     "letters.rv",

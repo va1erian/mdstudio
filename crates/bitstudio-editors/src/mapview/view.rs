@@ -1,21 +1,24 @@
 //! [`MapView`]: the map editor as a piece of a window's layout.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use rivet_assets::{Map, Thing};
 use xui_core::Px;
 use xui_core::app::Ui;
 use xui_core::arrange::{Handle, Layout};
 use xui_core::backend::WidgetId;
 use xui_core::geometry::Rect;
 use xui_core::message::{Key, Modifiers};
-use xui_core::widget::{HasText, NumberField, StatusBar, ToggleButton};
+use xui_core::widget::{HasText, NumberField, ToggleButton};
 
+use super::fields::ThingMsg;
 use super::file::MapFile;
 use super::layout::{self, Handles};
 use super::pane::{Pane, Pointer};
 use super::state::{Guide, State};
+use super::status::write_status;
 use super::surface::Surface;
 use crate::map::{Camera, Tool};
 
@@ -44,7 +47,11 @@ pub enum MapMsg {
     TileSet(usize),
     /// Give the map the size in the two fields.
     Resize,
-    /// Read the tile set again, after its picture changed on disk.
+    /// Choose the side of a tile, by its place in `Map::BLOCKS`.
+    Block(usize),
+    /// Something of the things tool.
+    Thing(ThingMsg),
+    /// Read the pictures and the code again, after they changed on disk.
     ReloadTiles,
     /// The pointer did something on the map.
     Canvas(Pointer),
@@ -53,7 +60,8 @@ pub enum MapMsg {
 }
 
 /// The keyboard shortcuts of the map editor: Ctrl+S, Ctrl+Z, Ctrl+Y or
-/// Ctrl+Shift+Z, Ctrl+plus and Ctrl+minus, and P, R, F, E and I for the tools.
+/// Ctrl+Shift+Z, Ctrl+plus and Ctrl+minus, P, R, F, E, I, T and C for the tools,
+/// the arrow keys to move the chosen thing or the camera, and Delete.
 ///
 /// [`open_map`](super::open_map) wires them itself. A host that embeds a
 /// [`MapView`] calls this from its own key hook while the map has the keyboard.
@@ -84,9 +92,22 @@ pub fn map_shortcut(key: Key, modifiers: Modifiers) -> Option<MapMsg> {
         Key::F => Tool::Fill,
         Key::E => Tool::Eraser,
         Key::I => Tool::Picker,
-        _ => return None,
+        Key::T => Tool::Things,
+        Key::C => Tool::Camera,
+        _ => return level_key(key).map(MapMsg::Thing),
     };
     Some(MapMsg::Tool(tool))
+}
+
+fn level_key(key: Key) -> Option<ThingMsg> {
+    Some(match key {
+        Key::LEFT => ThingMsg::Nudge(-1, 0),
+        Key::RIGHT => ThingMsg::Nudge(1, 0),
+        Key::UP => ThingMsg::Nudge(0, -1),
+        Key::DOWN => ThingMsg::Nudge(0, 1),
+        Key::DELETE => ThingMsg::Delete,
+        _ => return None,
+    })
 }
 
 /// The hook told about each save.
@@ -99,7 +120,7 @@ pub(super) type OnSaved = Rc<dyn Fn(&Path)>;
 /// [`update`](MapView::update).
 pub struct MapView<M: 'static> {
     pub(super) state: Rc<RefCell<State>>,
-    handles: Handles<M>,
+    pub(super) handles: Handles<M>,
     pub(super) path: PathBuf,
     pictures: Vec<String>,
     pub(super) on_saved: OnSaved,
@@ -110,6 +131,10 @@ pub struct MapView<M: 'static> {
     /// The map size last written into the size fields, so that typing in them
     /// is not undone by the next message.
     pub(super) sized: (u16, u16),
+    /// The things whose kinds were last counted in the list.
+    pub(super) shown_things: RefCell<Vec<Thing>>,
+    /// `Level::fields` when the fields were last written.
+    pub(super) shown_fields: Cell<u64>,
 }
 
 impl<M: 'static> MapView<M> {
@@ -134,6 +159,8 @@ impl<M: 'static> MapView<M> {
             disk: file.disk,
             conflict: false,
             sized: (0, 0),
+            shown_things: RefCell::default(),
+            shown_fields: Cell::new(0),
         };
         (view, layout)
     }
@@ -154,7 +181,7 @@ impl<M: 'static> MapView<M> {
     }
 
     /// Where on the window a widget of the tile panel is.
-    fn in_panel(&self, ui: &Ui<M>, id: WidgetId) -> Option<Rect> {
+    pub(super) fn in_panel(&self, ui: &Ui<M>, id: WidgetId) -> Option<Rect> {
         let split = ui.bounds(self.handles.split.try_get()?.id());
         Some(moved(ui.bounds(id), split.left, split.top))
     }
@@ -175,6 +202,17 @@ impl<M: 'static> MapView<M> {
         let state = self.state.borrow();
         let camera = state.map.camera;
         inside(&state.map, camera, (x, y)).map(|(x, y)| (bounds.left + x, bounds.top + y))
+    }
+
+    /// Where on the window the pixel `x`, `y` of the level is drawn. `None` as
+    /// for [`cell_point`](MapView::cell_point).
+    pub fn spot_point(&self, ui: &Ui<M>, x: i32, y: i32) -> Option<(i32, i32)> {
+        let bounds = self.canvas_bounds(ui)?;
+        let state = self.state.borrow();
+        let (x, y) = state.map.camera.spot_position((x, y));
+        let (width, height) = state.map.view();
+        let shown = (0..width).contains(&x) && (0..height).contains(&y);
+        shown.then_some((bounds.left + x, bounds.top + y))
     }
 
     /// Where on the window the middle of tile `x`, `y` of the palette is.
@@ -231,22 +269,16 @@ impl<M: 'static> MapView<M> {
         {
             ui.focus(canvas.id());
         }
+        if matches!(msg, MapMsg::Save | MapMsg::Canvas(Pointer::Down { .. })) {
+            self.finish_typing(ui);
+        }
         let mut wants_save = false;
         {
             let mut state = self.state.borrow_mut();
             let state = &mut *state;
-            let tiles_before = state.editor.document.map().tiles.clone();
             match msg {
                 MapMsg::Tool(tool) => state.set_tool(tool),
-                MapMsg::Undo | MapMsg::Redo => {
-                    state.finish_drag();
-                    if msg == MapMsg::Undo {
-                        state.editor.document.undo();
-                    } else {
-                        state.editor.document.redo();
-                    }
-                    state.follow_document(tiles_before);
-                }
+                MapMsg::Undo | MapMsg::Redo => state.step_back(msg == MapMsg::Redo),
                 MapMsg::Save => wants_save = true,
                 MapMsg::Grid(grid) => {
                     state.grid = grid;
@@ -264,10 +296,10 @@ impl<M: 'static> MapView<M> {
                     let chosen = index
                         .checked_sub(1)
                         .and_then(|i| self.pictures.get(i))
-                        .and_then(|path| rivet_assets::Map::tiles_path(path));
+                        .and_then(|path| Map::tiles_path(path));
                     state.finish_drag();
                     state.editor.document.set_tiles(chosen);
-                    state.follow_document(tiles_before);
+                    state.follow_document();
                     state.chosen = None;
                 }
                 MapMsg::Resize => {
@@ -277,11 +309,24 @@ impl<M: 'static> MapView<M> {
                     let (width, height) = (side(&self.handles.width), side(&self.handles.height));
                     state.finish_drag();
                     state.editor.document.resize(width, height);
-                    state.follow_document(tiles_before);
+                    state.follow_document();
                 }
+                MapMsg::Block(index) => {
+                    if let Some(&side) = Map::BLOCKS.get(index) {
+                        state.finish_drag();
+                        state.editor.document.change(|map| map.block = side);
+                        state.follow_document();
+                        state.chosen = None;
+                    }
+                }
+                MapMsg::Thing(msg) => self.thing_message(state, msg),
                 MapMsg::PaletteZoom(steps) => state.zoom_palette(steps),
                 MapMsg::PaletteFit => state.fit_palette(),
-                MapMsg::ReloadTiles => state.reload_tiles(),
+                MapMsg::ReloadTiles => {
+                    state.reload_tiles();
+                    let State { level, root, .. } = state;
+                    level.reload(root);
+                }
                 MapMsg::Canvas(pointer) => state.canvas_pointer(pointer),
                 MapMsg::Palette(pointer) => state.palette_pointer(pointer),
             }
@@ -330,6 +375,21 @@ impl<M: 'static> MapView<M> {
         if let Some(combo) = handles.tile_set.try_get() {
             combo.select(self.tile_set_row());
         }
+        if let Some(combo) = handles.block.try_get() {
+            combo.select(
+                Map::BLOCKS
+                    .iter()
+                    .position(|&s| s == map.block)
+                    .unwrap_or(0),
+            );
+        }
+        let things = state.editor.tool.is_for_level();
+        for (part, shown) in [(&handles.tile_part, !things), (&handles.thing_part, things)] {
+            if let Some(part) = part.try_get() {
+                part.show(ui, shown);
+            }
+        }
+        self.sync_things(ui, &state);
         if let Some(label) = handles.zoom.try_get() {
             label.set_text(&format!("{}x", state.map.camera.zoom()));
         }
@@ -372,42 +432,4 @@ fn capture<M: 'static>(ui: &Ui<M>, surface: &Handle<Surface<M>>, pointer: Pointe
         Pointer::Up => ui.release_capture(),
         _ => {}
     }
-}
-
-fn write_status<M: 'static>(status: &StatusBar<M>, state: &State) {
-    let document = &state.editor.document;
-    let map = document.map();
-    let at = state
-        .hover
-        .and_then(|cell| document.get(cell).map(|tile| (cell, tile)));
-    let cell = at.map_or_else(String::new, |((x, y), tile)| {
-        if tile == rivet_assets::Map::EMPTY {
-            format!("Cell {x}, {y}: empty")
-        } else {
-            format!("Cell {x}, {y}: tile {tile}")
-        }
-    });
-    let stamp = &state.editor.stamp;
-    let brush = if (stamp.width(), stamp.height()) == (1, 1) {
-        match stamp.tile(0, 0) {
-            rivet_assets::Map::EMPTY => "Stamp: empty".to_string(),
-            tile => format!("Stamp: tile {tile}"),
-        }
-    } else {
-        format!("Stamp: {} x {} tiles", stamp.width(), stamp.height())
-    };
-    status.set_text(0, &cell);
-    status.set_text(1, &format!("Map {} x {}", map.width, map.height));
-    status.set_text(2, &brush);
-    let dirty = if document.is_dirty() {
-        "Unsaved changes"
-    } else {
-        ""
-    };
-    // "Saved" stops being true with the next change.
-    let message = state
-        .message
-        .as_deref()
-        .filter(|&message| message != "Saved" || !document.is_dirty());
-    status.set_text(3, message.unwrap_or(dirty));
 }

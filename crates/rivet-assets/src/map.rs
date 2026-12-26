@@ -11,13 +11,26 @@
 //! the map is drawn with, relative to the project. The compiler ignores it;
 //! the editor shows the map with it.
 //!
+//! Two more comments of this kind are for the editor alone: `# block 64` says
+//! that a cell is a square of 64 pixels of the tile set, for games whose maps
+//! are made of blocks, and `# snap 16` how far apart things are placed.
+//!
+//! Below the rows stand the things of the level; see [`Thing`]:
+//!
+//! ```text
+//! margin 48
+//! thing drone 456 184 reach=24
+//! ```
+//!
 //! Comments are kept by [`Map::notes`], so that writing a map back does not
 //! lose them.
 
 mod notes;
+mod things;
 
 pub use notes::MapNotes;
 use notes::RowNote;
+pub use things::{Life, MAX_MARGIN, MAX_PLACE, MAX_THINGS, Thing};
 
 use std::fmt::Write as _;
 
@@ -28,6 +41,13 @@ const MAX_SIDE: u16 = 256;
 
 /// The largest tile number a map file may name.
 const MAX_CELL: u16 = 1023;
+
+/// The side of a tile, which a cell is unless the map says otherwise.
+const TILE: u16 = 8;
+
+/// How far beyond the screen things live, unless the map says otherwise: no
+/// picture is larger, so none is seen to come or go.
+const MARGIN: u16 = 64;
 
 /// A playfield tile map: tile numbers row by row, [`Map::EMPTY`] for none.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +61,17 @@ pub struct Map {
     /// The picture the map's tiles come from, relative to the project, with
     /// `/` separators. Kept as a `# tiles` comment; see [`Map::tiles_path`].
     pub tiles: Option<String>,
+    /// The side of a cell in pixels of the tile set, one of [`Map::BLOCKS`].
+    /// Kept as a `# block` comment.
+    pub block: u16,
+    /// The grid the editor places things on, in pixels: one of [`Map::SNAPS`].
+    /// Kept as a `# snap` comment.
+    pub snap: u16,
+    /// How many pixels beyond the edges of the screen things live, at most
+    /// [`MAX_MARGIN`].
+    pub margin: u16,
+    /// What is placed in the level, in the order of the file.
+    pub things: Vec<Thing>,
     /// The file's comments and blank lines.
     pub notes: MapNotes,
 }
@@ -48,6 +79,12 @@ pub struct Map {
 impl Map {
     /// The value of a cell without a tile.
     pub const EMPTY: u16 = 0xFFFF;
+
+    /// The sides a cell can have.
+    pub const BLOCKS: [u16; 4] = [TILE, 16, 32, 64];
+
+    /// The grids things can be placed on.
+    pub const SNAPS: [u16; 5] = [1, 4, 8, 16, 32];
 
     /// An empty map. Sides are brought into 1..=256.
     pub fn new(width: u16, height: u16) -> Map {
@@ -58,6 +95,10 @@ impl Map {
             height,
             cells: vec![Map::EMPTY; usize::from(width) * usize::from(height)],
             tiles: None,
+            block: TILE,
+            snap: TILE,
+            margin: MARGIN,
+            things: Vec::new(),
             notes: MapNotes::default(),
         }
     }
@@ -91,52 +132,100 @@ impl Map {
             .then(|| usize::from(y) * usize::from(self.width) + usize::from(x))
     }
 
-    /// Reads the text form: `map <width> <height>`, then one line per row of
-    /// tile numbers, `.` for an empty cell.
+    /// The map cut or grown to another size, keeping what fits from the top
+    /// left. Things beyond its new edges go. Sides are brought into 1..=256.
+    #[must_use]
+    pub fn resized(&self, width: u16, height: u16) -> Map {
+        let empty = Map::new(width, height);
+        let mut next = Map {
+            tiles: self.tiles.clone(),
+            block: self.block,
+            snap: self.snap,
+            margin: self.margin,
+            notes: self.notes.resized(empty.height),
+            ..empty
+        };
+        for y in 0..next.height.min(self.height) {
+            for x in 0..next.width.min(self.width) {
+                next.set(x, y, self.get(x, y).unwrap_or(Map::EMPTY));
+            }
+        }
+        // A side is at most 256 blocks of 64 pixels.
+        let right = next.width * self.block;
+        let bottom = next.height * self.block;
+        let inside = |thing: &&Thing| thing.x < right as i16 && thing.y < bottom as i16;
+        next.things = self.things.iter().filter(inside).cloned().collect();
+        next
+    }
+
+    /// Reads the text form: `map <width> <height>`, one line per row of tile
+    /// numbers, `.` for an empty cell, and then the things.
     pub fn parse(text: &str) -> Result<Map, AssetError> {
+        Map::parse_with_lines(text).map(|(map, _)| map)
+    }
+
+    /// [`Map::parse`], with the line of the file each thing is on, counted
+    /// from 1, for messages about them.
+    pub fn parse_with_lines(text: &str) -> Result<(Map, Vec<usize>), AssetError> {
         let text = text.trim_start_matches('\u{feff}');
         let mut map: Option<Map> = None;
         // Comment and blank lines that wait for the line they stand above.
         let mut above = Vec::new();
-        let mut tiles = None;
+        let mut hints = Hints::default();
+        let mut lines = Vec::new();
+        let mut margin = None;
         let mut rows = 0;
         let mut last = 1;
         for (i, line) in text.lines().enumerate() {
             let number = i + 1;
-            let content = line.split('#').next().unwrap_or("").trim();
+            let (content, end) = split_comment(line);
             if content.is_empty() {
-                match tiles_comment(line) {
-                    Some(path) if rows == 0 && tiles.is_none() => tiles = Some(path),
-                    _ => above.push(line.to_string()),
+                if rows > 0 || !hints.take(line) {
+                    above.push(line.to_string());
                 }
                 continue;
             }
-            // The comment after the content, with the space ahead of it.
-            let end = line.find('#').map_or("", |hash| {
-                let start = line[..hash].trim_end().len();
-                &line[start..]
-            });
+            last = number;
             let Some(map) = map.as_mut() else {
                 let (width, height) = parse_header(number, content)?;
                 let mut new = Map::new(width, height);
                 new.notes.header = std::mem::take(&mut above);
                 new.notes.header_end = end.to_string();
                 map = Some(new);
-                last = number;
                 continue;
             };
+            let mut note = || RowNote {
+                above: std::mem::take(&mut above),
+                end: end.to_string(),
+            };
             let (width, height) = (usize::from(map.width), map.height);
-            if rows == usize::from(height) {
+            if rows < usize::from(height) {
+                parse_row(number, content, &mut map.cells[rows * width..][..width])?;
+                map.notes.rows.push(note());
+                rows += 1;
+            } else if content.split_whitespace().next() == Some("margin") {
+                if margin.is_some() {
+                    return Err(AssetError::at_line(number, "the margin is there twice"));
+                }
+                margin = Some(things::parse_margin(number, content)?);
+                if !end.is_empty() {
+                    above.push(end.trim_start().to_string());
+                }
+            } else if content.split_whitespace().next() == Some("thing") {
+                if map.things.len() == MAX_THINGS {
+                    let message = format!("a map has at most {MAX_THINGS} things");
+                    return Err(AssetError::at_line(number, message));
+                }
+                let thing = Thing::parse(number, content)?;
+                map.things.push(Thing {
+                    note: note(),
+                    ..thing
+                });
+                lines.push(number);
+            } else {
                 let message = format!("the map has more than the {height} rows it declares");
                 return Err(AssetError::at_line(number, message));
             }
-            parse_row(number, content, &mut map.cells[rows * width..][..width])?;
-            map.notes.rows.push(RowNote {
-                above: std::mem::take(&mut above),
-                end: end.to_string(),
-            });
-            rows += 1;
-            last = number;
         }
         let mut map = map.ok_or_else(|| {
             AssetError::at_line(1, "the map is empty; it must start with `map WIDTH HEIGHT`")
@@ -146,10 +235,13 @@ impl Map {
             let message = format!("the map ends after {rows} of its {height} rows");
             return Err(AssetError::at_line(last, message));
         }
-        map.tiles = tiles;
+        map.tiles = hints.tiles;
+        map.block = hints.block.unwrap_or(map.block);
+        map.snap = hints.snap.unwrap_or(map.snap);
+        map.margin = margin.unwrap_or(map.margin);
         map.notes.end = above;
         map.notes.trim();
-        Ok(map)
+        Ok((map, lines))
     }
 
     /// Writes the text form with aligned columns.
@@ -170,6 +262,11 @@ impl Map {
         if let Some(path) = self.tiles.as_deref().and_then(Map::tiles_path) {
             let _ = writeln!(text, "# tiles {path}");
         }
+        for (name, side) in [("block", self.block), ("snap", self.snap)] {
+            if side != TILE {
+                let _ = writeln!(text, "# {name} {side}");
+            }
+        }
         let width = usize::from(self.width.max(1));
         for (y, row) in self.cells.chunks(width).enumerate() {
             let note = self.notes.rows.get(y);
@@ -180,6 +277,13 @@ impl Map {
             }
             text.push_str(note.map_or("", |note| &note.end));
             text.push('\n');
+        }
+        if self.margin != MARGIN {
+            let _ = writeln!(text, "margin {}", self.margin);
+        }
+        for thing in &self.things {
+            push_lines(&mut text, &thing.note.above);
+            let _ = writeln!(text, "{thing}{}", thing.note.end);
         }
         push_lines(&mut text, &self.notes.end);
         text
@@ -193,11 +297,51 @@ fn push_lines(text: &mut String, lines: &[String]) {
     }
 }
 
-/// The path a `# tiles` comment line names.
-fn tiles_comment(line: &str) -> Option<String> {
-    let comment = line.trim().strip_prefix('#')?;
-    let named = comment.trim_start().strip_prefix("tiles ")?;
-    Map::tiles_path(named)
+/// What the comments ahead of the rows tell the editor.
+#[derive(Default)]
+struct Hints {
+    tiles: Option<String>,
+    block: Option<u16>,
+    snap: Option<u16>,
+}
+
+impl Hints {
+    /// Whether `line` is one of these comments, and the first of its kind.
+    fn take(&mut self, line: &str) -> bool {
+        let comment = line.trim().strip_prefix('#').map(str::trim_start);
+        let Some((name, value)) = comment.and_then(|c| c.split_once(' ')) else {
+            return false;
+        };
+        let side = |known: &[u16]| value.trim().parse().ok().filter(|n| known.contains(n));
+        match name {
+            "tiles" => first(&mut self.tiles, Map::tiles_path(value)),
+            "block" => first(&mut self.block, side(&Map::BLOCKS)),
+            "snap" => first(&mut self.snap, side(&Map::SNAPS)),
+            _ => false,
+        }
+    }
+}
+
+/// Puts `found` where nothing is yet, and says whether it did.
+fn first<T>(slot: &mut Option<T>, found: Option<T>) -> bool {
+    let takes = slot.is_none() && found.is_some();
+    if takes {
+        *slot = found;
+    }
+    takes
+}
+
+/// The content of a line, and the comment behind it with the space ahead of
+/// it. A `#` inside a `"text"` begins none.
+fn split_comment(line: &str) -> (&str, &str) {
+    let mut quoted = false;
+    let hash = line.bytes().position(|byte| {
+        quoted ^= byte == b'"';
+        byte == b'#' && !quoted
+    });
+    let content = &line[..hash.unwrap_or(line.len())];
+    let end = content.trim_end().len();
+    (content.trim(), hash.map_or("", |_| &line[end..]))
 }
 
 fn parse_header(number: usize, line: &str) -> Result<(u16, u16), AssetError> {
