@@ -3,6 +3,7 @@
 mod args;
 
 use args::{Args, USAGE};
+use rivet_machine::SaveFile;
 use rivet_machine::headless::{self, Options, Screenshot};
 use rivet_machine::script::Script;
 use rivet_project::{Game, Problem, Project, TEMPLATES, Target, Template, Unsaved};
@@ -145,7 +146,9 @@ fn game(project: &Project, args: &Args) -> Outcome<Game> {
 fn run(project: &Project, args: &Args) -> Outcome {
     let machine = game(project, args)?.machine()?;
     let title = format!("{} - {}", project.manifest.title, args.target().title());
-    rivet_machine::window::run_window(machine, &title, args.scale.unwrap_or(3).clamp(1, 8))?;
+    let scale = args.scale.unwrap_or(3).clamp(1, 8);
+    let saves = SaveFile::at(project.save_file(args.target()));
+    rivet_machine::window::run_window(machine, &title, scale, saves)?;
     Ok(())
 }
 

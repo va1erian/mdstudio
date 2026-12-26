@@ -1,9 +1,9 @@
 //! What a build says it takes of the console's memories.
 
-use rivet_m68k::{Rom, build};
+use rivet_m68k::{BuildError, Rom, build};
 use rivet_mir::assets::Assets;
 use rivet_mir::footprint::{Area, Memory};
-use rivet_mir::{Func, FuncId, Global, Program, Stmt, Table, Target, Ty};
+use rivet_mir::{Expr, Func, FuncId, Global, HalOp, Program, Stmt, Table, Target, Ty};
 
 fn program(globals: Vec<Global>, tables: Vec<Table>) -> Program {
     let forever = Stmt::Loop {
@@ -76,6 +76,29 @@ fn variables_count_with_what_they_take() {
     assert_eq!(part(after, "Variables"), 2);
     assert_eq!(part(after, "Library") - part(before, "Library"), 100);
     assert_eq!(after.used() - before.used(), 102 + 40 + 100 + 2);
+}
+
+/// Save memory begins where the third megabyte of a ROM would be.
+#[test]
+fn a_game_that_saves_has_room_for_two_megabytes() {
+    let sized = |bytes: usize, saves: bool| {
+        // A table has at most 65535 entries.
+        let parts = (0..bytes / 0x8000).map(|i| table(&format!("t{i}"), Ty::U8, 0x8000));
+        let mut program = program(vec![], parts.collect());
+        if saves {
+            let write = Stmt::Hal(
+                None,
+                HalOp::WriteSave,
+                vec![Expr::Const(0, Ty::U16), Expr::Const(1, Ty::U8)],
+            );
+            program.funcs[0].body.insert(0, write);
+        }
+        build(&program)
+    };
+    assert!(sized(0x1F_0000, true).is_ok());
+    assert!(sized(0x20_0000, false).is_ok());
+    let refused = sized(0x20_0000, true);
+    assert!(matches!(refused, Err(BuildError::NoRoomToSave(_))));
 }
 
 #[test]

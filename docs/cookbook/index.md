@@ -10,6 +10,7 @@ the parts, and ends with a whole program that runs.
 | [Events](events.md) | one catch with points, sparks, sound and a new round | parts of a game that do not know each other |
 | [Scripts](scripts.md) | a talk with a question, and a cutscene | text letter by letter, choices, moving actors |
 | [Title, game and game over](modes.md) | a game with a beginning and an end | modes, starting over, fading |
+| [Saving a game](saving.md) | a journey that goes on another day | saved games, slots, numbers that are not trusted |
 | [Shots, enemies and waves](shooting.md) | a small shooter | reload times, waves from a table, enemies with several hits |
 | [A world larger than the screen](camera.md) | a landscape to fly through | a camera, drawing at the edge, far hills, a shake |
 

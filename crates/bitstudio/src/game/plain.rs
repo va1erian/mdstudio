@@ -73,4 +73,12 @@ impl Engine for Plain {
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>) {
         self.machine.take_audio(out);
     }
+
+    fn insert_save(&mut self, bytes: &[u8]) {
+        self.machine.insert_save(bytes);
+    }
+
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.machine.take_save()
+    }
 }

@@ -104,6 +104,7 @@ prelude!(
     "numbers.rv",
     "sound.rv",
     "canvas.rv",
+    "save.rv",
 );
 
 /// Compiles a program.

@@ -45,6 +45,8 @@ impl Gen<'_> {
             HalOp::FlipCanvas => "rt_flip_canvas",
             HalOp::ShowCanvas => "rt_show_canvas",
             HalOp::CanvasLeft => "rt_canvas_left",
+            HalOp::ReadSave => "rt_read_save",
+            HalOp::WriteSave => "rt_write_save",
             // Nothing to print on: the argument is pure, so skip it too. `validate`
             // refuses programs with the other.
             HalOp::Log | HalOp::Voice => return,

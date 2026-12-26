@@ -5,8 +5,12 @@
 mod bot;
 #[path = "emberfall/corners.rs"]
 mod corners;
+#[path = "emberfall/journeys.rs"]
+mod journeys;
 #[path = "emberfall/pictures.rs"]
 mod pictures;
+#[path = "emberfall/saves.rs"]
+mod saves;
 #[path = "emberfall/tops.rs"]
 mod tops;
 

@@ -71,6 +71,7 @@ impl<'a> Lowerer<'_, 'a> {
                 Value::constant(Type::I16, i32::from(side))
             }
             ("screen", "ticks") => self.prelude_global("__ticks", name)?,
+            ("save", "slots") => self.prelude_constant("__SAVE_SLOTS", name)?,
             ("script", "running") => self.prelude_global("__scripted", name)?,
             ("target", "pc" | "megadrive" | "snes") => {
                 let id = if name.text == "megadrive" {
@@ -96,6 +97,17 @@ impl<'a> Lowerer<'_, 'a> {
             _ => self
                 .cx
                 .error(name.span, "this must be known when the program is compiled"),
+        }
+    }
+
+    /// The constant of the prelude behind `object.name`.
+    fn prelude_constant(&mut self, constant: &str, name: &Name) -> Checked<Value> {
+        match self.global_symbol(constant)? {
+            Some(Symbol::Value(ty, value)) => Ok(Value::constant(ty, value)),
+            _ => unreachable!(
+                "the prelude declares `{constant}`, which {} stands for",
+                name.text
+            ),
         }
     }
 

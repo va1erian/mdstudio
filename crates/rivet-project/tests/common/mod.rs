@@ -7,6 +7,11 @@ use rivet_project::{Game, MANIFEST, Manifest, Project, Target, Unsaved};
 /// `files` in place of the ones on disk, the manifest among them. Sounds go in
 /// `src/sound.snd`.
 pub fn machine(source: &str, files: &Unsaved, target: Target) -> Box<dyn Machine> {
+    game(source, files, target).machine().expect("it loads")
+}
+
+/// The game that [`machine`] runs.
+pub fn game(source: &str, files: &Unsaved, target: Target) -> Game {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
     let mut project = Project::open(root).expect("a manifest");
     if let Some(text) = files.get(MANIFEST) {
@@ -19,6 +24,5 @@ pub fn machine(source: &str, files: &Unsaved, target: Target) -> Box<dyn Machine
         let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
         panic!("{}", lines.join("\n"))
     });
-    let game = Game::build(&program).expect("it fits");
-    game.machine().expect("it loads")
+    Game::build(&program).expect("it fits")
 }

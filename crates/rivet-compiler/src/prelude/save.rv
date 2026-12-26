@@ -1,0 +1,193 @@
+// ---- Saved games ----
+
+// Save memory has three slots, and each has room for two copies of a game. Saving
+// writes over the older copy, so that one is good whenever the power fails. A copy is
+// a mark, a checksum of all that follows, the version, a count that goes up with each
+// save, the length of the data, and the data.
+
+let __SAVE_SLOTS: u8 = 3;
+let __SAVE_COPY: u16 = 1360;
+let __SAVE_HEAD: u16 = 8;
+// New memory is all 0 or all 1, and neither is this.
+let __SAVE_MARK: u16 = 0x5652;
+let __SAVE_NONE: u16 = 0xFFFF;
+
+// The copy being written, the next byte to write or read, and the end of the room or
+// of the data. With both 0 there is nothing to write or read.
+let mut __save_copy: u16 = 0;
+let mut __save_at: u16 = 0;
+let mut __save_end: u16 = 0;
+let mut __save_writing: bool = false;
+// Whether something did not fit.
+let mut __save_lost: bool = false;
+let mut __save_version: u8 = 0;
+let mut __save_count: u8 = 0;
+let mut __save_sum: u16 = 0;
+
+fn __save_word_at(at: u16) -> u16 {
+    let low = hal::read_save(at);
+    let high = hal::read_save(at + 1);
+    high << 8 | low
+}
+
+fn __save_put_word(at: u16, value: u16) {
+    hal::write_save(at, value as u8);
+    hal::write_save(at + 1, (value >> 8) as u8);
+}
+
+// Turning the sum before each byte makes it depend on their order, too.
+fn __save_add(sum: u16, byte: u16) -> u16 {
+    (sum << 1 | sum >> 15) + byte
+}
+
+// The checksum of a copy as it is in memory: of its data, and then of its head.
+fn __save_sum_of(copy: u16, length: u16) -> u16 {
+    let mut sum = 0 as u16;
+    let data = copy + __SAVE_HEAD;
+    for at in data..data + length { sum = __save_add(sum, hal::read_save(at)); }
+    for at in copy + 4..data { sum = __save_add(sum, hal::read_save(at)); }
+    sum
+}
+
+fn __save_good(copy: u16) -> bool {
+    if __save_word_at(copy) != __SAVE_MARK { return false; }
+    let length = __save_word_at(copy + 6);
+    if length > __SAVE_COPY - __SAVE_HEAD { return false; }
+    __save_word_at(copy + 2) == __save_sum_of(copy, length)
+}
+
+// The good copy of a slot that was written last.
+fn __save_newest(slot: u8) -> u16 {
+    if slot >= __SAVE_SLOTS { return __SAVE_NONE; }
+    let first = slot as u16 * (2 * __SAVE_COPY);
+    let second = first + __SAVE_COPY;
+    if !__save_good(second) { return if __save_good(first) { first } else { __SAVE_NONE }; }
+    if !__save_good(first) { return second; }
+    // The count starts again after 255.
+    let ahead = hal::read_save(second + 5) - hal::read_save(first + 5);
+    if ahead & 128 == 0 { second } else { first }
+}
+
+fn __save_close() {
+    __save_at = 0;
+    __save_end = 0;
+    __save_writing = false;
+}
+
+// `save.found`: whether a slot has an undamaged saved game of a version.
+fn __save_found(slot: u8, version: u8) -> bool {
+    let copy = __save_newest(slot);
+    copy != __SAVE_NONE && hal::read_save(copy + 4) == version as u16
+}
+
+// `save.begin`: what comes next is written to a slot.
+fn __save_begin(slot: u8, version: u8) {
+    __save_close();
+    __save_writing = true;
+    __save_lost = slot >= __SAVE_SLOTS;
+    // With no room, nothing that comes is written.
+    if __save_lost { return; }
+    let old = __save_newest(slot);
+    let first = slot as u16 * (2 * __SAVE_COPY);
+    __save_copy = if old == first { first + __SAVE_COPY } else { first };
+    __save_count = if old == __SAVE_NONE { 0 } else { hal::read_save(old + 5) as u8 + 1 };
+    __save_version = version;
+    __save_sum = 0;
+    __save_put_word(__save_copy, 0);
+    __save_at = __save_copy + __SAVE_HEAD;
+    __save_end = __save_copy + __SAVE_COPY;
+}
+
+// `save.open`: what comes next is read from a slot.
+fn __save_open(slot: u8, version: u8) -> bool {
+    __save_close();
+    let copy = __save_newest(slot);
+    if copy == __SAVE_NONE || hal::read_save(copy + 4) != version as u16 { return false; }
+    __save_at = copy + __SAVE_HEAD;
+    __save_end = __save_at + __save_word_at(copy + 6);
+    true
+}
+
+// `save.end`: finishes writing, and says whether the game is there.
+fn __save_finish() -> bool {
+    let written = __save_writing && !__save_lost;
+    if written {
+        let copy = __save_copy;
+        let length = __save_at - copy - __SAVE_HEAD;
+        // The sum is of what was to be written. If the memory kept something else, it
+        // does not match.
+        let mut sum = __save_add(__save_sum, __save_version as u16);
+        sum = __save_add(sum, __save_count as u16);
+        sum = __save_add(sum, length & 255);
+        sum = __save_add(sum, length >> 8);
+        hal::write_save(copy + 4, __save_version);
+        hal::write_save(copy + 5, __save_count);
+        __save_put_word(copy + 6, length);
+        __save_put_word(copy + 2, sum);
+        // Last of all: before this, there is no copy here.
+        __save_put_word(copy, __SAVE_MARK);
+    }
+    __save_close();
+    written && __save_good(__save_copy)
+}
+
+fn __save_put(byte: u8) {
+    if __save_at >= __save_end {
+        __save_lost = true;
+        return;
+    }
+    hal::write_save(__save_at, byte);
+    __save_sum = __save_add(__save_sum, byte as u16);
+    __save_at += 1;
+}
+
+fn __save_take() -> u8 {
+    let byte = hal::read_save(__save_at);
+    __save_at += 1;
+    byte as u8
+}
+
+// Whether so many bytes can be read. If not, no more are.
+fn __save_has(bytes: u16) -> bool {
+    if __save_end - __save_at >= bytes { return true; }
+    __save_at = __save_end;
+    false
+}
+
+// `save.byte`, and in the same way the others: writes a value, or reads one. Where there
+// is none, the value stays as it is.
+fn __save_byte(value: u8) -> u8 {
+    if __save_writing {
+        __save_put(value);
+        return value;
+    }
+    if __save_has(1) { __save_take() } else { value }
+}
+
+fn __save_flag(value: bool) -> bool {
+    __save_byte(value as u8) != 0
+}
+
+fn __save_word(value: i16) -> i16 {
+    if __save_writing {
+        __save_put(value as u8);
+        __save_put((value >> 8) as u8);
+        return value;
+    }
+    if !__save_has(2) { return value; }
+    let low = __save_take() as i16;
+    let high = __save_take() as i16;
+    high << 8 | low
+}
+
+fn __save_long(value: i32) -> i32 {
+    if __save_writing {
+        __save_word(value as i16);
+        __save_word((value >> 16) as i16);
+        return value;
+    }
+    if !__save_has(4) { return value; }
+    let low = __save_word(0) as u16 as i32;
+    let high = __save_word(0) as i32;
+    high << 16 | low
+}

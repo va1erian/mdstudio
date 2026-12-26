@@ -9,7 +9,7 @@ fn fill_cave() {
     chest(12, 4, Item::Nothing, 90, Flag::ChestCave2);
     chest(40, 23, Item::Bomb, 0, Flag::ChestCave3);
     chest(41, 13, Item::Plate, 0, Flag::ChestCave4);
-    if !is(Flag::GateOpen) { thing(2, 24, 18, gate); }
+    if !is(Flag::GateOpen) { thing(GATE, 0, 24, 18, gate); }
     if !is(Flag::WyrmBeaten) {
         // The wyrm is larger than its cell, which is the only way into its hall.
         spawn(
