@@ -136,6 +136,11 @@ impl State {
                 None
             }
             H::CanvasLeft => Some(self.video.canvas.left()),
+            H::ReadSave => Some(self.saved.read(a as usize)),
+            H::WriteSave => {
+                self.saved.write(a as usize, b as u8);
+                None
+            }
         };
         if let Some(result) = result {
             self.vm.memory[call.dst.at()] = result;

@@ -2,7 +2,8 @@
 //!
 //! Both consoles run as NTSC machines with two three-button (or plain) pads,
 //! no borders and no overscan: the picture is 320x224 on Mega Drive and
-//! 256x224 on Super Nintendo. Cartridge saves are not kept.
+//! 256x224 on Super Nintendo. What a game saves on its
+//! cartridge stays through a reset, and can be taken out and put in again.
 
 mod console;
 mod host;

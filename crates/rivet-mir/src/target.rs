@@ -19,6 +19,9 @@ pub enum Target {
 /// uses in `genesis-components/src/vdp/colors.rs`).
 const MD_LEVELS: [u8; 8] = [0, 52, 87, 116, 144, 172, 206, 255];
 
+/// The size of the memory that outlasts a program, on every machine.
+pub const SAVE_BYTES: usize = 8 * 1024;
+
 impl Target {
     /// Every target, in the order tools list them.
     pub const ALL: [Target; 3] = [Target::Pc, Target::MegaDrive, Target::Snes];

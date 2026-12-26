@@ -14,10 +14,12 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 
 /// How the game is run.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Options {
     /// Whether to open the sound device.
     pub sound: bool,
+    /// The file with what the game saves; without one, nothing is kept.
+    pub saves: Option<PathBuf>,
 }
 
 /// What the window asks of the game thread.
@@ -50,7 +52,7 @@ impl GameSession {
         GameSession::spawn(notify, move |orders, shared, notify| match game.machine() {
             Ok(machine) => {
                 let mut plain = Plain::new(machine);
-                Runner::new(&mut plain, options.sound, shared, notify).run(orders);
+                Runner::new(&mut plain, options, shared, notify).run(orders);
             }
             Err(error) => notify(Signal::Failed(error.to_string())),
         })
@@ -69,7 +71,7 @@ impl GameSession {
             for command in setup {
                 debugged.debug(command);
             }
-            Runner::new(&mut debugged, options.sound, shared, notify).run(orders);
+            Runner::new(&mut debugged, options, shared, notify).run(orders);
         })
     }
 
@@ -154,9 +156,11 @@ impl Drop for GameSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::debug_tests::image;
     use crate::testing::TempFolder;
     use rivet_project::{TEMPLATES, Target};
     use std::cell::RefCell;
+    use std::path::Path;
     use std::time::{Duration, Instant};
 
     fn wait(until: impl Fn() -> bool) {
@@ -192,6 +196,48 @@ mod tests {
         session.send(Command::Reset);
         wait(|| session.frames() == 0);
         assert!(shot.is_file());
+    }
+
+    /// Adds one to a number that it saves.
+    const RUNS: &str = "let mut runs: u8 = 0;\non start {\n\
+                        if save.open(0, 1) { runs = save.byte(0); }\n\
+                        save.begin(0, 1); save.byte(runs + 1); save.end();\n}\n";
+
+    /// Starts something that plays [`RUNS`] three times, and looks into the file.
+    fn check_runs(saves: &Path, start: impl Fn(Options) -> GameSession) {
+        for run in 1..=3 {
+            let session = start(Options {
+                saves: Some(saves.to_owned()),
+                ..Options::default()
+            });
+            wait(|| session.frames() > 5);
+            drop(session);
+            let bytes = std::fs::read(saves).unwrap();
+            // Every other run writes the second copy of the slot.
+            let copy = if run % 2 == 1 { 0 } else { 1360 };
+            assert_eq!(bytes[copy + 8], run);
+        }
+    }
+
+    /// Consoles too, which hand over what is saved only when they are stopped.
+    #[test]
+    fn what_a_game_saved_is_there_in_the_next_run() {
+        let folder = TempFolder::new("saved");
+        let project = TEMPLATES[1].create(folder.path(), "T").unwrap();
+        std::fs::write(folder.path().join("src/main.rv"), RUNS).unwrap();
+        for target in Target::ALL {
+            check_runs(&project.save_file(target), |options| {
+                GameSession::start(project.build(target).unwrap(), options, |_| ())
+            });
+        }
+    }
+
+    #[test]
+    fn what_a_debugged_game_saved_is_there_in_the_next_run() {
+        let folder = TempFolder::new("saved-debug");
+        check_runs(&folder.path().join("a.sav"), |options| {
+            GameSession::start_debug(image(RUNS), Vec::new(), options, |_| ())
+        });
     }
 
     #[test]

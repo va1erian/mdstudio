@@ -7,13 +7,15 @@
 //! end]`, `end` being the position after its last step. Before it, the `k`th
 //! from the back, is `[instrument, decay, slide, vibrato, pitch]` for each
 //! instrument struck by name. A song is `[tracks, track position...]`.
-//! Position 0 is never used, so that it can mean "nothing" in the prelude.
+//! The instrument of an effect may have [`ONLY_SAMPLES`] added to it. Position 0
+//! is never used, so that it can mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
 //! and are numbered from 1.
 
 use std::collections::{HashMap, HashSet};
 
+use rivet_mir::Target;
 use rivet_mir::score::{Step, Style, Track};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
@@ -35,6 +37,8 @@ pub const SOUND_SPEED: i16 = 4;
 const HIT: u8 = 0x80;
 /// The most instruments a track can strike by name: what is left of a byte.
 const MAX_HITS: usize = 0x100 - HIT as usize;
+/// Marks an effect that has only samples, beside the number of its instrument.
+const ONLY_SAMPLES: i32 = 0x100;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
@@ -44,10 +48,24 @@ pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
             cx.score.effects.push(track);
             cx.score.effects.len() as i32
         } else {
-            store_track(cx, &track)
+            let at = store_track(cx, &track);
+            if cx.target == Target::MegaDrive && only_samples(cx, &track) {
+                cx.tables[cx.pools.notes.index()].data[at as usize] |= ONLY_SAMPLES;
+            }
+            at
         }
     });
     cx.declare(&group.name, Symbol::Value(Type::Sound, value));
+}
+
+/// Whether every note of a track is one of a sample.
+fn only_samples(cx: &Context<'_>, track: &Track) -> bool {
+    let mut struck = track.steps.iter().filter_map(|step| match step {
+        Step::Note(_) => Some(track.style.instrument),
+        Step::Hit(style, _) => Some(style.instrument),
+        _ => None,
+    });
+    struck.all(|number| cx.instruments.is_sample(number))
 }
 
 /// Declares `music NAME { .. }`.
@@ -174,8 +192,7 @@ fn track<'a>(
     let (number, mut manner) = match instrument {
         Some(value) => named(cx, value)?,
         None if steps.iter().any(|step| matches!(step, Step::Note(_))) => {
-            let (number, instrument) = instruments::number(cx, span, DEFAULT)?;
-            (number, instrument.manner)
+            instruments::number(cx, span, DEFAULT)?
         }
         // It only strikes instruments by name.
         None => (0, Manner::default()),
@@ -211,8 +228,7 @@ fn named(cx: &mut Context<'_>, value: &Expr) -> Checked<(u16, Manner)> {
     let ExprKind::Name(name) = &value.kind else {
         return cx.error(value.span, "expected the name of an instrument");
     };
-    let (number, instrument) = instruments::number(cx, value.span, name)?;
-    Ok((number, instrument.manner))
+    instruments::number(cx, value.span, name)
 }
 
 fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<Step>> {
@@ -254,9 +270,9 @@ fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<Step> {
             own, such as `kick`; `.` is silence and `-` holds";
         return cx.error_help(span, format!("`{name}` is not a note"), help);
     };
-    let (number, instrument) = instruments::number(cx, span, name)?;
+    let (number, manner) = instruments::number(cx, span, name)?;
     instruments::struck(cx, span, number, [sixteenths(note)].into_iter());
-    Ok(Step::Hit(style(number, instrument.manner), note))
+    Ok(Step::Hit(style(number, manner), note))
 }
 
 fn step(word: &str) -> Option<Step> {

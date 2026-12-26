@@ -102,6 +102,13 @@ fn __sound_until(now: u16) {
 }
 
 fn __play(effect: sound) {
+    // The Mega Drive's sixth voice cannot play FM in a program with samples: it is kept
+    // for effects that have nothing else, which `sound.rs` marks.
+    if __SAMPLES_APART {
+        __next_effect = 4 + (__NOTES[effect as u16] >> 8);
+        __start_voice(__next_effect, effect as u16, false);
+        return;
+    }
     __next_effect ^= 1;
     if __track[__next_effect] != 0 && __track[__next_effect ^ 1] == 0 {
         __next_effect ^= 1;

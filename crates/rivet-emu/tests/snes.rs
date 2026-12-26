@@ -100,6 +100,22 @@ fn bad_roms_are_errors() {
     }
 }
 
+/// The core would make as much save memory as the header asks for.
+#[test]
+fn save_memory_that_cannot_be_is_an_error() {
+    for (size, fine) in [
+        (3, true),
+        (10, true),
+        (11, false),
+        (21, false),
+        (255, false),
+    ] {
+        let mut bytes = rom();
+        bytes[0x7FD8] = size;
+        assert_eq!(Snes::new(bytes).is_ok(), fine, "{size}");
+    }
+}
+
 #[test]
 fn a_header_followed_by_garbage_does_not_panic() {
     let mut bytes = vec![0xFF; 0x10000];

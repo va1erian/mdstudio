@@ -19,6 +19,7 @@ an IDE around them.
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
 | `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
+| `rivet-sample` | SoundFonts and WAV files; recordings at another rate, with loops that fit a chip |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -194,6 +195,17 @@ interrupt and the HDMA that send them are off, as they would cut an upload in tw
 buttons of the same name; on Super Nintendo A is B, B is A, C is Y, and X
 doubles as C. Two players.
 
+**Saved bytes.** `ReadSave` and `WriteSave` reach 8 KiB (`SAVE_BYTES`) that outlast the
+program, one byte at a time; positions wrap. Slots, copies, versions and checksums are
+the prelude's business (`save.rv`). A program uses them exactly when it has one of the
+two operations (`Program::saves`), and others have no routines, no save memory and
+no word of it in their header.
+
+- **Mega Drive:** the odd bytes of `$200001`-`$203FFF`, announced at `$1B0`. A ROM above
+  2 MiB would have to switch them in through `$A130F1`; the build refuses it instead.
+- **Super Nintendo:** `$30:6000`-`$30:7FFF`, with the header's `$FFD6` = 2 (ROM, RAM and
+  battery) and `$FFD8` = 3 (8 KiB).
+
 **Voices.** Six voices play the `instruments` of `Assets`, voices of the Mega Drive's
 FM chip as described in `crates/rivet-mir/src/instruments.rs`.
 Only those that the program's notes use are there, in the order of their
@@ -216,6 +228,23 @@ per step. For noise the pitch selects a brightness.
   nearest puts that back. All have the same length, the longest of seven at which they
   fit into the 64 KiB of the sound processor beside the songs.
 
+**Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
+converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
+at, and `fit` resamples it so that a loop has whole blocks. `rivet sample` makes the WAV
+files; the compiler knows nothing of SoundFonts.
+
+- PC: `rivet-pc/src/audio/recorded.rs` interpolates between the samples.
+- Super Nintendo: they are BRR blocks beside the recordings of the FM instruments, and
+  share their room.
+- Mega Drive: only the Z80 is regular enough to feed the DAC, so in a program with samples
+  it runs `runtime/z80.s`, and all writes to the YM2612 go through a queue that it
+  empties. Its slots all take 336 cycles, which `src/samples/asm.rs` counts while it
+  assembles them. It keeps a ring of samples ahead, and in a blank lives on that, as a DMA
+  would stop it if it read the ROM. The 68000 holds its bus only for a few writes: each
+  hold makes the sample a little late. The samples go behind
+  everything else in the ROM (`src/samples/data.rs`). Programs without samples have none
+  of this. `src/samples/tests.rs` runs the driver on an emulated Z80.
+
 **Scores.** On the Super Nintendo (`Target::plays_scores`) the program does not play
 its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say which to
 play, and that is all the program does. The console sends them to the sound processor
@@ -228,7 +257,7 @@ the command before. `spc/tests.rs` runs the driver on an emulated sound processo
 compares all voices after every tick with what `prelude/sound.rv` plays.
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
-library's sequencer. Its Z80 stays off: it has 8 KiB (jgenesis
+library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
 `genesis-components/src/memory.rs`), and the songs of a program can take more. The
 sequencer is `Program::at_blank`. In a frame that is late the vertical interrupt calls
 it, after it has sent a part of the canvas; else `EndFrame` does after its uploads, for
@@ -254,6 +283,14 @@ tiles letters are drawn into, the canvas, the values of lines (2.6 KiB, if used)
 `rivet_machine::Machine` is one step-by-step machine: pads in, a picture and
 sound out. The PC virtual machine and both emulated consoles implement it, so
 headless tests, the desktop window and the IDE's game view treat them alike.
+
+What a game saved stays in the machine through a `reset`. A host puts it in with
+`insert_save` and asks for it with `take_save` after each frame. The Super Nintendo core
+hands it over only every 30th frame; a `reset` lets it run on until it has, so
+hosts reset the machine before they take it for the last time. `SaveFile` keeps it for
+the window and the IDE in `build/<target>/<name>.sav`, and for an exported game beside
+the program, or in the user's data folder if that cannot be written. A web page keeps it in `localStorage`
+under the game's title. `rivet test` keeps nothing.
 
 ## Debugging
 

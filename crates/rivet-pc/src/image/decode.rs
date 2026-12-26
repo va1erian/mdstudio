@@ -3,7 +3,7 @@
 
 use rivet_mir::SourceLine;
 use rivet_mir::assets::{Assets, Canvas, Lettering, Load, Piece, SpriteImage, Stage};
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::score::Score;
 
 use super::{FuncInfo, Image, ImageError, LineEntry, MAGIC, Region, VERSION};
@@ -94,10 +94,10 @@ impl<'a> Reader<'a> {
         })
     }
 
-    fn instrument(&mut self) -> Result<FmInstrument> {
+    fn instrument(&mut self) -> Result<Timbre> {
         match self.u8()? {
-            0 => Ok(FmInstrument::Noise),
-            1 => Ok(FmInstrument::Patch(FmPatch {
+            0 => Ok(Timbre::Noise),
+            1 => Ok(Timbre::Patch(FmPatch {
                 algorithm: self.u8()?,
                 feedback: self.u8()?,
                 operators: [
@@ -106,6 +106,13 @@ impl<'a> Reader<'a> {
                     self.operator()?,
                     self.operator()?,
                 ],
+            })),
+            2 => Ok(Timbre::Sample(Sample {
+                rate: self.u32()?,
+                root: self.u16()?,
+                release: self.u8()?,
+                repeat: self.u32()?.checked_sub(1),
+                samples: self.list(2, |r| Ok(r.u16()? as i16))?.into(),
             })),
             kind => Err(ImageError(format!("bad instrument {kind}"))),
         }

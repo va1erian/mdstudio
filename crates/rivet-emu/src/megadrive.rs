@@ -1,7 +1,7 @@
 //! The Mega Drive.
 
 use crate::console::{Console, Core};
-use crate::host::Forgetful;
+use crate::host::Battery;
 use crate::rom;
 use genesis_config::{
     GenesisController, GenesisEmulatorConfig, GenesisInputs, GenesisJoypadState, GenesisRegion,
@@ -20,7 +20,10 @@ impl<const BORDER: bool> Core for Genesis<BORDER> {
 
     const SIZE: (u32, u32) = (320, if BORDER { 224 + BORDER_LINES } else { 224 });
 
-    fn power_on(rom: Vec<u8>) -> Result<GenesisEmulator, MachineError> {
+    // It does after each frame (`persist_save_files` in genesis-core/src/api.rs).
+    const SAVE_FRAMES: u32 = 1;
+
+    fn power_on(rom: Vec<u8>, battery: &mut Battery) -> Result<GenesisEmulator, MachineError> {
         let config = GenesisEmulatorConfig {
             forced_region: Some(GenesisRegion::NtscUs),
             render_vertical_border: BORDER,
@@ -32,9 +35,13 @@ impl<const BORDER: bool> Core for Genesis<BORDER> {
             None,
             None,
             config,
-            &mut Forgetful,
+            battery,
         )
         .map_err(|error| MachineError(format!("cannot load the ROM: {error}")))
+    }
+
+    fn saves(emulator: &GenesisEmulator) -> bool {
+        emulator.has_sram()
     }
 
     fn inputs(pads: [Pad; 2]) -> GenesisInputs {
@@ -102,5 +109,13 @@ impl<const BORDER: bool> Machine for MegaDrive<BORDER> {
 
     fn reset(&mut self) {
         self.0.reset();
+    }
+
+    fn insert_save(&mut self, bytes: &[u8]) {
+        self.0.insert_save(bytes);
+    }
+
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.0.take_save()
     }
 }

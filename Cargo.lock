@@ -2476,9 +2476,11 @@ dependencies = [
 name = "rivet-cli"
 version = "0.1.0"
 dependencies = [
+ "rivet-compiler",
  "rivet-machine",
  "rivet-mir",
  "rivet-project",
+ "rivet-sample",
  "winresource",
 ]
 
@@ -2488,6 +2490,7 @@ version = "0.1.0"
 dependencies = [
  "rivet-assets",
  "rivet-mir",
+ "rivet-sample",
  "rivet-syntax",
  "serde",
 ]
@@ -2523,6 +2526,8 @@ dependencies = [
  "rivet-fm",
  "rivet-machine",
  "rivet-mir",
+ "rivet-sample",
+ "z80-emu",
 ]
 
 [[package]]
@@ -2572,11 +2577,19 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-pc",
+ "rivet-sample",
  "rivet-syntax",
  "rivet-w65816",
  "serde",
  "toml",
  "toml_edit",
+]
+
+[[package]]
+name = "rivet-sample"
+version = "0.1.0"
+dependencies = [
+ "rivet-mir",
 ]
 
 [[package]]
@@ -2603,6 +2616,7 @@ dependencies = [
  "rivet-machine",
  "rivet-mir",
  "rivet-pc",
+ "rivet-sample",
  "rivet-syntax",
  "spc700-emu",
  "wdc65816-emu",

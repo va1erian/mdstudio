@@ -9,7 +9,7 @@ use rivet_syntax::ast::SoundFile;
 use rivet_syntax::{Diagnostic, Span};
 
 use crate::trees::{self, Trees};
-use crate::{Font, Options, PRELUDE_FILE, Source, collect, program};
+use crate::{Files, Font, Options, PRELUDE_FILE, Source, collect, program};
 
 /// What the value of a setting comes to. Printed, it can stand in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,7 +56,8 @@ pub struct Sounds {
 }
 
 /// Checks the instruments, sounds and songs of a program for every machine.
-pub fn sounds(sources: &[Source]) -> Sounds {
+/// `files` are the recordings.
+pub fn sounds(sources: &[Source], files: &dyn Files) -> Sounds {
     let mut wrong = Vec::new();
     let mut trees = trees::parse(sources, &mut wrong);
     let mut literals = HashMap::new();
@@ -64,7 +65,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
     let mut usage = Usage::default();
     for target in Target::ALL {
         let mut found = wrong.clone();
-        let (numbers, used) = checked(&trees, target, &mut found);
+        let (numbers, used) = checked(&trees, files, target, &mut found);
         literals.extend(numbers);
         usage.instruments = usage.instruments.max(used.instruments);
         usage.recordings = usage.recordings.max(used.recordings);
@@ -81,6 +82,7 @@ pub fn sounds(sources: &[Source]) -> Sounds {
 
 fn checked(
     trees: &Trees,
+    files: &dyn Files,
     target: Target,
     problems: &mut Vec<Diagnostic>,
 ) -> (HashMap<Span, Literal>, Usage) {
@@ -93,7 +95,7 @@ fn checked(
     };
     let mut cx = program::context(&options, problems);
     collect::types(&mut cx, &trees.code);
-    program::sounds(&mut cx, &trees.sounds);
+    program::sounds(&mut cx, &trees.sounds, files);
     let usage = cx.instruments.usage();
     (std::mem::take(&mut cx.literals), usage)
 }

@@ -26,4 +26,5 @@ toml.workspace = true
 toml_edit.workspace = true
 
 [dev-dependencies]
+rivet-sample.workspace = true
 png.workspace = true

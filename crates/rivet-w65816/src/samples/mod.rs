@@ -1,5 +1,5 @@
 //! What the sound processor plays instead of FM: recordings of the instruments,
-//! made when the program is built.
+//! made when the program is built. Those that are recordings already are made to fit.
 //!
 //! An instrument is recorded once for every two octaves in which it is struck. A
 //! recording has the beginning of the note and a part that repeats, both with the
@@ -11,8 +11,9 @@ mod brr;
 mod envelope;
 mod note;
 mod rate;
+mod recorded;
 
-use rivet_mir::instruments::{FmInstrument, MAX_RECORDINGS, NoteRange};
+use rivet_mir::instruments::{MAX_RECORDINGS, NoteRange, Sample, Timbre};
 
 use crate::spc::ZONE_BYTES;
 
@@ -25,23 +26,39 @@ pub(crate) use note::{Recording, UNCHANGED};
 pub(crate) struct Length {
     start: f64,
     repeat: f64,
+    /// Samples per second of an instrument that is a recording.
+    rate: f64,
+}
+
+/// What an instrument is recorded from, for some of its notes.
+enum Sounding<'a> {
+    Noise,
+    Note(Note),
+    Sample(&'a Sample),
 }
 
 /// From the best to the shortest. Longer ones would hardly sound better, and take
 /// longer to send when the console is turned on.
-const LENGTHS: [Length; 7] = [
-    Length::new(0.30, 0.10),
-    Length::new(0.24, 0.08),
-    Length::new(0.18, 0.07),
-    Length::new(0.13, 0.06),
-    Length::new(0.09, 0.05),
-    Length::new(0.06, 0.03),
-    Length::new(0.03, 0.02),
+const LENGTHS: [Length; 10] = [
+    Length::new(0.30, 0.10, 22_050.0),
+    Length::new(0.24, 0.08, 18_000.0),
+    Length::new(0.18, 0.07, 15_000.0),
+    Length::new(0.13, 0.06, 12_500.0),
+    Length::new(0.09, 0.05, 10_500.0),
+    Length::new(0.06, 0.03, 9_000.0),
+    Length::new(0.03, 0.02, 7_500.0),
+    Length::new(0.03, 0.02, 6_000.0),
+    Length::new(0.03, 0.02, 5_000.0),
+    Length::new(0.03, 0.02, 4_000.0),
 ];
 
 impl Length {
-    const fn new(start: f64, repeat: f64) -> Length {
-        Length { start, repeat }
+    const fn new(start: f64, repeat: f64, rate: f64) -> Length {
+        Length {
+            start,
+            repeat,
+            rate,
+        }
     }
 }
 
@@ -74,19 +91,20 @@ pub(crate) fn silence() -> Vec<u8> {
     brr::encode(&[0.0; brr::BLOCK], 0)
 }
 
-/// The notes to record of each instrument that is struck; none of noise.
-fn notes(instrument: &FmInstrument, range: Option<NoteRange>) -> Vec<(NoteRange, Option<Note>)> {
+/// What to record of an instrument, if it is struck.
+fn notes(instrument: &Timbre, range: Option<NoteRange>) -> Vec<(NoteRange, Sounding<'_>)> {
     let Some(range) = range else {
         return Vec::new();
     };
     match instrument {
-        FmInstrument::Noise => vec![(range, None)],
-        FmInstrument::Patch(patch) => {
+        Timbre::Noise => vec![(range, Sounding::Noise)],
+        Timbre::Sample(sample) => vec![(range, Sounding::Sample(sample))],
+        Timbre::Patch(patch) => {
             let parts = range.parts().into_iter();
             // Notes below the recorded one get duller, those above only shorter.
             let pitch = |part: NoteRange| part.low + (part.high - part.low) / 5 * 2;
             parts
-                .map(|part| (part, Some(Note::listen(patch, pitch(part)))))
+                .map(|part| (part, Sounding::Note(Note::listen(patch, pitch(part)))))
                 .collect()
         }
     }
@@ -96,23 +114,28 @@ fn notes(instrument: &FmInstrument, range: Option<NoteRange>) -> Vec<(NoteRange,
 /// to take no more than `room` bytes together, with what the driver needs to know of
 /// their zones.
 pub(crate) fn zones(
-    instruments: &[FmInstrument],
+    instruments: &[Timbre],
     ranges: &[Option<NoteRange>],
     room: usize,
 ) -> Result<Zones, String> {
-    if instruments.len() != ranges.len() || !instruments.iter().all(FmInstrument::is_valid) {
+    if instruments.len() != ranges.len() || !instruments.iter().all(Timbre::is_valid) {
         return Err("the instruments are malformed".into());
     }
     let pairs = instruments.iter().zip(ranges);
     let notes: Vec<_> = pairs.map(|(i, range)| notes(i, *range)).collect();
-    let count = notes.iter().flatten().filter(|n| n.1.is_some()).count();
+    let count = notes.iter().flatten();
+    let count = count.filter(|n| !matches!(n.1, Sounding::Noise)).count();
     if count > MAX_RECORDINGS {
         return Err(format!("there are more than {MAX_RECORDINGS} recordings"));
     }
     let recorded = |length: Length| -> Zones {
-        let zone = |(range, note): &(NoteRange, Option<Note>)| Zone {
+        let zone = |(range, sounding): &(NoteRange, Sounding)| Zone {
             highest: range.high,
-            recording: note.as_ref().map(|note| note.record(length)),
+            recording: match sounding {
+                Sounding::Noise => None,
+                Sounding::Note(note) => Some(note.record(length)),
+                Sounding::Sample(sample) => Some(recorded::record(sample, *range, length.rate)),
+            },
         };
         let zones = notes.iter().map(|parts| parts.iter().map(zone).collect());
         zones.collect()
@@ -143,7 +166,7 @@ mod tests {
         }
     }
 
-    fn patch(seed: u32) -> FmInstrument {
+    fn patch(seed: u32) -> Timbre {
         let mut below = numbers(seed);
         let mut operator = || Operator {
             attack: below(32),
@@ -157,7 +180,7 @@ mod tests {
             scaling: below(4),
         };
         let operators = std::array::from_fn(|_| operator());
-        FmInstrument::Patch(FmPatch {
+        Timbre::Patch(FmPatch {
             algorithm: below(8),
             feedback: below(8),
             operators,
@@ -179,6 +202,54 @@ mod tests {
         }
     }
 
+    fn tone(seconds: u32, repeat: Option<u32>) -> Timbre {
+        let wave = |i: u32| ((f64::from(i) * 0.1).sin() * 20_000.0) as i16;
+        Timbre::Sample(Sample {
+            samples: (0..seconds * 32_000).map(wave).collect(),
+            rate: 32_000,
+            root: 60 * 16,
+            repeat,
+            release: 8,
+        })
+    }
+
+    #[test]
+    fn samples_are_as_good_as_there_is_room_for() {
+        let bytes = |count: usize, repeat| {
+            let ranges = vec![Some(NoteRange::of(60 * 16)); count];
+            let zones = zones(&vec![tone(1, repeat); count], &ranges, FREE)?;
+            let recording = zones[0][0].recording.as_ref().expect("a sample");
+            let (bytes, repeat) = recording.encoded();
+            assert!(repeat < bytes.len() && repeat % brr::BYTES == 0);
+            Ok::<_, String>(bytes.len())
+        };
+        for repeat in [None, Some(0), Some(31_999)] {
+            let few = bytes(1, repeat).expect("it fits");
+            let many = bytes(8, repeat).expect("they fit");
+            assert!(few > 12_000 && many < few * 2 / 3, "{few} and {many}");
+            assert!(
+                bytes(40, repeat)
+                    .expect_err("no room")
+                    .contains("do not fit")
+            );
+        }
+    }
+
+    #[test]
+    fn a_sample_is_played_at_its_own_pitch() {
+        for (low, high) in [(60, 60), (30, 60), (24, 119)] {
+            let range = NoteRange::of(low * 16).with(high * 16);
+            let zones = zones(&[tone(1, Some(0))], &[Some(range)], FREE).expect("it fits");
+            let recording = zones[0][0].recording.as_ref().expect("a sample");
+            // At its root, it takes a second to play all of it.
+            let octaves = f64::from(60 * 16 + recording.offset - UNCHANGED as i16) / 192.0;
+            let seconds = recording.samples.len() as f64 / 32_000.0 / octaves.exp2();
+            assert!((seconds - 1.0).abs() < 0.005, "{seconds}");
+            let highest = high as i16 * 16 + recording.offset;
+            assert!(highest <= UNCHANGED as i16 + 2 * 192, "{highest}");
+        }
+    }
+
     #[test]
     fn fewer_recordings_are_longer() {
         let length = |count: usize| {
@@ -193,7 +264,7 @@ mod tests {
                 detune: 0,
                 scaling: 0,
             };
-            let organ = FmInstrument::Patch(FmPatch {
+            let organ = Timbre::Patch(FmPatch {
                 algorithm: 7,
                 feedback: 0,
                 operators: [steady; 4],

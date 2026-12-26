@@ -63,7 +63,8 @@ pub fn run(request: &CheckRequest) -> CheckResult {
 /// The songs and effects of the sources, as they are in the editors.
 fn book(request: &CheckRequest) -> Result<Book, Problem> {
     let project = Project::open(&request.root)?;
-    Ok(Book::read(&project.sources(&request.unsaved)?))
+    let sources = project.sources(&request.unsaved)?;
+    Ok(Book::read(&sources, &project.files(&request.unsaved)))
 }
 
 /// The names declared by the sources, as they are in the editors.

@@ -1,11 +1,11 @@
 //! The settings that the panels show, by row. A test compares them with those
 //! the compiler accepts.
 
-use rivet_compiler::settings::{FM, MANNER, OPERATOR};
+use rivet_compiler::settings::{FM, MANNER, OPERATOR, SAMPLE};
 
 use super::cell::Cell;
 use super::envelope::SETTINGS;
-use crate::model::{Fm, Instrument, Piece, TRACK};
+use crate::model::{Fm, Instrument, Piece, Recorded, TRACK};
 use crate::text::{Edit, Place};
 
 /// The operators of a voice that was noise.
@@ -71,6 +71,11 @@ pub(super) fn fm(fm: &Fm) -> Vec<Cell> {
     cells
 }
 
+/// The settings of a recording. Its file and its note are for the text.
+pub(super) fn recorded(recorded: &Recorded) -> Vec<Cell> {
+    Cell::numbers(&recorded.place, &SAMPLE, &recorded.settings)
+}
+
 /// The settings of an operator: those of its envelope, and the others.
 pub(super) fn operator(fm: &Fm, at: usize) -> (Vec<Cell>, Vec<Cell>) {
     let Some(values) = fm.operators.get(at) else {
@@ -90,10 +95,13 @@ mod tests {
     use std::collections::BTreeSet;
 
     fn read(text: &str) -> Book {
-        Book::read(&[Source {
-            name: "a.snd".into(),
-            text: text.into(),
-        }])
+        Book::read(
+            &[Source {
+                name: "a.snd".into(),
+                text: text.into(),
+            }],
+            &crate::Recordings::default(),
+        )
     }
 
     const VOICE: &str = "instrument I {
@@ -110,7 +118,7 @@ mod tests {
             name: "a.snd".into(),
             text: text.replace("??", "nonsense: 1,"),
         }];
-        let sounds = rivet_compiler::sounds(&sources);
+        let sounds = rivet_compiler::sounds(&sources, &crate::Recordings::default());
         let mut problems = sounds.problems.iter();
         let problem = problems.find(|(_, p)| p.message.contains("nonsense"));
         let help = problem.expect("a problem").1.help.clone();

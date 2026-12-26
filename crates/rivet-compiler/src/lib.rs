@@ -23,6 +23,7 @@ mod options;
 mod program;
 mod prune;
 mod raster;
+mod recorded;
 pub mod settings;
 mod sound;
 mod structs;
@@ -103,6 +104,7 @@ prelude!(
     "numbers.rv",
     "sound.rv",
     "canvas.rv",
+    "save.rv",
 );
 
 /// Compiles a program.

@@ -1,6 +1,6 @@
 //! Graphics converted for a target, and its instruments.
 
-use crate::instruments::{FmInstrument, NoteRange};
+use crate::instruments::{NoteRange, Timbre};
 use crate::score::Score;
 
 /// One hardware sprite of a sprite frame.
@@ -146,9 +146,9 @@ pub struct Assets {
     /// What the canvas operations of [`HalOp`](crate::HalOp) draw into.
     pub canvas: Canvas,
     /// The instruments, in [`HalOp::Voice`](crate::HalOp::Voice) numbering.
-    pub instruments: Vec<FmInstrument>,
-    /// The notes each of them is struck at, if any, for the recordings of a Super
-    /// Nintendo program; empty elsewhere.
+    pub instruments: Vec<Timbre>,
+    /// The notes each of them is struck at, if any, for the recordings of the
+    /// consoles; empty elsewhere.
     pub ranges: Vec<Option<NoteRange>>,
     /// What [`HalOp::Effect`](crate::HalOp::Effect) and
     /// [`HalOp::Song`](crate::HalOp::Song) play; empty where the program plays its

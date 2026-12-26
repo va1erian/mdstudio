@@ -86,6 +86,21 @@ fn bad_roms_are_errors() {
     assert!(load(Target::Pc, rom()).is_err());
 }
 
+/// The core would make as much save memory as the header asks for.
+#[test]
+fn save_memory_that_cannot_be_is_an_error() {
+    let with = |first: u32, last: u32| {
+        let mut bytes = rom();
+        bytes[0x1B0..0x1B4].copy_from_slice(b"RA\xF8\x20");
+        bytes[0x1B4..0x1B8].copy_from_slice(&first.to_be_bytes());
+        bytes[0x1B8..0x1BC].copy_from_slice(&last.to_be_bytes());
+        MegaDrive::new(bytes)
+    };
+    assert!(with(0x20_0001, 0x20_3FFF).is_ok());
+    assert!(with(0x20_0001, 0xFFFF_FFFF).is_err());
+    assert!(with(0x20_3FFF, 0x20_0001).is_err());
+}
+
 #[test]
 fn a_header_followed_by_garbage_does_not_panic() {
     let mut bytes = vec![0xFF; 0x600];

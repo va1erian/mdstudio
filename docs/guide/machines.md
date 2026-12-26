@@ -8,6 +8,7 @@ three, and the console builds are real ROM files.
 | Screen | 320 x 224 | 320 x 224 | 256 x 224 |
 | Sprite pieces at a time | 80 | 80 | 128 |
 | Sound | wavetables | FM | wavetables |
+| Recordings at a time | any | one | any |
 
 A large sprite is made of several pieces. More than fit are not drawn; those
 drawn first stay.
@@ -80,6 +81,9 @@ system watch {
   project.
 - **Build > Export PC program** makes a program that needs no BitStudio.
 - **Build > Export web page** makes a single page that runs in a browser.
+
+A [saved game](../language.md#saved-games) of an exported program is in a `.sav` file beside
+it, and that of a web page in the browser that played it.
 
 The ROMs are tested on emulator cores and not on real hardware yet. Games run at 60 frames
 a second, as on consoles from Japan and America; European ones are not handled.

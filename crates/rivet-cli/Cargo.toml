@@ -15,9 +15,11 @@ name = "rivet"
 path = "src/main.rs"
 
 [dependencies]
+rivet-compiler.workspace = true
 rivet-machine = { workspace = true, features = ["window"] }
 rivet-mir.workspace = true
 rivet-project.workspace = true
+rivet-sample.workspace = true
 
 [build-dependencies]
 winresource.workspace = true

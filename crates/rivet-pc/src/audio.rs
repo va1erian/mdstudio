@@ -1,4 +1,4 @@
-//! The synthesiser: six voices of FM and noise.
+//! The synthesiser: six voices of FM, noise and recordings.
 //!
 //! The FM voices are those of the Mega Drive, sample for sample, through
 //! the console's filter. The mix is then brought from that chip's rate to ours. Changes of level are ramped over
@@ -7,13 +7,15 @@
 
 mod noise;
 mod rate;
+mod recorded;
 
 use rivet_fm::{LOUDEST, LowPass, RATE, Voice as Fm};
 use rivet_machine::SAMPLE_RATE;
-use rivet_mir::instruments::FmInstrument;
+use rivet_mir::instruments::Timbre;
 
 use noise::Noise;
 use rate::Resampler;
+use recorded::Recorded;
 
 pub(crate) const VOICES: usize = 6;
 /// The samples produced by one step: 1/60 s.
@@ -28,6 +30,7 @@ const RESIDUE: f32 = 0.95;
 enum Source {
     Fm(Fm),
     Noise(Noise),
+    Recorded(Recorded),
 }
 
 struct Voice {
@@ -53,18 +56,21 @@ impl Voice {
         residue: 0.0,
     };
 
-    fn strike(&mut self, number: usize, instrument: &FmInstrument, pitch: u16) {
+    fn strike(&mut self, number: usize, instrument: &Timbre, pitch: u16) {
         // The envelopes of the chip go on from where the last note left them.
         if self.source.as_ref().is_none_or(|(old, _)| *old != number) {
             let source = match instrument {
-                FmInstrument::Patch(patch) => Source::Fm(Fm::new(patch)),
-                FmInstrument::Noise => Source::Noise(Noise::new()),
+                Timbre::Patch(patch) => Source::Fm(Fm::new(patch)),
+                Timbre::Noise => Source::Noise(Noise::new()),
+                Timbre::Sample(sample) => Source::Recorded(Recorded::new(sample)),
             };
             self.source = Some((number, source));
         }
         self.tune(pitch);
-        if let Some((_, Source::Fm(voice))) = &mut self.source {
-            voice.strike();
+        match &mut self.source {
+            Some((_, Source::Fm(voice))) => voice.strike(),
+            Some((_, Source::Recorded(recording))) => recording.strike(),
+            _ => {}
         }
         self.held = true;
         self.level = self.target;
@@ -75,6 +81,7 @@ impl Voice {
         match &mut self.source {
             Some((_, Source::Fm(voice))) => voice.tune(pitch),
             Some((_, Source::Noise(noise))) => noise.tune(pitch),
+            Some((_, Source::Recorded(recording))) => recording.tune(pitch),
             None => {}
         }
     }
@@ -83,6 +90,7 @@ impl Voice {
         self.held = false;
         match &mut self.source {
             Some((_, Source::Fm(voice))) => voice.release(),
+            Some((_, Source::Recorded(recording))) => recording.release(),
             // Noise has no envelope that would end it.
             _ => self.go_to(0.0),
         }
@@ -100,6 +108,7 @@ impl Voice {
             Some((_, Source::Fm(voice))) if self.held || !voice.is_over() => {
                 voice.sample() as f32 / LOUDEST as f32
             }
+            Some((_, Source::Recorded(recording))) if !recording.is_over() => recording.sample(),
             Some((_, Source::Noise(noise))) if self.level > 0.0 => noise.sample(),
             _ => 0.0,
         };
@@ -118,14 +127,14 @@ fn approach(value: f32, goal: f32, step: f32) -> f32 {
 }
 
 pub(crate) struct Synth {
-    instruments: Vec<FmInstrument>,
+    instruments: Vec<Timbre>,
     voices: [Voice; VOICES],
     filter: LowPass,
     resampler: Resampler,
 }
 
 impl Synth {
-    pub(crate) fn new(instruments: &[FmInstrument]) -> Synth {
+    pub(crate) fn new(instruments: &[Timbre]) -> Synth {
         Synth {
             instruments: instruments.to_vec(),
             voices: [Voice::SILENT; VOICES],

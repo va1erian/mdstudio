@@ -5,7 +5,7 @@
 use rivet_compiler::DEFAULT_INSTRUMENT;
 use rivet_compiler::settings::Field;
 
-use super::{Book, Kind, Piece, Step, TRACK, Track};
+use super::{Book, Kind, Piece, Recordings, Step, TRACK, Track};
 use crate::text::{Edit, Notes, edited};
 
 /// The keys of the keyboard, C1 to B8: every note that `notes` can name.
@@ -37,6 +37,8 @@ pub struct Script {
     pub sounds: String,
     /// Its code. The backdrop turns green as soon as it listens.
     pub code: String,
+    /// The recordings its instruments play.
+    pub recordings: Recordings,
     /// The frame of the piece at which it begins.
     pub start: u32,
     /// The frame of the piece at which an effect is over.
@@ -119,6 +121,7 @@ impl Book {
                 "{LISTEN}system listen {{ if pad.pressed.start {{ {play}({}); }} }}\n",
                 piece.name
             ),
+            recordings: self.recordings.clone(),
             start,
             end: piece.effect_frames(),
             keys: false,
@@ -156,6 +159,7 @@ impl Book {
                 names.join(", "),
                 bits.concat()
             ),
+            recordings: self.recordings.clone(),
             start: 0,
             end: None,
             keys: true,

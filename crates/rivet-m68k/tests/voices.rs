@@ -5,7 +5,7 @@ mod console;
 use console::*;
 use rivet_fm::{LowPass, RATE, Voice};
 use rivet_machine::SAMPLE_RATE;
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Timbre};
 use rivet_mir::{HalOp, Stmt, Ty};
 
 /// The frames a note is held, and those it is listened to.
@@ -52,7 +52,7 @@ fn on_the_chip(patch: FmPatch, pitch: u16) -> Vec<f64> {
     body.push(voice(0));
     body.push(forever(vec![end_frame()]));
     let mut program = program(vec![Ty::U16], Vec::new(), body);
-    program.assets.instruments = vec![FmInstrument::Patch(patch)];
+    program.assets.instruments = vec![Timbre::Patch(patch)];
     let mut console = Console::boot(&program);
     console.run(BOOT + HEARD, 0);
     let samples = console.audio.iter().map(|s| f64::from(s[0]));
