@@ -14,8 +14,8 @@ CLOTH = STONES + " gold tan claret red"
 # What the colours of this place are in a shadow.
 SHADES = {"s4": "s3", "s3": "s2", "s2": "s1", "red": "claret", "gold": "tan", "tan": "brown"}
 # The things of wood, which do not have the colours of the hall.
-WOODEN = ("bookcase", "long_table", "globe", "cold_hearth", "armour", "weapons", "bed", "barrel", "crate", "bread",
-          "jar", "book", "potion", "window")
+WOODEN = ("bookcase", "long_table", "globe", "cold_hearth", "armour", "weapons", "bed", "barrel", "bread",
+          "jar", "book", "window")
 # The parts of the picture of a wall: its crown, the courses that repeat, and its foot.
 CROWN, COURSES, FOOT = slice(0, 24), slice(24, 40), slice(40, 48)
 

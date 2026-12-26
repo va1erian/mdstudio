@@ -59,7 +59,7 @@ fn enter_castle() {
 
 fn king() {
     if is(Flag::MetKeeper) {
-        talk("King Aldric", "So it has a name. The Pale Hand... My grandfather used to stop talking when somebody said that.");
+        talk("King Aldric", "So the Pale Hand is real. My grandfather used to stop talking when somebody said that name.");
         talk("King Aldric", "Sail on, and take back what they took. I will keep our brazier warm, and sit very close to it.");
     } else if is(Flag::HasBoat) {
         talk("King Aldric", "My boat lies at the landing south of the city. East over the sea is the Frostmark. Look for Saltmere, if it still has a light.");
@@ -105,7 +105,7 @@ fn give_the_boat() {
 // Until the flame is back she bars the gate outside.
 fn captain_at_court() {
     if is(Flag::MetKeeper) {
-        talk("Captain Ysra", "The Pale Hand. Good. I have never liked an enemy without a name. It looks silly on the warrant.");
+        talk("Captain Ysra", "The Pale Hand is real? Good. I have written the warrant already, and I hate to waste paper.");
     } else if is(Flag::HasBoat) {
         talk("Captain Ysra", "The rudder pulls to the left. So did the last captain of it. Come back in one piece each.");
     } else if is(Flag::NewsHeard) {

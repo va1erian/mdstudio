@@ -121,5 +121,5 @@ def people() -> list[str]:
     walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    castle = ["king-front", *(f"{who}-{view}" for who in CASTLE_FOLK for view in WALK)]
+    castle = ["king-front", *(f"{who}-{view}" for who in CASTLE_FOLK for view in ("front", "back", "side"))]
     return walks + fights + camps + castle
