@@ -1,7 +1,7 @@
 //! What is placed in the levels of a program: reads the things of its maps,
 //! and lowers them to tables and to the function that makes one.
 //!
-//! A `thing` is a function that a map can name. What happens when is up to
+//! A function with `@place` is one that a map can name. What happens when is up to
 //! `prelude/things.rv`: this file only gives it, for each thing, its place, kind
 //! and life, and `__make`, which calls the function of its kind with its values.
 
@@ -84,7 +84,7 @@ pub fn most(levels: &[Level<'_>]) -> usize {
     levels.iter().map(|l| l.things.len()).max().unwrap_or(0)
 }
 
-/// The `thing` functions, whose places here are the numbers of the kinds.
+/// The functions with `@place`, whose places here are the numbers of the kinds.
 fn kinds(trees: &[File]) -> impl Iterator<Item = &Function> {
     trees
         .iter()
@@ -162,7 +162,7 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [File], levels: &'a [Level<'
     }
 }
 
-/// Checks what a `thing` has beside a function.
+/// Checks what a function needs for its `@place`.
 fn check_kind<'a>(cx: &mut Context<'a>, kind: &'a Function) -> Checked<()> {
     let name = &kind.name;
     let Some(Symbol::Function(id)) = cx.symbol(&name.text) else {
@@ -175,12 +175,15 @@ fn check_kind<'a>(cx: &mut Context<'a>, kind: &'a Function) -> Checked<()> {
         found && types.get(at) == Some(&Type::I16)
     };
     if !begins(0, "x") || !begins(1, "y") {
-        let message = format!("the thing `{}` must begin with its place", name.text);
-        let help = format!("write `thing {}(x: i16, y: i16, ..)`", name.text);
+        let message = format!(
+            "a map can only place `{}` if it begins with its place",
+            name.text
+        );
+        let help = format!("write `fn {}(x: i16, y: i16, ..)`", name.text);
         return cx.error_help(name.span, message, help);
     }
     if !matches!(ret, Type::Unit | Type::Entity | Type::Never) {
-        let message = "a thing gives the `Entity` it made, or nothing";
+        let message = "a function with `@place` gives the `Entity` it made, or nothing";
         return cx.error(name.span, message);
     }
     for (param, ty) in kind.params.iter().zip(&types) {

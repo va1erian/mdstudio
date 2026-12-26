@@ -49,7 +49,7 @@ fn problems(things: &str, source: &str) -> Vec<String> {
 
 /// A thing that says when it comes, and a system that says when it is gone.
 const FOE: &str = "struct Foe { n: u8 }
-    thing foe(x: i16, y: i16, n: u8 = 1) -> Entity {
+    @place fn foe(x: i16, y: i16, n: u8 = 1) -> Entity {
         log(n as i32);
         spawn(Foe { n: n })
     }
@@ -61,7 +61,7 @@ const FOE: &str = "struct Foe { n: u8 }
 fn values_come_from_the_level_or_the_declaration() {
     let source = "enum Mood { Calm, Angry }
         let BIG = 70000;
-        thing all(x: i16, y: i16, a: i32, b: Mood = Mood::Calm, c: fix = 0.5, d: bool = false) always {
+        @place(always) fn all(x: i16, y: i16, a: i32, b: Mood = Mood::Calm, c: fix = 0.5, d: bool = false) {
             log(x as i32); log(y as i32); log(a);
             log((b == Mood::Angry) as i32); log((c * 100.0) as i32); log(d as i32);
         }
@@ -161,14 +161,14 @@ fn always_is_wherever_the_camera_is() {
         "{FOE} on start {{ things.open(L); log(count()); stay(3000, 3000); log(count()); }}"
     );
     assert_eq!(logs("thing foe 9 9 always\n", &source, 0), [1, 1, 1]);
-    let declared = source.replace("-> Entity {", "-> Entity always {");
+    let declared = source.replace("@place fn", "@place(always) fn");
     assert_eq!(logs("thing foe 9 9\n", &declared, 0), [1, 1, 1]);
     assert_eq!(logs("thing foe 9 9 near\n", &declared, 0), [0, 0]);
 }
 
 #[test]
 fn a_thing_without_an_entity_happens_once() {
-    let source = "thing bell(x: i16, y: i16) { log(x as i32); }
+    let source = "@place fn bell(x: i16, y: i16) { log(x as i32); }
         fn stay(x: i16) { for i in 0..20 { things.look(x, 0); } }
         on start { things.open(L); stay(0); stay(1000); stay(0); }";
     assert_eq!(logs("thing bell 9 9\n", source, 0), [9]);
@@ -254,7 +254,7 @@ fn problems_name_the_line_of_the_level() {
         FOE,
         "l.map, line 4: `foe` has no value `m`",
     );
-    let need = "thing cat(x: i16, y: i16, lives: u8) {}";
+    let need = "@place fn cat(x: i16, y: i16, lives: u8) {}";
     has(
         "thing cat 1 1\n",
         need,
@@ -272,15 +272,20 @@ fn declarations_are_checked() {
         let found = problems("", source);
         assert!(found.iter().any(|m| m.contains(wanted)), "{found:#?}");
     };
-    has("thing a() {}", "the thing `a` must begin with its place");
-    has("thing a(x: i16, z: i16) {}", "must begin with its place");
-    has("thing a(x: i16, y: u8) {}", "must begin with its place");
-    has("thing a(x: i16, y: i16) -> u8 { 1 }", "a thing gives the");
-    has("thing a(x: i16, y: i16, n: u8 = 256) {}", "256");
-    has("thing a(x: i16, y: i16) draw(x) {}", "image");
-    has("thing a(x: i16, y: i16) draw() {}", "`draw` takes");
     has(
-        "thing a(x: i16, y: i16) { a(x, y); }",
+        "@place fn a() {}",
+        "a map can only place `a` if it begins with its place",
+    );
+    has("@place fn a(x: i16, z: i16) {}", "it begins with its place");
+    has("@place fn a(x: i16, y: u8) {}", "it begins with its place");
+    has(
+        "@place fn a(x: i16, y: i16) -> u8 { 1 }",
+        "gives the `Entity` it made",
+    );
+    has("@place fn a(x: i16, y: i16, n: u8 = 256) {}", "256");
+    has("@place(x) fn a(x: i16, y: i16) {}", "image");
+    has(
+        "@place fn a(x: i16, y: i16) { a(x, y); }",
         "may not call themselves",
     );
 }
@@ -289,18 +294,18 @@ fn declarations_are_checked() {
 fn things_do_not_open_levels() {
     let found = problems(
         "thing a 1 1\n",
-        "thing a(x: i16, y: i16) { b(); } fn b() { things.open(L); } on start { b(); }",
+        "@place fn a(x: i16, y: i16) { b(); } fn b() { things.open(L); } on start { b(); }",
     );
     assert_eq!(found, ["a thing cannot open or look at a level: a calls b"]);
     let found = problems(
         "thing a 1 1\n",
-        "thing a(x: i16, y: i16) { wait(1); } system s { things.look(1, 1); } on start { things.open(L); }",
+        "@place fn a(x: i16, y: i16) { wait(1); } system s { things.look(1, 1); } on start { things.open(L); }",
     );
     assert_eq!(found, ["a system cannot wait: s calls a calls wait"]);
     // A name like those of the library is no trouble.
     let found = problems(
         "thing __a 1 1\n",
-        "thing __a(x: i16, y: i16) { things.open(L); } on start { things.open(L); }",
+        "@place fn __a(x: i16, y: i16) { things.open(L); } on start { things.open(L); }",
     );
     assert!(found[0].contains("__a calls __things_open"), "{found:?}");
 }
@@ -324,7 +329,7 @@ fn a_program_without_things_has_none_of_it() {
 #[test]
 fn a_level_says_how_many_it_has() {
     let source = format!(
-        "{FOE} thing bell(x: i16, y: i16) {{}}
+        "{FOE} @place fn bell(x: i16, y: i16) {{}}
         let NONE = map(\"none.map\");
         on start {{
             log(things.count(L, foe)); log(things.count(L, bell)); log(things.count(NONE, foe));

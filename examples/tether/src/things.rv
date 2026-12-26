@@ -13,23 +13,27 @@ struct Spark { x: fix, y: fix, dx: fix, dy: fix, age: u8 = 0 }
 struct Home { x: i16 = 0, y: i16 = 0 }
 let mut home = Home {};
 
-thing entrance(x: i16, y: i16) always draw(ROBOT, 0, -16, -28) {
+@place(always, ROBOT, 0, -16, -28)
+fn entrance(x: i16, y: i16) {
     home.x = x;
     home.y = y;
 }
 
 // The robot lights them in the order of their numbers, from 1 on.
-thing beacon(x: i16, y: i16, number: u8) -> Entity draw(BEACON, 0, -8, -21) {
+@place(BEACON, 0, -8, -21)
+fn beacon(x: i16, y: i16, number: u8) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Beacon, number: number })
 }
 
-thing cell(x: i16, y: i16) -> Entity draw(CELL, 0, -8, -8) {
+@place(CELL, 0, -8, -8)
+fn cell(x: i16, y: i16) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Cell })
 }
 
 // Flies to and fro, `reach` pixels each way. At most 32: it must be off the screen when it
 // is taken away.
-thing drone(x: i16, y: i16, reach: i16 = 24, phase: u8 = 0) -> Entity draw(DRONE, 0, -12, -12) {
+@place(DRONE, 0, -12, -12)
+fn drone(x: i16, y: i16, reach: i16 = 24, phase: u8 = 0) -> Entity {
     spawn(Item { x: x, y: y, kind: Kind::Drone, number: phase, reach: reach })
 }
 

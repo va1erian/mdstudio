@@ -68,7 +68,8 @@ let OUTSIDE: i16 = -1024;
 
 // In the map they stand two and two behind the start line, the player last. All of them
 // race wherever the camera is. `lane` is how far beside the middle of the road to drive.
-thing car(x: i16, y: i16, number: u16, lane: i16) -> Entity always draw(LOOKS[number], 0, -10, -16) {
+@place(always, LOOKS[number], 0, -10, -16)
+fn car(x: i16, y: i16, number: u16, lane: i16) -> Entity {
     place_x[number] = x;
     place_y[number] = y;
     push_x[number] = 0;

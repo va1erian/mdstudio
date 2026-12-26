@@ -52,7 +52,7 @@ impl Life {
 /// Something placed in a level.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Thing {
-    /// What it is: the name of a `thing` of the program.
+    /// What it is: the name of a function of the program.
     pub kind: String,
     /// Pixels from the left of the level.
     pub x: i16,

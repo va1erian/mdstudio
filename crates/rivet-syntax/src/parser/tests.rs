@@ -305,9 +305,9 @@ fn unfinished_sound_files_end() {
 
 #[test]
 fn things_say_how_a_level_uses_them() {
-    let source = "thing foe(x: i16, y: i16, reach: i16 = 24 * 2) -> Entity always draw(FOE, 0, -8, -8) { none }
-        thing bell(x: i16, y: i16) {}
-        fn thing(near: i16) -> i16 { near }";
+    let source = "@place(always, FOE, 0, -8, -8) fn foe(x: i16, y: i16, reach: i16 = 24 * 2) -> Entity { none }
+        @place fn bell(x: i16, y: i16) {}
+        fn place(near: i16) -> i16 { near }";
     let functions: Vec<_> = items(source)
         .into_iter()
         .map(|item| match item {
@@ -327,18 +327,50 @@ fn things_say_how_a_level_uses_them() {
     let bell = functions[1].placed.as_ref().expect("it is a thing");
     assert!(bell.life.is_none() && bell.look.is_none());
     assert!(functions[2].placed.is_none());
-    for source in [
-        "thing",
-        "thing a",
-        "thing a(x: i16",
-        "thing a(x: i16 =) {}",
-        "thing a() draw {}",
-        "thing a() draw() {}",
-        "thing a() draw(A, 1, 2, 3, 4) {}",
-        "thing a() always near {}",
-        "thing a();",
+    let car = items("@place(CAR) fn car(x: i16, y: i16) {} on start {}");
+    let [Item::Function(car), Item::Handler(..)] = &car[..] else {
+        panic!("{car:?}");
+    };
+    let car = car.placed.as_ref().expect("it is a thing");
+    assert!(car.life.is_none() && car.look.as_ref().is_some_and(|look| look.len() == 1));
+}
+
+#[test]
+fn wrong_annotations_are_explained() {
+    for (source, wanted) in [
+        ("@", "expected an annotation's name, but the file ends"),
+        ("@place", "expected `fn`, but the file ends"),
+        ("@place @place fn a() {}", "expected `fn`, but found `@`"),
+        ("@place struct A;", "expected `fn`, but found `struct`"),
+        ("@place(", "expected a value, but the file ends"),
+        ("@place() fn a() {}", "leave out the `()`: write `@place`"),
+        (
+            "@place(near always) fn a() {}",
+            "expected `)`, but found `always`",
+        ),
+        (
+            "@place(A, 1, 2, 3, 4) fn a() {}",
+            "`@place` takes a life, an image, a frame, x and y, and no more",
+        ),
+        ("@place fn a();", "expected `{`, but found `;`"),
+        (
+            "@place fn a(x: i16 =) {}",
+            "expected a value, but found `)`",
+        ),
+        (
+            "@palce fn a() {}",
+            "there is no `@palce`; the only annotation is `@place`",
+        ),
+        (
+            "fn a(x: i16 = 1) {}",
+            "only a function with `@place` can have usual values",
+        ),
     ] {
-        assert!(!messages(source).is_empty(), "{source}");
+        assert_eq!(
+            messages(source).first().map(String::as_str),
+            Some(wanted),
+            "{source}"
+        );
     }
 }
 

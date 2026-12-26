@@ -7,7 +7,7 @@ use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
 use xui_markdown::{CodeClass, CodeSpan};
 
 /// Words that begin declarations of code. The compiler does not reserve them.
-pub const DECLARATIONS: [&str; 4] = ["struct", "system", "on", "thing"];
+pub const DECLARATIONS: [&str; 3] = ["struct", "system", "on"];
 
 /// The words of sound files: those that begin declarations and blocks.
 pub const SOUND_WORDS: [&str; 6] = ["sound", "music", "instrument", "track", "fm", "operator"];
@@ -90,15 +90,11 @@ fn classify(line: &str, open: bool, sounds: bool) -> (Vec<(TokenClass, Range<usi
             {
                 TokenClass::Keyword
             }
-            // `thing.x = 1;` can begin a line too: a declaration goes on with a name.
-            TokenKind::Ident
-                if !sounds
-                    && index == 0
-                    && DECLARATIONS.contains(&token.text)
-                    && tokens.get(1).is_none_or(|t| t.kind != TokenKind::Punct) =>
-            {
+            TokenKind::Ident if !sounds && DECLARATIONS.contains(&token.text) && index == 0 => {
                 TokenClass::Keyword
             }
+            TokenKind::Punct if token.text == "@" => TokenClass::Keyword,
+            TokenKind::Ident if index > 0 && tokens[index - 1].text == "@" => TokenClass::Keyword,
             TokenKind::Ident if next == Some("(") => TokenClass::Function,
             TokenKind::Ident => TokenClass::Identifier,
             TokenKind::Int | TokenKind::Fix => TokenClass::Number,
@@ -136,11 +132,12 @@ mod tests {
     }
 
     #[test]
-    fn a_declaration_needs_a_name() {
-        let first = |line| classes(line, 0).0[0].0;
-        assert_eq!(first("thing coin(x: i16, y: i16) {"), TokenClass::Keyword);
-        assert_eq!(first("thing"), TokenClass::Keyword);
-        assert_eq!(first("thing.x += 1;"), TokenClass::Identifier);
+    fn annotations_are_like_keywords() {
+        use TokenClass::*;
+        let (found, _) = classes("@place(near) fn place(", 0);
+        assert_eq!(found[..2], [(Keyword, 0, 1), (Keyword, 1, 6)]);
+        assert!(found.contains(&(Identifier, 7, 11)));
+        assert!(found.contains(&(Function, 16, 21)));
     }
 
     #[test]

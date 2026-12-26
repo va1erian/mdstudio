@@ -16,9 +16,9 @@ use xui_core::message::{Key, MouseButton};
 
 const CODE: &str = r#"
 let BALL = image("gfx/ball.png", 16, 16);
-thing ball(x: i16, y: i16, speed: i16 = 2, name: u8) again draw(BALL, 0, -8, -8) {}
-thing bell(x: i16, y: i16) always {}
-thing spring(x: i16, y: i16, up: i16 = 4) -> Entity { none }
+@place(again, BALL, 0, -8, -8) fn ball(x: i16, y: i16, speed: i16 = 2, name: u8) {}
+@place(always) fn bell(x: i16, y: i16) {}
+@place fn spring(x: i16, y: i16, up: i16 = 4) -> Entity { none }
 "#;
 
 fn with_code(name: &str) -> Scratch {

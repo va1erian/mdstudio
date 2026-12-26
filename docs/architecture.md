@@ -302,11 +302,11 @@ is run or exported otherwise is the same with and without a debugger.
   behind the `AssetEditors` trait. A saved file is read again by the check and
   by open maps.
 - **Things in a map** are only words to `rivet-assets`: a kind, a place, values.
-  The compiler (`things.rs`) checks them against the `thing` functions and turns
+  The compiler (`things.rs`) checks them against the functions with `@place` and turns
   them into tables sorted by x, which `prelude/things.rv` walks as the camera
   moves. The map editor reads the same functions with the parser alone
   (`map/catalog.rs`), so that it shows kinds even while other code has mistakes,
-  and works out `draw(..)` from constants. Its camera tool decides who is there
+  and works out their pictures from constants. Its camera tool decides who is there
   by the rule of the prelude, for things that have not moved.
 
 - **Songs and effects** (`bitstudio-sound`) are a second face of a `.snd` tab,

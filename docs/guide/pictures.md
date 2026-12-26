@@ -79,22 +79,25 @@ let tile = LEVEL.at(x, y);          // or one tile's number; -1 is empty
 ## What stands in a level
 
 Enemies, coins and doors are placed in the map editor too. Say in the code what there is to
-place: a `thing` is a function that takes a place in the level and makes an entity.
+place: a function that takes a place in the level and makes an entity, with `@place` before it.
 
 ```text
 struct Coin { x: i16, y: i16 }
 struct Torch { x: i16, y: i16, height: i16 }
 
-thing coin(x: i16, y: i16) -> Entity draw(COIN, 0, -4, -4) {
+@place(COIN, 0, -4, -4)
+fn coin(x: i16, y: i16) -> Entity {
     spawn(Coin { x: x, y: y })
 }
 
-thing torch(x: i16, y: i16, height: i16 = 2) -> Entity again draw(FIRE, 0, -8, -16) {
+@place(again, FIRE, 0, -8, -16)
+fn torch(x: i16, y: i16, height: i16 = 2) -> Entity {
     spawn(Torch { x: x, y: y, height: height })
 }
 ```
 
-`draw` is only what the editor shows: the image, its frame, and where it is from the place.
+In the parentheses is what the editor shows: the image, its frame, and where it is from the
+place. `again` is how long it lives; more on that below.
 
 Save, and the map editor lists `coin` and `torch` under its tool **Things** (T):
 

@@ -554,23 +554,27 @@ as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];
 
 ### Things in a level
 
-What stands in a level is placed in the map editor. A `thing` is a function that the
-map can name:
+What stands in a level is placed in the map editor. The map can name the functions
+that have an `@place` before them:
 
 ```rust
-thing drone(x: i16, y: i16, reach: i16 = 24) -> Entity near draw(DRONE, 0, -8, -8) {
+@place(near, DRONE, 0, -8, -8)
+fn drone(x: i16, y: i16, reach: i16 = 24) -> Entity {
     spawn(Drone { x: x, y: y, reach: reach })
 }
 ```
 
 - Its first values are the place, `x: i16, y: i16`, in pixels of the level. More can
-  follow, with or without a usual value. Only a `thing` can have usual values, and only
-  a map can leave values out: code calls it like any function, with all of them.
+  follow, with or without a usual value. Only a function with `@place` can have usual
+  values, and only a map can leave values out: code calls it like any function, with all
+  of them.
 - It gives the entity that it made, or `none` if it made none, or has no result.
-- `near`, `again` or `always` says when it is there; `near` is what is meant without.
-- `draw(image, frame, x, y)` is how the editor shows it: what frame, and where from its
-  place. All but the image can be left out, and may use the values. It costs the
-  program nothing, and changes nothing of what the thing looks like in the game.
+- In `@place(life, image, frame, x, y)` everything can be left out from the end on, and the
+  life also alone. `@place` by itself needs no parentheses.
+- The life is `near`, `again` or `always`, and says when it is there; without one, `near`.
+- The rest is how the editor shows it: the image, what frame, and where from its place. It
+  may use the function's values. It costs the program nothing, and changes nothing of what
+  the thing looks like in the game.
 
 The map has a line for each, below its rows. At most 512 fit in one map:
 

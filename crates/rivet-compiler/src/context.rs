@@ -134,7 +134,7 @@ pub struct Context<'a> {
     /// The functions and events whose names are used as values. A `script` is
     /// its place here plus 1.
     pub scripts: Vec<Symbol>,
-    /// The names of the `thing` functions. A kind is its place here.
+    /// The names of the functions with `@place`. A kind is its place here.
     pub kinds: Vec<&'a str>,
     /// Width, height and frame count by `image` value.
     pub images: Vec<(u32, u32, u32)>,

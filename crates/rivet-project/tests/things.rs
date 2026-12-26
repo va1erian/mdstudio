@@ -13,7 +13,7 @@ const PROGRAM: &str = r#"
     let mut eye: i16 = 0;
     let mut made: u16 = 0;
     struct Box { x: i16, y: i16, wide: bool }
-    thing crate(x: i16, y: i16, wide: bool = false) -> Entity draw(BOX) {
+    @place(BOX) fn crate(x: i16, y: i16, wide: bool = false) -> Entity {
         made += 1;
         spawn(Box { x: x, y: y, wide: wide })
     }

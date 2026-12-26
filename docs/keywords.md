@@ -3,7 +3,7 @@
 The words with a meaning of their own, by name. In BitStudio, **F12** on one of them in a
 source opens its place here. [The Rivet language](language.md) explains them in order.
 
-They cannot be used as names, except for `struct`, `system`, `on`, `thing` and the words of
+They cannot be used as names, except for `struct`, `system`, `on`, `place` and the words of
 [sound files](#in-sound-files), which only mean something where a declaration begins.
 
 ## as
@@ -192,6 +192,22 @@ on door_opened(room) { front.number(1, 2, room as i32, 2); }
 `start` comes with the language and happens once, before the first frame. See
 [Events](language.md#events).
 
+## @place
+
+Before a function: a map can name it, so the map editor can place what it makes. The function
+takes its place in the level first.
+
+```rust
+struct Gem { x: i16, y: i16, worth: u8 }
+
+@place(near)
+fn gem(x: i16, y: i16, worth: u8 = 1) -> Entity {
+    spawn(Gem { x: x, y: y, worth: worth })
+}
+```
+
+See [Things in a level](language.md#things-in-a-level).
+
 ## return
 
 Leaves a function, with its result if it has one.
@@ -235,21 +251,6 @@ system clock if !paused {
 ```
 
 A system cannot `wait`; a [script](language.md#scripts) can.
-
-## thing
-
-A function that a map can name, so that the map editor can place what it makes. It takes
-its place in the level first.
-
-```rust
-struct Gem { x: i16, y: i16, worth: u8 }
-
-thing gem(x: i16, y: i16, worth: u8 = 1) -> Entity near {
-    spawn(Gem { x: x, y: y, worth: worth })
-}
-```
-
-See [Things in a level](language.md#things-in-a-level).
 
 ## true
 

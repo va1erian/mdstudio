@@ -1,4 +1,4 @@
-//! The kinds of things a program can have in its levels: its `thing` functions,
+//! The kinds of things a program can have in its levels: its functions with `@place`,
 //! read from the code, and what each looks like.
 
 use std::collections::HashMap;
@@ -260,7 +260,7 @@ fn compute(op: Binary, a: i64, b: i64) -> Option<i64> {
     }
 }
 
-/// The kind that `function` of the source `text` is, if it is a `thing`.
+/// The kind that `function` of the source `text` is, if a map can place it.
 fn kind(function: &Function, text: &str) -> Option<Kind> {
     let placed = function.placed.as_ref()?;
     let written = |value: &Expr| {
@@ -302,10 +302,9 @@ mod tests {
             r#"let SIDE = 16; let FOE = image("gfx/foe.png", SIDE, 8 * 4);
             let CAR = image("car.png", 8, 8); let CARS: [image; 2] = [FOE, CAR];
             enum Mood { Calm, Angry }
-            thing foe(x: i16, y: i16, who: u8, turn: u8 = 1 + 1) -> Entity always
-                draw(FOE, who * 6 + turn, -SIDE / 2, -4) { none }
-            thing bell(x: i16, y: i16) {}
-            thing car(x: i16, y: i16, n: u16) again draw(CARS[n]) {}
+            @place(always, FOE, who * 6 + turn, -SIDE / 2, -4) fn foe(x: i16, y: i16, who: u8, turn: u8 = 1 + 1) -> Entity { none }
+            @place fn bell(x: i16, y: i16) {}
+            @place(again, CARS[n]) fn car(x: i16, y: i16, n: u16) {}
             fn other(x: i16) {}"#,
         );
         let names: Vec<_> = catalog.kinds().iter().map(|k| k.name.as_str()).collect();
@@ -338,7 +337,7 @@ mod tests {
         let circle = || {
             let catalog = catalog(
                 r#"let A = -B; let B = A + 1; let F = image("f.png", 8, 8);
-                thing a(x: i16, y: i16) draw(F, A) {}"#,
+                @place(F, A) fn a(x: i16, y: i16) {}"#,
             );
             assert_eq!(catalog.sprite(&Thing::new("a", 0, 0)), None);
         };
@@ -353,9 +352,9 @@ mod tests {
             source += &format!("let C{i} = C{} + C{};", i - 1, i - 1);
         }
         source += r#"let F = image("f.png", 8, 8);
-            thing a(x: i16, y: i16) draw(F, A) {} thing b(x: i16, y: i16) draw(F, C59) {}
-            thing c(x: i16, y: i16) draw(F, 1 / 0) {} thing d(x: i16, y: i16) draw(F, -1) {}
-            thing e( thing"#;
+            @place(F, A) fn a(x: i16, y: i16) {} @place(F, C59) fn b(x: i16, y: i16) {}
+            @place(F, 1 / 0) fn c(x: i16, y: i16) {} @place(F, -1) fn d(x: i16, y: i16) {}
+            @place fn e( @place"#;
         let catalog = catalog(&source);
         for kind in ["a", "b", "c", "d"] {
             assert!(catalog.kind(kind).is_some());

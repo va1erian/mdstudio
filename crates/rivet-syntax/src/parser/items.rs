@@ -1,8 +1,8 @@
 //! Declarations.
 
 use super::{Failed, Parsed, Parser};
-use crate::TokenKind;
 use crate::ast::{Field, File, Function, Item, Name, Param, Placed, TypeRef, Variable};
+use crate::{Span, TokenKind};
 
 /// Words that began declarations once, and what to write now. They are only known to say so.
 const FORMER: &[(&str, &str)] = &[
@@ -30,7 +30,10 @@ const FORMER: &[(&str, &str)] = &[
 ];
 
 /// The words that begin a declaration, where parsing resumes after an error.
-const STARTERS: &[&str] = &["let", "enum", "struct", "fn", "thing", "system", "on"];
+const STARTERS: &[&str] = &["let", "enum", "struct", "@", "fn", "system", "on"];
+
+/// When what a map places can be there.
+const LIVES: &[&str] = &["near", "again", "always"];
 
 impl Parser<'_> {
     pub(super) fn file(&mut self) -> File {
@@ -103,8 +106,8 @@ impl Parser<'_> {
                 };
                 Ok(Item::Struct(name, fields))
             }
-            "fn" => self.function().map(Item::Function),
-            "thing" => self.thing().map(Item::Function),
+            "@" => self.annotated().map(Item::Function),
+            "fn" => self.function(None).map(Item::Function),
             "system" => {
                 let name = self.name("the system's name")?;
                 if self.at("when") {
@@ -189,55 +192,65 @@ impl Parser<'_> {
         })
     }
 
-    fn params(&mut self) -> Parsed<Vec<Param>> {
+    /// The parameters of a function, which have usual values only if a map can
+    /// leave them out: it is `placed`.
+    fn params(&mut self, placed: bool) -> Parsed<Vec<Param>> {
         self.expect("(")?;
         self.list(")", |p| {
             let name = p.name("a parameter's name")?;
             p.expect(":")?;
-            Ok(Param {
-                name,
-                ty: p.type_ref()?,
-                value: None,
-            })
+            let ty = p.type_ref()?;
+            let value = if p.eat("=") { Some(p.expr()?) } else { None };
+            if let Some(value) = value.as_ref().filter(|_| !placed) {
+                let message = "only a function with `@place` can have usual values";
+                p.report(value.span, message.into());
+            }
+            Ok(Param { name, ty, value })
         })
     }
 
-    /// `name(x: i16, y: i16, a: type = value) -> type life draw(..) { .. }`
-    fn thing(&mut self) -> Parsed<Function> {
-        let name = self.name("the thing's name")?;
-        self.expect("(")?;
-        let params = self.list(")", |p| {
-            let name = p.name("a value's name")?;
-            p.expect(":")?;
-            let ty = p.type_ref()?;
-            let value = if p.eat("=") { Some(p.expr()?) } else { None };
-            Ok(Param { name, ty, value })
-        })?;
-        let ret = self.result()?;
-        let lives = ["near", "again", "always"];
-        let life = match lives.into_iter().any(|word| self.at(word)) {
-            true => Some(self.name("a life")?),
-            false => None,
+    /// `place(life, IMAGE, frame, x, y) fn ..`, behind an `@`. All but the name
+    /// can be left out.
+    fn annotated(&mut self) -> Parsed<Function> {
+        let name = self.name("an annotation's name")?;
+        if name.text != "place" {
+            let message = format!(
+                "there is no `@{}`; the only annotation is `@place`",
+                name.text
+            );
+            self.report(name.span, message);
+            return Err(Failed);
+        }
+        let placed = self.placed(name.span)?;
+        self.expect("fn")?;
+        self.function(Some(placed))
+    }
+
+    /// What is in the parentheses of the `@place` at `span`, if it has any.
+    fn placed(&mut self, span: Span) -> Parsed<Placed> {
+        let mut placed = Placed {
+            life: None,
+            look: None,
         };
-        let look = if self.at("draw") {
-            let span = self.bump().span;
-            self.expect("(")?;
-            let look = self.list(")", Self::expr)?;
-            if !(1..=4).contains(&look.len()) {
-                let message = "`draw` takes an image, and maybe a frame, x and y";
-                self.report(span, message.into());
+        if !self.eat("(") {
+            return Ok(placed);
+        }
+        if LIVES.iter().any(|word| self.at(word)) {
+            placed.life = Some(self.name("a life")?);
+            if !self.eat(",") {
+                self.expect(")")?;
+                return Ok(placed);
             }
-            Some(look).filter(|look| !look.is_empty())
-        } else {
-            None
-        };
-        Ok(Function {
-            name,
-            params,
-            ret,
-            body: Some(self.block()?),
-            placed: Some(Placed { life, look }),
-        })
+        }
+        let look = self.list(")", Self::expr)?;
+        if look.is_empty() && placed.life.is_none() {
+            self.report(span, "leave out the `()`: write `@place`".into());
+        } else if look.len() > 4 {
+            let message = "`@place` takes a life, an image, a frame, x and y, and no more";
+            self.report(span, message.into());
+        }
+        placed.look = Some(look).filter(|look| !look.is_empty());
+        Ok(placed)
     }
 
     /// `-> type`, or nothing.
@@ -249,11 +262,12 @@ impl Parser<'_> {
         }
     }
 
-    fn function(&mut self) -> Parsed<Function> {
+    fn function(&mut self, placed: Option<Placed>) -> Parsed<Function> {
         let name = self.name("the function's name")?;
-        let params = self.params()?;
+        let params = self.params(placed.is_some())?;
         let ret = self.result()?;
-        let body = if self.eat(";") {
+        // An event is not something that a map can place.
+        let body = if placed.is_none() && self.eat(";") {
             None
         } else {
             Some(self.block()?)
@@ -263,7 +277,7 @@ impl Parser<'_> {
             params,
             ret,
             body,
-            placed: None,
+            placed,
         })
     }
 

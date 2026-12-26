@@ -350,7 +350,7 @@ impl<M: 'static> MapView<M> {
             title.set_text(&match target {
                 Some(thing) if chosen => format!("The chosen {}", thing.kind),
                 Some(thing) => format!("The next {}: click to place it", thing.kind),
-                None => "The code declares no `thing`".to_string(),
+                None => "No function in the code has `@place`".to_string(),
             });
         }
         for (field, value) in [

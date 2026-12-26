@@ -150,8 +150,8 @@ impl<'a> Lowerer<'_, 'a> {
         Ok((with, without))
     }
 
-    /// Checks `draw(IMAGE, frame, x, y)` of a thing with these values, which only
-    /// an editor uses.
+    /// Checks the picture in the `@place` of a function with these parameters, which
+    /// only an editor uses.
     pub fn check_look(mut self, params: &[(&'a Name, Type)], look: &'a [Expr]) -> Checked<()> {
         for (name, ty) in params {
             let id = self.local(ty.mir());
