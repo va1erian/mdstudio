@@ -1,8 +1,8 @@
 //! Every mistake gets one clear message.
 
-use rivet_mir::Target;
+use rivet_mir::{Expr, Stmt, Target, Ty};
 
-use super::{messages, sound_messages, try_compile, try_sounds};
+use super::{compiled, messages, run, sound_messages, try_compile, try_sounds};
 
 /// Asserts that `source` has exactly one problem, which mentions `part`.
 #[track_caller]
@@ -27,6 +27,35 @@ fn sound(sounds: &str, part: &str) {
 #[track_caller]
 fn body(body: &str, part: &str) {
     one(&format!("fn f() {{ {body} }}"), part);
+}
+
+#[test]
+fn a_length_has_to_fit_where_it_is_wanted() {
+    let big = "let BIG: [u8; 300] = [7; 300];";
+    let wanting_u8 = [
+        "let z: u8 = BIG.len();",
+        "let i: u8 = 1; if i < BIG.len() { }",
+        "let i: u8 = BIG.len() - 1;",
+    ];
+    for body in wanting_u8 {
+        one(
+            &format!("{big} on start {{ {body} }}"),
+            "300 does not fit in `u8`",
+        );
+    }
+    let program = compiled(&format!("{big} on start {{ log(BIG.len() as i32); }}"));
+    assert_eq!(run(&program, 0, &[]).logs, [300]);
+}
+
+/// What the check of debug builds is there to catch.
+#[test]
+fn constants_out_of_range_are_found() {
+    let mut program = compiled("on start { log(1); }");
+    assert_eq!(program.out_of_range(), None);
+    let wrong = Stmt::Return(Some(Expr::Const(300, Ty::U8)));
+    program.funcs[0].body.push(wrong);
+    let found = program.out_of_range().expect("300 is no u8");
+    assert!(found.contains("300"), "{found}");
 }
 
 #[test]
