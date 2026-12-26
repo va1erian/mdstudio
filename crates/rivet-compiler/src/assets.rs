@@ -12,6 +12,9 @@ use crate::declared::{self, Declared};
 use crate::types::Type;
 use crate::{Canvas, Files, Font, MANIFEST_FILE, Options, maps};
 
+/// How many cells of sheets fit in one table.
+pub const FIRST_CELLS: usize = 16 * 1024;
+
 /// Where problems of the manifest are.
 const MANIFEST: Span = Span {
     file: MANIFEST_FILE,
@@ -129,6 +132,8 @@ pub fn load<'a>(
             }
         }
     }
+    let more = split_cells(&mut cx.tables[cx.pools.cells.index()].data);
+    cx.tables[cx.pools.more_cells.index()].data = more;
     let font = font.and_then(|id| packed.tile_sets.get(id.0));
     let font = font.and_then(|set| set.cells.first()).copied();
     Graphics {
@@ -156,6 +161,17 @@ fn tiles_symbol(cx: &mut Context<'_>, set: Option<&TileSet>) -> Symbol {
     let at = pool.len() as i32;
     pool.extend(set.cells.iter().map(|&cell| i32::from(cell)));
     Symbol::Value(Type::Sheet, at)
+}
+
+/// Takes the cells of sheets away that do not fit in the first of their two tables, for
+/// the second one, which `__sheet_at` of the prelude reads.
+fn split_cells(cells: &mut Vec<i32>) -> Vec<i32> {
+    let mut more = cells.split_off(cells.len().min(FIRST_CELLS));
+    if more.is_empty() {
+        // No table is empty.
+        more.push(0);
+    }
+    more
 }
 
 /// Loads the file of one declaration. A name must exist even when its file has
@@ -353,4 +369,19 @@ fn map(cx: &mut Context<'_>, files: &dyn Files, path: &Name) -> Checked<i32> {
     let at = maps::pack(&map, &mut cx.tables[maps].data, &mut known);
     cx.tables[blocks].data = known;
     Ok(at as i32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cells_beyond_the_first_table_go_on_in_the_second() {
+        let mut few = vec![1, 2];
+        assert_eq!((split_cells(&mut few), few), (vec![0], vec![1, 2]));
+        let mut many: Vec<i32> = (0..FIRST_CELLS as i32 + 3).collect();
+        let more = split_cells(&mut many);
+        assert_eq!(many.len(), FIRST_CELLS);
+        assert_eq!(more, [16384, 16385, 16386]);
+    }
 }

@@ -32,7 +32,8 @@ fn __scroll(layer: u8, x: i16, y: i16) {
 
 // A tile of a sheet that needs more than one palette.
 fn __sheet_at(first: u16, at: i16) -> tile {
-    __CELLS[first + at as u16] as tile
+    let place = first + at as u16;
+    if place < __FIRST_CELLS { __CELLS[place] as tile } else { __MORE_CELLS[place - __FIRST_CELLS] as tile }
 }
 
 // `screen.stage`: loads the graphics of a stage. This takes some frames.

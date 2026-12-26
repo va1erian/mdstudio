@@ -127,6 +127,10 @@ fn prelude_constants(cx: &mut Context<'_>, options: &Options, graphics: &assets:
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
         ),
         (
+            "__FIRST_CELLS",
+            Symbol::Value(Type::U16, assets::FIRST_CELLS as i32),
+        ),
+        (
             "__PLAYS_SCORES",
             Symbol::Value(Type::Bool, options.target.plays_scores().into()),
         ),
@@ -176,6 +180,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         cells: TableId(3),
         rasters: TableId(4),
         blocks: TableId(5),
+        more_cells: TableId(6),
     };
     let mut cx = Context {
         target: options.target,
@@ -214,6 +219,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
         ("__BLOCKS", Ty::U16, Type::U16, empty_block),
+        ("__MORE_CELLS", Ty::U16, Type::U16, vec![0]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -381,7 +387,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                 0 => "the texts",
                 1 => "the maps",
                 2 => "the sounds",
-                3 => "the tiles of several palettes",
+                3 | 6 => "the tiles of several palettes",
                 4 => "the gradients and waves",
                 5 => "the different blocks of the maps",
                 _ => &table.name,

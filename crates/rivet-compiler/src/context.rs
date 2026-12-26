@@ -100,6 +100,7 @@ pub struct Pools {
     pub blocks: TableId,
     pub notes: TableId,
     pub cells: TableId,
+    pub more_cells: TableId,
     /// Where the lines of gradients and waves are; see `raster.rs`.
     pub rasters: TableId,
 }
