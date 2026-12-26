@@ -100,7 +100,7 @@ fn use_bomb() {
 
 fn use_bell() {
     say("The bell rings, and the world turns white...");
-    warp(Area::Village, 14, 11, Dir::Down);
+    into_square();
 }
 
 // Uses up an item. The target is in `act`.

@@ -23,6 +23,7 @@ import land  # noqa: E402
 import logo  # noqa: E402
 import night  # noqa: E402
 import room  # noqa: E402
+import streets  # noqa: E402
 import studio  # noqa: E402
 import swatch  # noqa: E402
 import treasure  # noqa: E402
@@ -34,7 +35,7 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, SAMPLES, SCENE, SCENE_SQUASH,
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
-MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS}
+MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **streets.THINGS}
 FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "world_ground": functools.partial(ground.land, "world")}

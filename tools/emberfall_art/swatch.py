@@ -15,7 +15,7 @@ ROOM, ROCK = range(2)
 
 # What the ground is below each letter of a plan; it is 0 below all others.
 KINDS = {
-    "village": (VILLAGE, {"-": ROAD, "u": ROAD, "~": WATER}),
+    "village": (VILLAGE, {"-": ROAD, "u": ROAD, "m": ROAD, "~": WATER}),
     "world": (WORLD, {"-": ROAD, "O": ROAD, "~": WATER, "=": WATER, ":": SAND}),
     "cave": (CAVE, {"@": ROCK}),
 }

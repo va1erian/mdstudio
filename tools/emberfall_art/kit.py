@@ -9,7 +9,7 @@ import dataclasses
 import numpy as np
 
 import develop
-from core import paste
+from core import INDEX, paste
 from space import CELL, THINGS
 from stage import Stage
 
@@ -31,6 +31,17 @@ class Kit:
     def replace(self, name, change):
         """Changes a piece for everything that will use it."""
         self._pieces[name] = change(self.piece(name).copy())
+
+    def recolored(self, name, source, lines, colors):
+        """Makes the piece `name` out of another one, in whose first `lines` some colours
+        of the game have changed: `colors` says which, and into what."""
+        piece = self.piece(source).copy()
+        part = piece[:lines]
+        table = np.arange(len(INDEX) + 1, dtype=np.int16)
+        for old, new in colors.items():
+            table[INDEX[old]] = INDEX[new]
+        piece[:lines] = self.dots.add(table[self.dots.inks(part)], self.dots.lights(part))
+        self._pieces[name] = piece
 
     def thing(self, name, shadow=True):
         """A thing of the kit as it was rendered."""

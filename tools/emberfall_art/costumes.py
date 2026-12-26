@@ -230,6 +230,12 @@ def head(pose):
     return group((side, front, up - pose["sink"]), (0, 0, 11), pose.get("nod", (0, 0, 0)))
 
 
+# Those of the other files need what is above.
+import dress_city  # noqa: E402
+
+COSTUMES.update(dress_city.COSTUMES)
+
+
 # ---- What the heroes fight with ----
 
 # For each pose, the way that a sword or a staff points from the hand.

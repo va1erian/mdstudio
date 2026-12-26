@@ -4,16 +4,20 @@ the renders of `costumes.py`, `beasts.py`, `giants.py` and `treasure.py`."""
 import numpy as np
 
 from develop import MIXED_LARGE, person
-from space import CAMP, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
+from space import CAMP, DEN_FOLK, FIGHT, HEROES, HOUSE_FOLK, MONSTERS, VILLAGE_FOLK, WALK
 
 # Whose robe hides both feet: their second step to the side is the first one again,
 # which saves a Super Nintendo its tiles.
 ROBED = ("mage",)
+# Who never leaves their place: their steps are the pictures in which they stand.
+STILL = ("captain", "gambler", "smith")
 
 
 def walking(who, views):
     """Somebody who walks, seen from all sides."""
     shown = ["side_step" if view == "side_other" and who in ROBED else view for view in views]
+    if who in STILL:
+        shown = [view.removesuffix("_step") for view in shown]
     return np.hstack([person(f"{who}-{view}") for view in shown])
 
 
@@ -26,6 +30,8 @@ def sheets():
         "village_folk": np.vstack([walking(who, views[:-1]) for who in VILLAGE_FOLK]),
         "house_folk": np.vstack([walking(who, views[:-1]) for who in HOUSE_FOLK]),
         "fighters": np.vstack([np.hstack([person(f"{who}-{pose}") for pose in FIGHT]) for who in HEROES]),
+        "den_folk": np.vstack([walking(who, views[:-1]) for who in DEN_FOLK]),
+        "captain": walking("captain", views[:-1]),
         "bandit": walking("bandit", views[:-1]),
         "campers": np.hstack([person(f"{who}-{'nod' if nods else 'sit'}") for who, _, nods in CAMP]),
     }

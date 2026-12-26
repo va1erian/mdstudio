@@ -53,6 +53,7 @@ FIGHT = ("idle", "ready", "strike", "cast", "kneel", "fallen")
 HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
+DEN_FOLK = ("gambler", "smith", "sailor")
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -94,6 +95,10 @@ THINGS = {
     "shrine": ((64, 64), (24, 54)),
     "cluster": ((48, 48), (18, 40)), "altar": ((64, 48), (24, 40)), "stairs": ((48, 48), (20, 42)),
     "pebbles": ((16, 16), (8, 10)), "sprouts": ((16, 16), (8, 13)), "caps": ((16, 16), (8, 13)),
+    "rampart": ((64, 72), (24, 68)), "bastion": ((48, 96), (20, 92)), "turret": ((64, 124), (24, 120)),
+    "arch": ((40, 72), (16, 68)), "portal": ((40, 48), (16, 44)), "hanging": ((24, 40), (8, 38)),
+    "lamp": ((24, 48), (8, 44)), "stall": ((72, 56), (24, 48)), "anvil": ((32, 28), (12, 22)),
+    "cabbages": ((16, 16), (8, 14)), "pips": ((16, 16), (8, 12)), "hammer": ((16, 16), (8, 12)),
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
@@ -102,7 +107,7 @@ SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (
 
 def people() -> list[str]:
     """The names of all renders of people."""
-    walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
+    walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit", *DEN_FOLK, "captain") for view in WALK]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
     return walks + fights + camps
