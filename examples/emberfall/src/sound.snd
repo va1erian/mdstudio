@@ -1,4 +1,5 @@
-// Music and effects of Emberfall.
+// Effects of Emberfall, and the songs of its title and of common battles. The others are in
+// songs_home.snd, songs_land.snd and songs_story.snd.
 
 // Menus and text.
 sound BLIP { instrument: harp, volume: 8, speed: 2, decay: 1, notes: "C6" }
@@ -49,107 +50,7 @@ music TITLE_SONG {
     }
 }
 
-// Village: a gentle waltz in F, melody over a sung second voice and soft off-beats.
-music VILLAGE_SONG {
-    speed: 14,
-    track {
-        instrument: flute, volume: 12,
-        notes: "A4 - C5 - F5 - | E5 - - - D5 C5 | D5 - - - A4 - | C5 - - - - - |
-            D5 - F5 - A#5 - | A5 - - - F5 - | G5 - F5 - D5 - | E5 - - - G4 - |
-            F5 - - - E5 D5 | E5 - - - C5 - | D5 - - - F5 - | C5 - - - A4 - |
-            A#4 - D5 - G5 - | F5 - - - D5 . | D5 - C5 - A#4 - | C5 - E5 - G4 -",
-    }
-    track {
-        instrument: guitar, volume: 10,
-        notes: ". . A3 . C4 . | . . E3 . G3 . | . . F3 . A3 . | . . C4 . E4 . |
-            . . D4 . F4 . | . . A3 . C4 . | . . A#3 . D4 . | . . E3 . G3 . |
-            . . F3 . A3 . | . . C4 . E4 . | . . D4 . F4 . | . . A3 . C4 . |
-            . . A#3 . D4 . | . . F3 . A3 . | . . A#3 . D4 . | . . E3 . G3 .",
-    }
-    track {
-        instrument: reed, volume: 9,
-        notes: "A3 - - - C4 - | E3 - - - G3 - | F3 - - - A3 - | C4 - - - E4 - |
-            D4 - - - F4 - | A3 - - - C4 - | A#3 - - - D4 - | E3 - - - G3 - |
-            F3 - - - A3 - | C4 - - - E4 - | D4 - - - F4 - | A3 - - - C4 - |
-            A#3 - - - D4 - | F3 - - - A3 - | A#3 - - - D4 - | E3 - - - G3 -",
-    }
-    track {
-        instrument: bass, volume: 13,
-        notes: "F2 - - - . . | C2 - - - . . | D2 - - - . . | A2 - - - . . |
-            A#2 - - - . . | F2 - - - . . | G2 - - - . . | C2 - - - . . |
-            D2 - - - . . | A2 - - - . . | A#2 - - - . . | F2 - - - . . |
-            G2 - - - . . | D2 - - - . . | G2 - - - . . | C2 - - - . .",
-    }
-}
-
-// Overworld: a marching adventure theme in C; the B section opens up on the IV chord.
-music FIELD_SONG {
-    speed: 7,
-    track {
-        instrument: brass, volume: 13,
-        notes: "G4 - . G4 C5 - - - E5 - - - G5 - - - | D5 - - - - - B4 - G4 - - - D5 - - - |
-            C5 - . C5 E5 - - - A5 - - - - - G5 - | F5 - - - - - E5 - F5 - - - A4 - - - |
-            G4 - . G4 C5 - - - E5 - - - G5 - - - | B5 - - - - - G5 - A5 - - - - - F5 - |
-            D5 - - - F5 - - - B4 - - - D5 - - - | C5 - - - - - - - - - - - . . . . |
-            A5 - - - - - G5 - F5 - - - C5 - - - | G5 - - - - - F5 - D5 - - - B4 - - - |
-            E5 - - - G5 - - - B5 - - - - - A5 . | A5 - - - - - - - E5 - - - - - - - |
-            F5 - - E5 F5 - - - A5 - - - C6 - - - | A5 - - - - - F5 - D5 - - - F5 - - - |
-            G5 - - - D5 - E5 - F5 - - - D5 - - - | G5 - - - - - - - B4 - - - D5 - - -",
-    }
-    track {
-        instrument: guitar, volume: 10,
-        notes: "C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | G3 - B3 - D4 - B3 - G3 - B3 - D4 - B3 - |
-            A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - | F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - |
-            C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - | E3 - G3 - B3 - G3 - F4 - A3 - C4 - A3 - |
-            D3 - F3 - A3 - F3 - G4 - B3 - D4 - B3 - | C3 - E3 - G3 - E3 - C4 - E3 - G3 - E3 - |
-            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - |
-            E3 - G3 - B3 - G3 - E4 - G3 - B3 - G3 - | A3 - C4 - E4 - C4 - A4 - C4 - E4 - C4 - |
-            F3 - A3 - C4 - A3 - F4 - A3 - C4 - A3 - | D3 - F3 - A3 - F3 - D4 - F3 - A3 - F3 - |
-            G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 - | G3 - B3 - D4 - B3 - G4 - B3 - D4 - B3 -",
-    }
-    track {
-        instrument: bass, volume: 14,
-        notes: "C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
-            A2 - - - E3 - - - A2 - - - E3 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
-            C2 - - - G2 - - - C2 - - - G2 - - - | E2 - - - B2 - - - F2 - - - C3 - - - |
-            D2 - - - A2 - - - G2 - - - D3 - - - | C2 - - - G2 - - - C2 - - - G2 - - - |
-            F2 - - - C3 - - - F2 - - - C3 - - - | G2 - - - D3 - - - G2 - - - D3 - - - |
-            E2 - - - B2 - - - E2 - - - B2 - - - | A2 - - - E3 - - - A2 - - - E3 - - - |
-            F2 - - - C3 - - - F2 - - - C3 - - - | D2 - - - A2 - - - D2 - - - A2 - - - |
-            G2 - - - D3 - - - G2 - - - D3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
-    }
-    track {
-        volume: 11,
-        notes: "kick . . . hat . . . snare . . . hat . hat .",
-    }
-}
-
-// Cave: a thin wandering line, a low drone, and water drops with their echo.
-music CAVE_SONG {
-    speed: 13,
-    track {
-        instrument: choir, volume: 12,
-        notes: "B4 - - - - - C5 - | B4 - - - . . . . | . . F5 - - - E5 - | . . . . . . . . |
-            A#4 - - - - - B4 - | G4 - - - - - - - | . . F4 - - F#4 - - | E4 - - - - - . .",
-    }
-    track {
-        instrument: harp, volume: 11,
-        notes: ". . . E6 . . . . | . . . . . . B5 . | . F6 . . . . . . | . . . . . E6 . . |
-            . . . . A#5 . . . | . . . . . . . E6 | . . C6 . . . . . | . . . . . . . .",
-    }
-    track {
-        instrument: bell, volume: 9,
-        notes: ". . . . . E6 . . | . . . . . . . . | B5 . . F6 . . . . | . . . . . . . E6 |
-            . . . . . . A#5 . | . . . . . . . . | . E6 . . C6 . . . | . . . . . . . .",
-    }
-    track {
-        instrument: strings, volume: 12,
-        notes: "E2 - - - - - - - | . . . . . . . . | F2 - - - - - - - | . . . . . . . . |
-            E2 - - - - - - - | D#2 - - - - - - - | D2 - - - - - - - | . . . . . . . .",
-    }
-}
-
-// Battle: A minor at a gallop, octave bass and drums.
+// Battle: A minor at a gallop, octave bass and drums. The last part rises into the major.
 music BATTLE_SONG {
     speed: 6,
     track {
@@ -161,7 +62,11 @@ music BATTLE_SONG {
             D5 - - - - - E5 - F5 - - - A5 - - - | E5 - - - - - - - - - - - C5 - - - |
             F5 - - - - - G5 - A5 - - - C6 - - - | B5 - - - - - - - G#5 - - - E5 - - - |
             F5 . F5 - . . F5 - E5 - - - D5 - - - | A5 . A5 - . . A5 - G5 - - - F5 - - - |
-            B5 . B5 - . . B5 - A5 - - - G5 - - - | G#5 - - - B5 - - - E5 - - - G#4 - - -",
+            B5 . B5 - . . B5 - A5 - - - G5 - - - | G#5 - - - B5 - - - E5 - - - G#4 - - - |
+            A4 - - - C5 - - - F5 - - - - - G5 - | G5 - - - - - D5 - B4 - - - D5 - - - |
+            E5 - - - G5 - - - C6 - - - A5 - G5 - | A5 - - - - - E5 - C5 - - - E5 - - - |
+            D5 . D5 - F5 . F5 - A5 - - - F5 - - - | C6 . C6 - A5 . A5 - F5 - - - A5 - - - |
+            B5 - - - G#5 - - - E5 - G#5 - B5 - G#5 - | E5 - - - - - - - - - D5 - C5 - B4 -",
     }
     track {
         instrument: guitar, volume: 10,
@@ -172,7 +77,11 @@ music BATTLE_SONG {
             D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 | A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 A3 C4 E4 A4 |
             F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 |
             D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 D3 F3 A3 D4 | F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 F3 A3 C4 F4 |
-            G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4",
+            G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 G3 B3 D4 G4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 |
+            A3 C4 F4 C4 A3 C4 F4 C4 A3 C4 F4 C4 A3 C4 F4 C4 | B3 D4 G4 D4 B3 D4 G4 D4 B3 D4 G4 D4 B3 D4 G4 D4 |
+            G3 C4 E4 C4 G3 C4 E4 C4 G3 C4 E4 C4 G3 C4 E4 C4 | A3 C4 E4 C4 A3 C4 E4 C4 A3 C4 E4 C4 A3 C4 E4 C4 |
+            A3 D4 F4 D4 A3 D4 F4 D4 A3 D4 F4 D4 A3 D4 F4 D4 | A3 C4 F4 C4 A3 C4 F4 C4 A3 C4 F4 C4 A3 C4 F4 C4 |
+            E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 | E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4 E3 G#3 B3 E4",
     }
     track {
         instrument: bass, volume: 15,
@@ -183,118 +92,14 @@ music BATTLE_SONG {
             D2 . D2 . D3 . D2 . D2 . D2 . D3 . A2 . | A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 . |
             F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . |
             D2 . D2 . D3 . D2 . D2 . D2 . D3 . A2 . | F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . |
-            G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 .",
+            G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . |
+            F2 - - . F2 . F3 . C3 - - . F2 . F3 . | G2 - - . G2 . G3 . D3 - - . G2 . G3 . |
+            C2 - - . C2 . C3 . G2 - - . C2 . C3 . | A2 - - . A2 . A3 . E3 - - . A2 . A3 . |
+            D2 . D2 . D3 . D2 . D2 . D2 . D3 . A2 . | F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 . |
+            E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . | E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 .",
     }
     track {
         volume: 12,
         notes: "kick . hat . snare . hat kick kick . hat . snare . hat .",
-    }
-}
-
-// Boss: C minor with a flat second, faster than battle, growling saw bass.
-music BOSS_SONG {
-    speed: 5,
-    track {
-        instrument: brass, volume: 13,
-        notes: "C5 - - - - . C5 - D#5 - - - D5 - C5 - | G5 - - - - - - - - - - - F#5 - - - |
-            F5 - - - - . F5 - G#5 - - - F5 - - - | D#5 - - - - - - - C5 - - - G4 - - - |
-            C5 - D5 - D#5 - G5 - C6 - - - - - - - | G#5 - - - - - G5 - D#5 - - - - - - - |
-            A#5 - - - - - G#5 - F5 - - - D5 - - - | B4 - - - D5 - - - G5 - - - B5 - - - |
-            C6 - - - - - - - G#5 - - - F5 - - - | G5 - G#5 - C6 - - - G#5 - - - - - - - |
-            C#6 - - - - - - - G#5 - - - F5 - - . | F5 - - - G#5 - - - C#6 - - - - - - - |
-            C6 - - - - - A#5 - G#5 - - - D#5 - - - | D6 - - - - - C6 - A#5 - - - F5 - - - |
-            D5 - G5 - B5 - D6 - G5 - B5 - D6 - F6 - | D6 - - - B5 - - - G5 - - - B4 - - -",
-    }
-    track {
-        instrument: organ, volume: 9,
-        notes: ". . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . | . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . |
-            . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . | . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . |
-            . . G3 . D#3 . . . G3 . D#3 . G3 . D#3 . | . . D#4 . C4 . . . D#4 . C4 . D#4 . C4 . |
-            . . F4 . D4 . . . F4 . D4 . F4 . D4 . | . . D4 . B3 . . . D4 . B3 . D4 . B3 . |
-            . . C4 . G#3 . . . C4 . G#3 . C4 . G#3 . | . . C4 . G#3 . . . C4 . G#3 . C4 . G#3 . |
-            . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . | . . G#3 . F3 . . . G#3 . F3 . G#3 . F3 . |
-            . . D#4 . C4 . . . D#4 . C4 . D#4 . C4 . | . . F4 . D4 . . . F4 . D4 . F4 . D4 . |
-            . . D4 . B3 . . . D4 . B3 . D4 . B3 . | . . D4 . B3 . . . D4 . B3 . D4 . B3 .",
-    }
-    track {
-        instrument: growl, volume: 13,
-        notes: "C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 | C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 |
-            C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 | C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 |
-            C2 . C2 C2 C2 . C2 C2 C3 . C2 C2 C2 . C3 C2 | G#2 . G#2 G#2 G#2 . G#2 G#2 G#3 . G#2 G#2 G#2 . G#3 G#2 |
-            A#2 . A#2 A#2 A#2 . A#2 A#2 A#3 . A#2 A#2 A#2 . A#3 A#2 | G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2 |
-            F2 . F2 F2 F2 . F2 F2 F3 . F2 F2 F2 . F3 F2 | F2 . F2 F2 F2 . F2 F2 F3 . F2 F2 F2 . F3 F2 |
-            C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 | C#2 . C#2 C#2 C#2 . C#2 C#2 C#3 . C#2 C#2 C#2 . C#3 C#2 |
-            G#2 . G#2 G#2 G#2 . G#2 G#2 G#3 . G#2 G#2 G#2 . G#3 G#2 | A#2 . A#2 A#2 A#2 . A#2 A#2 A#3 . A#2 A#2 A#2 . A#3 A#2 |
-            G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2 | G2 . G2 G2 G2 . G2 G2 G3 . G2 G2 G2 . G3 G2",
-    }
-    track {
-        volume: 13,
-        notes: "kick . kick hat snare . hat kick kick . kick hat snare . snare snare",
-    }
-}
-
-// Victory: two bars of fanfare, then a light tune. The fanfare returns on each loop.
-music VICTORY_SONG {
-    speed: 7,
-    track {
-        instrument: brass, volume: 13,
-        notes: "G4 - C5 - E5 - G5 - - - E5 - A5 - - - | B5 . B5 - G5 - C6 - - - - - - - - - |
-            E5 - - - G5 - - - E5 - D5 - C5 - - - | F5 - - - A5 - - - G5 - F5 - E5 - - - |
-            D5 - - - G5 - - - B4 - - - D5 - - - | E5 - - - - - - - C5 - - - . . . . |
-            A4 - - - C5 - - - E5 - - - A5 - - . | A5 - - - G5 - F5 - A5 - - - - - - - |
-            G5 - - - F5 - - - E5 - - - D5 - - . | D5 - - - - - - - G4 - - - B4 - - -",
-    }
-    track {
-        instrument: piano, volume: 11,
-        notes: "E3 . E3 . G3 . . . E3 . E3 . G3 . . . | B3 . B3 . D4 . . . E3 . E3 . G3 . . . |
-            E3 . E3 . G3 . . . E3 . E3 . G3 . . . | A3 . A3 . C4 . . . A3 . A3 . C4 . . . |
-            B3 . B3 . D4 . . . B3 . B3 . D4 . . . | E3 . E3 . G3 . . . E3 . E3 . G3 . . . |
-            C4 . C4 . E4 . . . C4 . C4 . E4 . . . | A3 . A3 . C4 . . . A3 . A3 . C4 . . . |
-            B3 . B3 . D4 . . . B3 . B3 . D4 . . . | B3 . B3 . D4 . . . B3 . B3 . D4 . . .",
-    }
-    track {
-        instrument: bass, volume: 14,
-        notes: "C2 - - - G2 - - - C2 - - - G2 - - - | G2 - - - D3 - - - C2 - - - G2 - - - |
-            C2 - - - G2 - - - C2 - - - G2 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
-            G2 - - - D3 - - - G2 - - - D3 - - - | C2 - - - G2 - - - C2 - - - G2 - - - |
-            A2 - - - E3 - - - A2 - - - E3 - - - | F2 - - - C3 - - - F2 - - - C3 - - - |
-            G2 - - - D3 - - - G2 - - - D3 - - - | G2 - - - D3 - - - G2 - - - D3 - - -",
-    }
-    track {
-        volume: 11,
-        notes: "kick . . . hat . . . snare . . . hat . . .",
-    }
-}
-
-// Ending: the title theme rekindled in A major, with a counter line and a full cadence.
-music ENDING_SONG {
-    speed: 17,
-    track {
-        instrument: flute, volume: 13,
-        notes: "A4 - E5 - - - D5 C#5 | D5 - - - A4 - - . | A4 - E5 - - - F#5 D5 | E5 - - - B4 - - - |
-            A4 - E5 - - - D5 E5 | F#5 - - - D5 - A4 - | D5 - F#5 - E5 - D5 - | E5 - - - B4 - - - |
-            A5 - - - G#5 - F#5 - | G#5 - - - E5 - - . | E5 - G#5 - C#5 - - . | C#5 - - - F#5 - A5 - |
-            F#5 - - - E5 - D5 . | D5 - - - F#5 - A5 - | G#5 - - - B5 - - - | A5 - - - - - - -",
-    }
-    track {
-        instrument: harp, volume: 11,
-        notes: "A3 C#4 E4 A4 E4 C#4 E4 A4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | A3 C#4 E4 A4 E4 C#4 E4 A4 | E3 G#3 B3 E4 B3 G#3 B3 E4 |
-            F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | B3 D4 F#4 B4 F#4 D4 F#4 B4 | E3 G#3 B3 E4 B3 G#3 B3 E4 |
-            D3 F#3 A3 D4 A3 F#3 A3 D4 | E3 G#3 B3 E4 B3 G#3 B3 E4 | C#3 E3 G#3 C#4 G#3 E3 G#3 C#4 | F#3 A3 C#4 F#4 C#4 A3 C#4 F#4 |
-            B3 D4 F#4 B4 F#4 D4 F#4 B4 | D3 F#3 A3 D4 A3 F#3 A3 D4 | E3 G#3 B3 E4 B3 G#3 B3 E4 | A3 C#4 E4 A4 E4 C#4 E4 A4",
-    }
-    track {
-        instrument: strings, volume: 9,
-        notes: "C#4 - - - E4 - - - | F#3 - - - A3 - - - | C#4 - - - E4 - - - | G#3 - - - B3 - - - |
-            A3 - - - C#4 - - - | F#3 - - - A3 - - - | D4 - - - F#4 - - - | G#3 - - - B3 - - - |
-            F#3 - - - A3 - - - | G#3 - - - B3 - - - | E3 - - - G#3 - - - | A3 - - - C#4 - - - |
-            D4 - - - F#4 - - - | F#3 - - - A3 - - - | G#3 - - - B3 - - - | C#4 - - - E4 - - -",
-    }
-    track {
-        instrument: bass, volume: 13,
-        notes: "A2 - - - E3 - A3 - | D2 - - - A2 - D3 - | A2 - - - E3 - A3 - | E2 - - - B2 - E3 - |
-            F#2 - - - C#3 - F#3 - | D2 - - - A2 - D3 - | B2 - - - F#3 - B3 - | E2 - - - B2 - E3 - |
-            D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | C#2 - - - G#2 - C#3 - | F#2 - - - C#3 - F#3 - |
-            B2 - - - F#3 - B3 - | D2 - - - A2 - D3 - | E2 - - - B2 - E3 - | A2 - - - E3 - A3 -",
     }
 }
