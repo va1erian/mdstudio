@@ -63,40 +63,37 @@ let mut push_y: [i16; 6] = [0; 6];
 // When the player's car last touched another.
 let mut knocked: u16 = 0;
 
-// The place of the car that is last at the start, in the middle of the road.
-let LAST_X: i16 = 278;
-let ROAD_Y: i16 = 832;
-// The cars are so far apart along the road.
-let APART: i16 = 13;
 // These bits are set in a place that is not in the world.
 let OUTSIDE: i16 = -1024;
 
-// Two and two behind the start line, the player last.
+// In the map they stand two and two behind the start line, the player last. All of them
+// race wherever the camera is. `lane` is how far beside the middle of the road to drive.
+thing car(x: i16, y: i16, number: u16, lane: i16) -> Entity always draw(LOOKS[number], 0, -10, -16) {
+    place_x[number] = x;
+    place_y[number] = y;
+    push_x[number] = 0;
+    push_y[number] = 0;
+    let stop = nearest_stop(x, y);
+    passed_stops[number] = stop as i16 - STOPS as i16;
+    spawn(
+        Car {
+            number: number,
+            x: x as fix,
+            y: y as fix,
+            stop: stop,
+            lane: lane,
+            pace: PACES[number],
+        },
+        Pos {},
+        Sprite { image: LOOKS[number] },
+        Depth { feet: STANDS_Y },
+    )
+}
+
 fn line_up() {
     reset_race();
     player.lost = 0;
-    for i in 0..CARS {
-        let side: i16 = if i & 1 == 0 { -10 } else { 10 };
-        place_x[i] = LAST_X + i as i16 * APART;
-        place_y[i] = ROAD_Y + side;
-        push_x[i] = 0;
-        push_y[i] = 0;
-        let stop = nearest_stop(place_x[i], place_y[i]);
-        passed_stops[i] = stop as i16 - STOPS as i16;
-        spawn(
-            Car {
-                number: i,
-                x: place_x[i] as fix,
-                y: place_y[i] as fix,
-                stop: stop,
-                lane: side,
-                pace: PACES[i],
-            },
-            Pos {},
-            Sprite { image: LOOKS[i] },
-            Depth { feet: STANDS_Y },
-        );
-    }
+    things.open(WORLD);
 }
 
 // The frames of the game. `screen.ticks` leaves some out if one is late, and could then

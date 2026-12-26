@@ -47,6 +47,7 @@ pub(super) fn word(word: &str) -> Option<Destination> {
         "front" | "back" | "screen" => "the-screen",
         "canvas" => "the-canvas",
         "pad" | "pad2" => "input",
+        "things" | "near" | "again" | "always" | "draw" => "things-in-a-level",
         "target" => "the-machine",
         _ => return None,
     };

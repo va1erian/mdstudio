@@ -4,6 +4,8 @@
 // Each test binary uses part of this module.
 #![allow(dead_code)]
 
+pub mod driver;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;

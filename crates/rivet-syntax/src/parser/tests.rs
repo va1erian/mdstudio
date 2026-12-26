@@ -1,4 +1,4 @@
-use super::{parse, parse_sounds};
+use super::{parse, parse_sounds, parse_value};
 use crate::ast::{Binary, ExprKind, Item, SoundItem, StmtKind};
 
 fn items(source: &str) -> Vec<Item> {
@@ -301,4 +301,52 @@ fn unfinished_sound_files_end() {
     ] {
         assert!(!sound_messages(source).is_empty(), "{source}");
     }
+}
+
+#[test]
+fn things_say_how_a_level_uses_them() {
+    let source = "thing foe(x: i16, y: i16, reach: i16 = 24 * 2) -> Entity always draw(FOE, 0, -8, -8) { none }
+        thing bell(x: i16, y: i16) {}
+        fn thing(near: i16) -> i16 { near }";
+    let functions: Vec<_> = items(source)
+        .into_iter()
+        .map(|item| match item {
+            Item::Function(function) => function,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    let foe = functions[0].placed.as_ref().expect("it is a thing");
+    assert_eq!(foe.life.as_ref().expect("a life").text, "always");
+    assert_eq!(foe.look.as_ref().expect("a look").len(), 4);
+    let given: Vec<_> = functions[0]
+        .params
+        .iter()
+        .map(|p| p.value.is_some())
+        .collect();
+    assert_eq!(given, [false, false, true]);
+    let bell = functions[1].placed.as_ref().expect("it is a thing");
+    assert!(bell.life.is_none() && bell.look.is_none());
+    assert!(functions[2].placed.is_none());
+    for source in [
+        "thing",
+        "thing a",
+        "thing a(x: i16",
+        "thing a(x: i16 =) {}",
+        "thing a() draw {}",
+        "thing a() draw() {}",
+        "thing a() draw(A, 1, 2, 3, 4) {}",
+        "thing a() always near {}",
+        "thing a();",
+    ] {
+        assert!(!messages(source).is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn a_value_stands_alone() {
+    assert!(parse_value("A.at(1) + 2").is_ok());
+    for text in ["", "1 2", "1 +", "(", "\"a", "let"] {
+        assert!(!parse_value(text).expect_err(text).is_empty(), "{text}");
+    }
+    assert!(parse_value(&"(".repeat(20_000)).is_err());
 }

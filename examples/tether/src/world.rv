@@ -120,6 +120,7 @@ fn look() {
     view.y = view.at_y as i16;
     front.scroll(view.x, view.y);
     back.scroll(view.x >> 2, 16 + (view.y >> 1));
+    things.look(view.x, view.y);
 }
 
 // What is at a pixel of the level: the number of a tile, or -1.

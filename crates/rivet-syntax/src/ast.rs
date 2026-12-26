@@ -27,7 +27,8 @@ pub enum Item {
     Enum(Name, Vec<Name>),
     /// `struct Name { field: type = value, .. }` or `struct Name;`
     Struct(Name, Vec<Field>),
-    /// `fn name(a: type) -> type { .. }`, or `fn name(a: type);`
+    /// `fn name(a: type) -> type { .. }`, or `fn name(a: type);`, or
+    /// `thing name(x: i16, y: i16, a: type = value) always draw(IMAGE) { .. }`
     Function(Function),
     /// `system name if condition { .. }`
     System(Name, Option<Expr>, Block),
@@ -84,6 +85,8 @@ pub struct Param {
     pub name: Name,
     /// Its type.
     pub ty: TypeRef,
+    /// What it is where a level leaves it out; only a `thing` has these.
+    pub value: Option<Expr>,
 }
 
 /// A function.
@@ -98,6 +101,19 @@ pub struct Function {
     /// Its statements. A function without them is an event, whose bodies are
     /// written with `on`.
     pub body: Option<Block>,
+    /// How a level uses it, for a `thing`.
+    pub placed: Option<Placed>,
+}
+
+/// What a `thing` says beside its function: when it is there, and what an
+/// editor shows for it.
+#[derive(Clone, Debug)]
+pub struct Placed {
+    /// `near`, `again` or `always`, when written.
+    pub life: Option<Name>,
+    /// `draw(IMAGE, frame, x, y)`: the picture, its frame, and where it is from
+    /// the thing's place. At least the picture is there.
+    pub look: Option<Vec<Expr>>,
 }
 
 /// `name { key: value, block { .. } .. }`: a sound, a song, an instrument or a

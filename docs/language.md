@@ -514,7 +514,9 @@ A `.map` file starts with `map WIDTH HEIGHT` (1 to 256), then has one line
 per row of tile numbers (0 to 1023), `.` for an empty cell. `#` starts a
 comment. The comment `# tiles gfx/bricks.png`, before the first row, names the
 tile set the map editor draws the map with; the compiler ignores it, and the
-program chooses the tiles it really loads. The editor keeps the other comments
+program chooses the tiles it really loads. `# block 64` tells the editor that a cell
+is a square of 64 pixels of that sheet (8, 16, 32 or 64), for games that put their
+maps together from blocks, and `# snap 16` on what grid things are placed. The editor keeps the other comments
 and blank lines: those above the header, above a row and after the last row, and
 a comment at the end of a row, which goes only if a resize removes the row.
 
@@ -548,6 +550,57 @@ most 32.
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. All maps of a program share 16384 cells. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
+
+### Things in a level
+
+What stands in a level is placed in the map editor. A `thing` is a function that the
+map can name:
+
+```rust
+thing drone(x: i16, y: i16, reach: i16 = 24) -> Entity near draw(DRONE, 0, -8, -8) {
+    spawn(Drone { x: x, y: y, reach: reach })
+}
+```
+
+- Its first values are the place, `x: i16, y: i16`, in pixels of the level. More can
+  follow, with or without a usual value. Only a `thing` can have usual values, and only
+  a map can leave values out: code calls it like any function, with all of them.
+- It gives the entity that it made, or `none` if it made none, or has no result.
+- `near`, `again` or `always` says when it is there; `near` is what is meant without.
+- `draw(image, frame, x, y)` is how the editor shows it: what frame, and where from its
+  place. All but the image can be left out, and may use the values. It costs the
+  program nothing, and changes nothing of what the thing looks like in the game.
+
+The map has a line for each, below its rows. At most 512 fit in one map:
+
+```text
+margin 48
+thing drone 456 184 reach=40
+thing drone 900 120 always
+```
+
+A value is what a constant can be: a number, `Item::Key`, the name of a script. A life
+after the place goes before the one of the declaration.
+
+| | |
+|---|---|
+| `things.open(LEVEL)` | takes away the things of the level before, and makes the `always` things of this one |
+| `things.look(x, y)` | once per frame: the pixel of the level at the corner of the screen. Makes what comes near and takes away what is far |
+| `things.clear()` | takes away all things, and closes the level |
+| `things.count(LEVEL, drone)` | how many a level has, there or not |
+
+| Life | It is made | It is taken away |
+|---|---|---|
+| `near` | when its place comes near the screen. Once the game despawned it, never again | when it is no longer near |
+| `again` | like `near`, but what the game despawned is back the next time its place comes near | when it is no longer near |
+| `always` | when the level opens | when the level closes |
+
+Near is at most `margin` pixels beyond the screen, 64 unless the map says otherwise. A
+thing goes when neither its place in the level nor its `Pos` is near the screen, so an
+enemy that follows the player stays. A system needs no test for what is out of sight: it
+is not there. When all entities are in use, or a thing gives `none`, a `near` or `again`
+thing is tried again while it is near. When the camera moves up or down,
+looking for things is spread over some frames, so leave the margin some room.
 
 ## Input
 

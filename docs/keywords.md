@@ -3,7 +3,7 @@
 The words with a meaning of their own, by name. In BitStudio, **F12** on one of them in a
 source opens its place here. [The Rivet language](language.md) explains them in order.
 
-They cannot be used as names, except for `struct`, `system`, `on` and the words of
+They cannot be used as names, except for `struct`, `system`, `on`, `thing` and the words of
 [sound files](#in-sound-files), which only mean something where a declaration begins.
 
 ## as
@@ -235,6 +235,21 @@ system clock if !paused {
 ```
 
 A system cannot `wait`; a [script](language.md#scripts) can.
+
+## thing
+
+A function that a map can name, so that the map editor can place what it makes. It takes
+its place in the level first.
+
+```rust
+struct Gem { x: i16, y: i16, worth: u8 }
+
+thing gem(x: i16, y: i16, worth: u8 = 1) -> Entity near {
+    spawn(Gem { x: x, y: y, worth: worth })
+}
+```
+
+See [Things in a level](language.md#things-in-a-level).
 
 ## true
 

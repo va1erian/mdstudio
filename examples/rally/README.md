@@ -34,6 +34,9 @@ pixels, of which only 80 are different, so `maps/world.map` is 16x16 numbers. As
 camera moves, `world.rv` draws the row or the column that comes next beyond the edge of
 the screen.
 
+Where the cars line up is in the map too, as six
+[things](../../docs/language.md#things-in-a-level): open it in BitStudio to move them.
+
 A Super Nintendo has no time to spare with six cars, so the work is spread over frames: a
 row takes four, half of the cars steer in each, and one driver looks at one other car at
 a time.

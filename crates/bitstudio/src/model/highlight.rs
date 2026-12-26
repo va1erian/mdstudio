@@ -7,7 +7,7 @@ use xui_code_editor::{Highlighter, LineState, Token, TokenClass};
 use xui_markdown::{CodeClass, CodeSpan};
 
 /// Words that begin declarations of code. The compiler does not reserve them.
-pub const DECLARATIONS: [&str; 3] = ["struct", "system", "on"];
+pub const DECLARATIONS: [&str; 4] = ["struct", "system", "on", "thing"];
 
 /// The words of sound files: those that begin declarations and blocks.
 pub const SOUND_WORDS: [&str; 6] = ["sound", "music", "instrument", "track", "fm", "operator"];
@@ -90,7 +90,13 @@ fn classify(line: &str, open: bool, sounds: bool) -> (Vec<(TokenClass, Range<usi
             {
                 TokenClass::Keyword
             }
-            TokenKind::Ident if !sounds && DECLARATIONS.contains(&token.text) && index == 0 => {
+            // `thing.x = 1;` can begin a line too: a declaration goes on with a name.
+            TokenKind::Ident
+                if !sounds
+                    && index == 0
+                    && DECLARATIONS.contains(&token.text)
+                    && tokens.get(1).is_none_or(|t| t.kind != TokenKind::Punct) =>
+            {
                 TokenClass::Keyword
             }
             TokenKind::Ident if next == Some("(") => TokenClass::Function,
@@ -127,6 +133,14 @@ mod tests {
         assert!(found.contains(&(Number, 18, 21)));
         assert_eq!(found.last(), Some(&(Comment, 23, 27)));
         assert_eq!(open, 0);
+    }
+
+    #[test]
+    fn a_declaration_needs_a_name() {
+        let first = |line| classes(line, 0).0[0].0;
+        assert_eq!(first("thing coin(x: i16, y: i16) {"), TokenClass::Keyword);
+        assert_eq!(first("thing"), TokenClass::Keyword);
+        assert_eq!(first("thing.x += 1;"), TokenClass::Identifier);
     }
 
     #[test]

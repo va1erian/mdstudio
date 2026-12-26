@@ -150,7 +150,7 @@ fn whatever_is_drawn_can_be_written_and_read_back() {
 fn zooming_keeps_the_cell_under_the_pointer() {
     let cells = (100, 100);
     let view = (200, 200);
-    let mut camera = Camera::new(2, true);
+    let mut camera = Camera::new(2, 8, true);
     camera.pan(400, 400, cells, view);
     let under = camera.cell_at(90, 60);
     camera.zoom_to(4, (90, 60), cells, view);
@@ -158,7 +158,7 @@ fn zooming_keeps_the_cell_under_the_pointer() {
     camera.zoom_to(99, (0, 0), cells, view);
     assert_eq!(camera.zoom(), MAX_ZOOM);
     // Content smaller than the view is centred.
-    let mut camera = Camera::new(1, true);
+    let mut camera = Camera::new(1, 8, true);
     camera.clamp((5, 5), view);
     assert_eq!(camera.origin(), (-80, -80));
     assert_eq!(camera.cell_at(79, 80), (-1, 0));
@@ -173,8 +173,8 @@ fn a_tile_set_numbers_row_by_row() {
             .map(|i| [(i % 251) as u8, 0, 0, 255])
             .collect(),
     };
-    assert!(TileSet::new(picture(7, 8)).is_none());
-    let set = TileSet::new(picture(20, 16)).unwrap();
+    assert!(TileSet::new(picture(7, 8), 8).is_none());
+    let set = TileSet::new(picture(20, 16), 8).unwrap();
     assert_eq!((set.columns(), set.rows(), set.count()), (2, 2, 4));
     assert_eq!(set.pixel(3, 0, 0), Some([(8 * 20 + 8) as u8, 0, 0, 255]));
     assert_eq!(set.pixel(4, 0, 0), None);

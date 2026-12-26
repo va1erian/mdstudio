@@ -71,7 +71,9 @@ impl<M: 'static> MapView<M> {
             state.editor.document = Document::new(map);
             let map: &Map = state.editor.document.map();
             state.map.cells = (u32::from(map.width), u32::from(map.height));
+            state.level.placing.select(None);
             state.reload_tiles();
+            state.touch_level();
         });
         match &outcome {
             Ok(()) => self.sized = (0, 0),

@@ -150,6 +150,21 @@ impl<'a> Lowerer<'_, 'a> {
         Ok((with, without))
     }
 
+    /// Checks `draw(IMAGE, frame, x, y)` of a thing with these values, which only
+    /// an editor uses.
+    pub fn check_look(mut self, params: &[(&'a Name, Type)], look: &'a [Expr]) -> Checked<()> {
+        for (name, ty) in params {
+            let id = self.local(ty.mir());
+            let (ty, mutable) = (*ty, false);
+            self.bind(&name.text, Local::Variable { id, ty, mutable });
+        }
+        let wanted = [Type::Image, Type::U8, Type::I16, Type::I16];
+        for (value, ty) in look.iter().zip(wanted) {
+            self.typed(value, ty)?;
+        }
+        Ok(())
+    }
+
     /// `spawn(Component { .. }, Tag)`: a new entity, or `none`.
     pub(super) fn spawn(&mut self, at: Span, args: &'a [Expr]) -> Checked<Value> {
         let mut mask = 1;

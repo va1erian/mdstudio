@@ -22,6 +22,8 @@ const SIZE: (f32, f32) = (1100.0, 720.0);
 pub enum MapWindowMsg {
     /// The editor's own.
     View(MapMsg),
+    /// A key of the editor's, which a field with the keyboard may need.
+    Shortcut(MapMsg),
     /// The window's close button.
     Close,
     /// The answer to the open question. "Save changes?": command 0 saves, 1
@@ -62,7 +64,7 @@ impl MapWindow {
         let (mut view, layout) = MapView::new(file, ui.dpi(), on_saved, MapWindowMsg::View);
         ui.root(layout)?;
         ui.on_close(|| Some(MapWindowMsg::Close));
-        ui.on_key(|key, modifiers| map_shortcut(key, modifiers).map(MapWindowMsg::View));
+        ui.on_key(|key, modifiers| map_shortcut(key, modifiers).map(MapWindowMsg::Shortcut));
         view.sync(ui);
         let window = MapWindow {
             view,
@@ -185,7 +187,10 @@ impl App for MapWindow {
             return;
         }
         match msg {
-            MapWindowMsg::View(msg) => {
+            // Letters, arrows and Delete are for the text being typed.
+            MapWindowMsg::Shortcut(MapMsg::Tool(_) | MapMsg::Thing(_))
+                if self.view.is_typing(ui) => {}
+            MapWindowMsg::View(msg) | MapWindowMsg::Shortcut(msg) => {
                 self.view.update(msg, ui);
                 self.follow_changes(ui);
                 if self.view.take_conflict() {

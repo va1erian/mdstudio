@@ -263,6 +263,7 @@ dependencies = [
  "arboard",
  "rivet-assets",
  "rivet-mir",
+ "rivet-syntax",
  "xui",
  "xui-canvas",
  "xui-core",

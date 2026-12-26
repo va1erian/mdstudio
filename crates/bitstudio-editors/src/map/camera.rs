@@ -1,7 +1,7 @@
 //! Zoom and scroll of a grid of tiles seen through a window.
 
 use super::Cell;
-use super::tileset::TILE;
+use super::placing::Spot;
 
 /// The largest number of device pixels per tile pixel.
 pub const MAX_ZOOM: i32 = 16;
@@ -11,19 +11,33 @@ pub const MAX_ZOOM: i32 = 16;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Camera {
     zoom: i32,
+    /// The side of a cell in pixels of the tile set.
+    side: i32,
     origin: (i32, i32),
     /// Whether content smaller than the view sits in its middle.
     centred: bool,
 }
 
 impl Camera {
-    /// A camera at `zoom`; `centred` puts small content in the middle.
-    pub fn new(zoom: i32, centred: bool) -> Camera {
+    /// A camera at `zoom` on cells of `side` pixels; `centred` puts small
+    /// content in the middle.
+    pub fn new(zoom: i32, side: u16, centred: bool) -> Camera {
         Camera {
             zoom: zoom.clamp(1, MAX_ZOOM),
+            side: i32::from(side.max(1)),
             origin: (0, 0),
             centred,
         }
+    }
+
+    /// Looks at cells of `side` pixels from now on.
+    pub fn set_side(&mut self, side: u16) {
+        self.side = i32::from(side.max(1));
+    }
+
+    /// The side of a cell in pixels of the tile set.
+    pub fn side(&self) -> u32 {
+        self.side as u32
     }
 
     /// Device pixels per tile pixel.
@@ -38,7 +52,7 @@ impl Camera {
 
     /// The side of a cell on screen.
     pub fn cell_size(&self) -> i32 {
-        TILE as i32 * self.zoom
+        self.side * self.zoom
     }
 
     /// The size of a `cells` grid on screen.
@@ -96,6 +110,20 @@ impl Camera {
         (
             cell.0 * self.cell_size() - self.origin.0,
             cell.1 * self.cell_size() - self.origin.1,
+        )
+    }
+
+    /// The pixel of the level under the view pixel `x`, `y`.
+    pub fn spot_at(&self, x: i32, y: i32) -> Spot {
+        let at = |v: i32, origin: i32| v.saturating_add(origin).div_euclid(self.zoom);
+        (at(x, self.origin.0), at(y, self.origin.1))
+    }
+
+    /// The view pixel of the top left corner of a pixel of the level.
+    pub fn spot_position(&self, spot: Spot) -> (i32, i32) {
+        (
+            spot.0 * self.zoom - self.origin.0,
+            spot.1 * self.zoom - self.origin.1,
         )
     }
 }

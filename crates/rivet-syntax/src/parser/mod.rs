@@ -5,7 +5,7 @@ mod items;
 mod sounds;
 mod stmts;
 
-use crate::ast::{File, Name, SoundFile};
+use crate::ast::{Expr, File, Name, SoundFile};
 use crate::{Diagnostic, Span, Token, TokenKind, lex};
 
 /// How deeply expressions and blocks may nest, so that hostile input cannot
@@ -29,6 +29,20 @@ pub fn parse_sounds(file: u16, text: &str) -> (SoundFile, Vec<Diagnostic>) {
     let mut parser = Parser::new(file, text);
     let file = parser.sound_file();
     (file, parser.problems)
+}
+
+/// Parses `text`, which is nothing but the value of a constant. The error is a
+/// sentence for whoever wrote it.
+pub fn parse_value(text: &str) -> Result<Expr, String> {
+    let mut parser = Parser::new(0, text);
+    let value = parser.expr().ok();
+    if value.is_some() && parser.peek().kind != TokenKind::End {
+        let _ = parser.fail::<()>("one value");
+    }
+    match (value, parser.problems.into_iter().next()) {
+        (Some(value), None) => Ok(value),
+        (_, problem) => Err(problem.map_or_else(String::new, |p| p.message)),
+    }
 }
 
 /// Parsing stopped; the problem is already recorded.

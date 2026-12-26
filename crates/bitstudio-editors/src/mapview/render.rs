@@ -1,10 +1,11 @@
 //! Rasterizes tiles into RGBA images at an integer zoom: nearest neighbour,
 //! whatever filtering the backend applies to scaled images.
 
+use rivet_assets::Picture;
 use xui_core::image::Image;
 use xui_core::{Color, Theme};
 
-use crate::map::{Camera, TILE, TileSet};
+use crate::map::{Camera, TileSet};
 
 /// An RGBA buffer being drawn.
 pub(super) struct Buffer {
@@ -78,32 +79,73 @@ impl Buffer {
     }
 
     /// Draws tile `tile` with its top left at `x`, `y`, `zoom` pixels per tile
-    /// pixel, its alpha scaled by `opacity`. A number outside the set is drawn
+    /// pixel. A number outside the set is drawn
     /// as a crossed marker.
     pub(super) fn tile(
         &mut self,
         tiles: Option<&TileSet>,
         tile: u32,
         (x, y): (i32, i32),
-        zoom: i32,
-        opacity: u8,
+        camera: &Camera,
         marker: [u8; 3],
     ) {
+        let (zoom, side) = (camera.zoom(), camera.side());
         let known = tiles.filter(|set| tile < set.count());
-        for ty in 0..TILE {
-            for tx in 0..TILE {
+        for ty in 0..side {
+            for tx in 0..side {
                 let color = match known {
                     Some(set) => set.pixel(tile, tx, ty).unwrap_or_default(),
-                    None if tx == ty || tx + ty == TILE - 1 => {
+                    None if tx == ty || tx + ty == side - 1 => {
                         [marker[0], marker[1], marker[2], 255]
                     }
                     None => [marker[0], marker[1], marker[2], 56],
                 };
-                let alpha = (u32::from(color[3]) * u32::from(opacity) / 255) as u8;
                 let (px, py) = (x + tx as i32 * zoom, y + ty as i32 * zoom);
-                self.fill(px, py, zoom, zoom, [color[0], color[1], color[2]], alpha);
+                self.fill(px, py, zoom, zoom, [color[0], color[1], color[2]], color[3]);
             }
         }
+    }
+
+    /// Draws the part of `picture` from `from` with this `size` at `x`, `y`.
+    pub(super) fn picture(
+        &mut self,
+        picture: &Picture,
+        from: (u32, u32),
+        size: (u32, u32),
+        (x, y): (i32, i32),
+        zoom: i32,
+        opacity: u8,
+    ) {
+        for (tx, ty, color) in part(picture, from, size) {
+            let alpha = (u32::from(color[3]) * u32::from(opacity) / 255) as u8;
+            let (px, py) = (x + tx as i32 * zoom, y + ty as i32 * zoom);
+            self.fill(px, py, zoom, zoom, [color[0], color[1], color[2]], alpha);
+        }
+    }
+
+    /// Makes this buffer, as large as the part, a part of `picture` that can be
+    /// seen through.
+    pub(super) fn stamp(
+        &mut self,
+        picture: &Picture,
+        from: (u32, u32),
+        size: (u32, u32),
+        zoom: i32,
+        opacity: u8,
+    ) {
+        for (tx, ty, color) in part(picture, from, size) {
+            let (px, py) = (tx as i32 * zoom, ty as i32 * zoom);
+            let solid = [color[0], color[1], color[2]];
+            self.fill(px, py, zoom, zoom, solid, color[3]);
+        }
+        for pixel in self.pixels.as_chunks_mut::<4>().0 {
+            pixel[3] = pixel[3].min(opacity);
+        }
+    }
+
+    /// Fills the whole buffer with a colour that can be seen through.
+    pub(super) fn wash(&mut self, [r, g, b]: [u8; 3], alpha: u8) {
+        self.pixels.as_chunks_mut::<4>().0.fill([r, g, b, alpha]);
     }
 
     /// The checkerboard that shows through transparent tile pixels, anchored at
@@ -130,29 +172,43 @@ impl Buffer {
         }
     }
 
-    /// Lines every `every` cells across the content, `width` pixels thick.
+    /// Lines every `every` pixels of the level across the content.
     pub(super) fn lines(
         &mut self,
         camera: &Camera,
         cells: (u32, u32),
-        every: (u32, u32),
-        width: i32,
+        every: (i32, i32),
         (color, alpha): ([u8; 3], u8),
     ) {
         let content = camera.content(cells);
         let origin = camera.origin();
         let (left, top) = (-origin.0, -origin.1);
-        let cell = camera.cell_size();
-        for column in (0..=cells.0).step_by(every.0.max(1) as usize) {
-            // The last line sits inside the content rather than beside it.
-            let x = (left + column as i32 * cell).min(left + content.0 - width);
-            self.fill(x, top, width, content.1, color, alpha);
+        let step = |every: i32| (every.max(1) * camera.zoom()) as usize;
+        // The last line sits inside the content rather than beside it.
+        for x in (0..=content.0).step_by(step(every.0)) {
+            let x = left + x.min(content.0 - 1);
+            self.fill(x, top, 1, content.1, color, alpha);
         }
-        for row in (0..=cells.1).step_by(every.1.max(1) as usize) {
-            let y = (top + row as i32 * cell).min(top + content.1 - width);
-            self.fill(left, y, content.0, width, color, alpha);
+        for y in (0..=content.1).step_by(step(every.1)) {
+            let y = top + y.min(content.1 - 1);
+            self.fill(left, y, content.0, 1, color, alpha);
         }
     }
+}
+
+/// The pixels of a part of `picture`, with their places in the part.
+fn part(
+    picture: &Picture,
+    from: (u32, u32),
+    size: (u32, u32),
+) -> impl Iterator<Item = (u32, u32, [u8; 4])> {
+    let places = (0..size.1).flat_map(move |y| (0..size.0).map(move |x| (x, y)));
+    places.filter_map(move |(x, y)| {
+        let (px, py) = (from.0 + x, from.1 + y);
+        let index = py as usize * picture.width as usize + px as usize;
+        let color = picture.pixels.get(index).filter(|_| px < picture.width)?;
+        Some((x, y, *color))
+    })
 }
 
 fn blend(under: u8, over: u8, alpha: u8) -> u8 {
@@ -208,15 +264,19 @@ mod tests {
     fn tiles_are_scaled_without_filtering_and_clipped() {
         let mut pixels = vec![[0, 0, 0, 255]; 64];
         pixels[1] = [255, 0, 0, 255];
-        let set = TileSet::new(Picture {
-            width: 8,
-            height: 8,
-            pixels,
-        })
+        let set = TileSet::new(
+            Picture {
+                width: 8,
+                height: 8,
+                pixels,
+            },
+            8,
+        )
         .unwrap();
+        let camera = Camera::new(3, 8, false);
         let mut buffer = Buffer::new(5, 3);
         // Partly off both edges: nothing panics, and each pixel is a block.
-        buffer.tile(Some(&set), 0, (-1, -1), 3, 255, [9, 9, 9]);
+        buffer.tile(Some(&set), 0, (-1, -1), &camera, [9, 9, 9]);
         let image = buffer.into_image().unwrap();
         assert_eq!(image.pixel(1, 1), Some([0, 0, 0, 255]));
         assert_eq!(image.pixel(2, 1), Some([255, 0, 0, 255]));

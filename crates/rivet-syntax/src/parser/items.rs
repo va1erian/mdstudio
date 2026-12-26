@@ -2,7 +2,7 @@
 
 use super::{Failed, Parsed, Parser};
 use crate::TokenKind;
-use crate::ast::{Field, File, Function, Item, Name, Param, TypeRef, Variable};
+use crate::ast::{Field, File, Function, Item, Name, Param, Placed, TypeRef, Variable};
 
 /// Words that began declarations once, and what to write now. They are only known to say so.
 const FORMER: &[(&str, &str)] = &[
@@ -30,7 +30,7 @@ const FORMER: &[(&str, &str)] = &[
 ];
 
 /// The words that begin a declaration, where parsing resumes after an error.
-const STARTERS: &[&str] = &["let", "enum", "struct", "fn", "system", "on"];
+const STARTERS: &[&str] = &["let", "enum", "struct", "fn", "thing", "system", "on"];
 
 impl Parser<'_> {
     pub(super) fn file(&mut self) -> File {
@@ -104,6 +104,7 @@ impl Parser<'_> {
                 Ok(Item::Struct(name, fields))
             }
             "fn" => self.function().map(Item::Function),
+            "thing" => self.thing().map(Item::Function),
             "system" => {
                 let name = self.name("the system's name")?;
                 if self.at("when") {
@@ -196,18 +197,62 @@ impl Parser<'_> {
             Ok(Param {
                 name,
                 ty: p.type_ref()?,
+                value: None,
             })
         })
+    }
+
+    /// `name(x: i16, y: i16, a: type = value) -> type life draw(..) { .. }`
+    fn thing(&mut self) -> Parsed<Function> {
+        let name = self.name("the thing's name")?;
+        self.expect("(")?;
+        let params = self.list(")", |p| {
+            let name = p.name("a value's name")?;
+            p.expect(":")?;
+            let ty = p.type_ref()?;
+            let value = if p.eat("=") { Some(p.expr()?) } else { None };
+            Ok(Param { name, ty, value })
+        })?;
+        let ret = self.result()?;
+        let lives = ["near", "again", "always"];
+        let life = match lives.into_iter().any(|word| self.at(word)) {
+            true => Some(self.name("a life")?),
+            false => None,
+        };
+        let look = if self.at("draw") {
+            let span = self.bump().span;
+            self.expect("(")?;
+            let look = self.list(")", Self::expr)?;
+            if !(1..=4).contains(&look.len()) {
+                let message = "`draw` takes an image, and maybe a frame, x and y";
+                self.report(span, message.into());
+            }
+            Some(look).filter(|look| !look.is_empty())
+        } else {
+            None
+        };
+        Ok(Function {
+            name,
+            params,
+            ret,
+            body: Some(self.block()?),
+            placed: Some(Placed { life, look }),
+        })
+    }
+
+    /// `-> type`, or nothing.
+    fn result(&mut self) -> Parsed<Option<TypeRef>> {
+        if self.eat("->") {
+            self.type_ref().map(Some)
+        } else {
+            Ok(None)
+        }
     }
 
     fn function(&mut self) -> Parsed<Function> {
         let name = self.name("the function's name")?;
         let params = self.params()?;
-        let ret = if self.eat("->") {
-            Some(self.type_ref()?)
-        } else {
-            None
-        };
+        let ret = self.result()?;
         let body = if self.eat(";") {
             None
         } else {
@@ -218,6 +263,7 @@ impl Parser<'_> {
             params,
             ret,
             body,
+            placed: None,
         })
     }
 

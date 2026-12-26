@@ -9,6 +9,7 @@ use xui_core::backend::{Canvas, Painter, Rgba};
 use xui_core::geometry::Rect;
 use xui_core::image::Image;
 
+use super::paint_level;
 use super::pane::Pane;
 use super::render::{Buffer, Look};
 use super::state::State;
@@ -20,10 +21,10 @@ const GHOST_PIXELS: i64 = 2048 * 2048;
 /// Where the widget's top left is on the canvas: the grids work in pixels
 /// from there.
 #[derive(Clone, Copy)]
-struct Origin(i32, i32);
+pub(super) struct Origin(i32, i32);
 
 impl Origin {
-    fn rect(self, r: Rect) -> Rect {
+    pub(super) fn rect(self, r: Rect) -> Rect {
         Rect::new(
             r.left + self.0,
             r.top + self.1,
@@ -110,27 +111,19 @@ fn map_picture(state: &State, theme: &Theme) -> Option<Image> {
             if tile != rivet_assets::Map::EMPTY {
                 let at = camera.position((x, y));
                 let set = state.tiles.as_ref();
-                buffer.tile(set, u32::from(tile), at, camera.zoom(), 255, look.missing);
+                buffer.tile(set, u32::from(tile), at, &camera, look.missing);
             }
         }
     }
     if state.grid && cell >= 8 {
-        buffer.lines(&camera, pane.cells, (1, 1), 1, (look.grid, 70));
+        let side = camera.side() as i32;
+        buffer.lines(&camera, pane.cells, (side, side), (look.grid, 70));
     }
-    if let Some((columns, rows)) = state.guide.cells() {
-        // Every screen boundary faintly, the first screen boldly.
-        buffer.lines(&camera, pane.cells, (columns, rows), 1, (look.accent, 150));
-        let (x, y) = camera.position((0, 0));
-        let (w, h) = (columns as i32 * cell, rows as i32 * cell);
-        for (left, top, w, h) in [
-            (x, y, w, 2),
-            (x, y + h - 2, w, 2),
-            (x, y, 2, h),
-            (x + w - 2, y, 2, h),
-        ] {
-            buffer.fill(left, top, w, h, look.accent, 255);
-        }
+    // Every screen boundary faintly; where the camera is boldly, over the things.
+    if let Some(screen) = state.guide.pixels() {
+        buffer.lines(&camera, pane.cells, screen, (look.accent, 150));
     }
+    paint_level::level(&mut buffer, state, &look);
     buffer.into_image()
 }
 
@@ -141,7 +134,7 @@ fn cells_rect(pane: &Pane, from: Cell, to: Cell) -> Rect {
     Rect::new(left, top, right, bottom)
 }
 
-fn highlight(canvas: &mut dyn Canvas, rect: Rect, theme: &Theme) {
+pub(super) fn highlight(canvas: &mut dyn Canvas, rect: Rect, theme: &Theme) {
     let accent = theme.accent;
     canvas.fill_rect_rgba(
         rect,
@@ -165,6 +158,16 @@ fn overlay(
 ) {
     if let Some((from, to)) = state.editor.selection() {
         highlight(canvas, origin.rect(cells_rect(&state.map, from, to)), theme);
+        return;
+    }
+    if state.editor.tool.is_for_level() {
+        let look = Look::new(theme);
+        if let Some((ghost, at)) = paint_level::ghost(state, &look)
+            && let Some(image) = ghost.into_image()
+        {
+            canvas.draw_image(&image, origin.image(&image, at));
+        }
+        paint_level::overlay(canvas, origin, state, theme);
         return;
     }
     let Some(hover) = state.hover else {
@@ -216,7 +219,13 @@ fn ghost<'a>(state: &State, theme: &Theme, cache: &'a mut Cache) -> Option<&'a I
                     continue;
                 }
                 let mut one = Buffer::new(cell, cell);
-                one.tile(tiles, u32::from(tile), (0, 0), zoom, 255, look.missing);
+                one.tile(
+                    tiles,
+                    u32::from(tile),
+                    (0, 0),
+                    &state.map.camera,
+                    look.missing,
+                );
                 one.copy_translucent(&mut pixels, width, (x * cell, y * cell), 160);
             }
         }
@@ -240,7 +249,7 @@ pub(super) fn palette_painter(state: Rc<RefCell<State>>, theme: Rc<Shared<Theme>
             let columns = state.palette.cells.0.max(1) as i32;
             // Room is left for the vertical scroll bar a tall sheet brings.
             let room = size.0 - 12 * canvas.dpi() as i32 / 96;
-            let zoom = (room / (columns * 8)).max(1);
+            let zoom = (room / (columns * state.palette.camera.side() as i32)).max(1);
             let steps = zoom - state.palette.camera.zoom();
             state.palette.zoom_by(steps);
         }
@@ -287,10 +296,11 @@ fn palette_picture(state: &State, theme: &Theme) -> Option<Image> {
         for x in first.0.max(0)..=last.0.min(columns - 1) {
             let tile = (y * columns + x) as u32;
             let at = camera.position((x, y));
-            buffer.tile(Some(tiles), tile, at, camera.zoom(), 255, look.missing);
+            buffer.tile(Some(tiles), tile, at, &camera, look.missing);
         }
     }
-    buffer.lines(&camera, pane.cells, (1, 1), 1, (look.grid, 50));
+    let side = camera.side() as i32;
+    buffer.lines(&camera, pane.cells, (side, side), (look.grid, 50));
     buffer.into_image()
 }
 

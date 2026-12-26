@@ -63,7 +63,12 @@ impl Search<'_> {
         match item {
             Item::Function(function) => {
                 // The names in an event's declaration are used nowhere.
-                let scope = function.body.as_ref().map_or(Span::default(), |b| b.span);
+                let mut scope = function.body.as_ref().map_or(Span::default(), |b| b.span);
+                // The values of a thing also say how the map editor shows it.
+                let look = function.placed.as_ref().and_then(|p| p.look.as_ref());
+                if let Some(first) = look.and_then(|look| look.first()) {
+                    scope.start = first.span.start;
+                }
                 for param in &function.params {
                     self.bind(&param.name, scope, scalar(&param.ty));
                 }

@@ -1,0 +1,320 @@
+//! What is placed in levels, and when it is there.
+
+use rivet_mir::Target;
+
+use super::{Recorder, options, run};
+use crate::{Files, Source, compile};
+
+/// A project whose maps are given as text, by name.
+struct Levels<'a>(&'a [(&'a str, &'a str)]);
+
+impl Files for Levels<'_> {
+    fn read(&self, path: &str) -> Result<Vec<u8>, String> {
+        let found = self.0.iter().find(|(name, _)| *name == path);
+        found
+            .map(|(_, text)| text.as_bytes().to_vec())
+            .ok_or_else(|| "no such file".into())
+    }
+}
+
+fn try_run(maps: &[(&str, &str)], source: &str, frames: u32) -> Result<Recorder, Vec<String>> {
+    let sources = [Source {
+        name: "main.rv".into(),
+        text: source.into(),
+    }];
+    let program = compile(&sources, &Levels(maps), &options(Target::Pc)).map_err(|problems| {
+        let messages = problems.into_iter().map(|p| p.message);
+        messages.collect::<Vec<_>>()
+    })?;
+    Ok(run(&program, frames, &[]))
+}
+
+/// What a program logs whose only level has `things` below one row of tiles.
+fn logs(things: &str, source: &str, frames: u32) -> Vec<i32> {
+    let map = format!("map 1 1\n.\n{things}");
+    let source = format!("let L = map(\"l.map\");\n{source}");
+    try_run(&[("l.map", &map)], &source, frames)
+        .unwrap_or_else(|problems| panic!("{problems:#?}"))
+        .logs
+}
+
+fn problems(things: &str, source: &str) -> Vec<String> {
+    let map = format!("map 1 1\n.\n{things}");
+    let source = format!("let L = map(\"l.map\");\n{source}");
+    match try_run(&[("l.map", &map)], &source, 0) {
+        Ok(_) => panic!("it has a problem"),
+        Err(problems) => problems,
+    }
+}
+
+/// A thing that says when it comes, and a system that says when it is gone.
+const FOE: &str = "struct Foe { n: u8 }
+    thing foe(x: i16, y: i16, n: u8 = 1) -> Entity {
+        log(n as i32);
+        spawn(Foe { n: n })
+    }
+    fn count() -> i32 { let mut n: i32 = 0; for (Foe) { n += 1; } n }
+    // Looks at one place until everything had its turn.
+    fn stay(x: i16, y: i16) { for i in 0..20 { things.look(x, y); } }";
+
+#[test]
+fn values_come_from_the_level_or_the_declaration() {
+    let source = "enum Mood { Calm, Angry }
+        let BIG = 70000;
+        thing all(x: i16, y: i16, a: i32, b: Mood = Mood::Calm, c: fix = 0.5, d: bool = false) always {
+            log(x as i32); log(y as i32); log(a);
+            log((b == Mood::Angry) as i32); log((c * 100.0) as i32); log(d as i32);
+        }
+        on start { things.open(L); }";
+    let things = "thing all 300 5 a=BIG+1 b=Mood::Angry c=-1.5 d=true\nthing all 7 8 a=-9\n";
+    assert_eq!(
+        logs(things, source, 0),
+        [7, 8, -9, 0, 50, 0, 300, 5, 70001, 1, -150, 1]
+    );
+}
+
+#[test]
+fn things_come_and_go_with_the_camera() {
+    let source = format!(
+        "{FOE} on start {{
+            things.open(L); log(count());
+            stay(0, 0); log(count());
+            stay(1000, 0); log(count());
+            stay(1000, 900); log(count());
+            stay(0, 0); log(count());
+        }}"
+    );
+    let things = "margin 16\nthing foe 100 50 n=5\nthing foe 1100 50 n=6\n";
+    assert_eq!(logs(things, &source, 0), [0, 5, 1, 6, 1, 0, 5, 1]);
+}
+
+#[test]
+fn the_margin_is_where_they_come() {
+    // The screen of the PC is 320 pixels wide.
+    let source = format!(
+        "{FOE} on start {{
+            things.open(L);
+            for x in 0..200 {{ things.look(x, 0); if count() > 0 {{ log(x as i32); break; }} }}
+        }}"
+    );
+    assert_eq!(logs("margin 48\nthing foe 400 9\n", &source, 0), [1, 33]);
+}
+
+#[test]
+fn a_camera_that_glides_misses_nothing() {
+    // Both ways, over a hundred things at different heights.
+    let source = format!(
+        "{FOE} on start {{
+            things.open(L);
+            let mut most: i32 = 0;
+            for x in 0..3200 {{ things.look(x, 0); most = most.max(count()); }}
+            for i in 0..40 {{ things.look(3200, 0); }}
+            log(count()); log((most <= 8) as i32);
+            for x in 0..3200 {{ things.look(3199 - x, 0); }}
+            for i in 0..40 {{ things.look(0, 0); }}
+            log(count());
+        }}"
+    )
+    .replace("log(n as i32);", "");
+    let things: String = (0..60)
+        .map(|i| format!("thing foe {} {}\n", i * 60 + 10, i % 5 * 40))
+        .collect();
+    assert_eq!(logs(&format!("margin 32\n{things}"), &source, 0), [7, 1, 6]);
+}
+
+#[test]
+fn what_the_game_took_away_stays_away() {
+    let source = format!(
+        "{FOE} fn slay() {{ for (e: Entity, Foe) {{ e.despawn(); }} }}
+        on start {{
+            things.open(L); stay(0, 0); slay();
+            stay(0, 0); log(count()); stay(1000, 0); stay(0, 0); log(count());
+            things.open(L); stay(0, 0); log(count());
+        }}"
+    );
+    assert_eq!(logs("thing foe 9 9\n", &source, 0), [1, 0, 0, 1, 1]);
+    // `again` waits for the camera to have been elsewhere.
+    assert_eq!(
+        logs("thing foe 9 9 again\n", &source, 0),
+        [1, 0, 1, 1, 1, 1]
+    );
+}
+
+#[test]
+fn who_is_seen_stays() {
+    // `Pos` is where something is on the screen, wherever it came from.
+    let source = format!(
+        "{FOE} fn walk(x: fix) {{ for (e: Entity, Foe) {{ e.add(Pos {{ x: x, y: 9.0 }}); }} }}
+        on start {{
+            things.open(L); stay(0, 0);
+            walk(100.0); stay(1000, 0); log(count());
+            walk(-300.0); stay(1000, 0); log(count());
+            stay(0, 0); log(count());
+        }}"
+    );
+    assert_eq!(logs("thing foe 9 9\n", &source, 0), [1, 1, 0, 1, 1]);
+}
+
+#[test]
+fn always_is_wherever_the_camera_is() {
+    let source = format!(
+        "{FOE} on start {{ things.open(L); log(count()); stay(3000, 3000); log(count()); }}"
+    );
+    assert_eq!(logs("thing foe 9 9 always\n", &source, 0), [1, 1, 1]);
+    let declared = source.replace("-> Entity {", "-> Entity always {");
+    assert_eq!(logs("thing foe 9 9\n", &declared, 0), [1, 1, 1]);
+    assert_eq!(logs("thing foe 9 9 near\n", &declared, 0), [0, 0]);
+}
+
+#[test]
+fn a_thing_without_an_entity_happens_once() {
+    let source = "thing bell(x: i16, y: i16) { log(x as i32); }
+        fn stay(x: i16) { for i in 0..20 { things.look(x, 0); } }
+        on start { things.open(L); stay(0); stay(1000); stay(0); }";
+    assert_eq!(logs("thing bell 9 9\n", source, 0), [9]);
+    assert_eq!(logs("thing bell 9 9 again\n", source, 0), [9, 9]);
+}
+
+#[test]
+fn another_level_takes_the_things_of_the_first_away() {
+    let source = format!(
+        "let A = map(\"a.map\"); let B = map(\"b.map\"); let C = map(\"c.map\"); {FOE}
+        on start {{
+            things.open(A); stay(0, 0); things.open(B); log(count()); stay(0, 0); log(count());
+            things.open(C); log(count()); stay(0, 0); things.open(A); stay(0, 0);
+            things.clear(); stay(0, 0); log(count());
+        }}"
+    );
+    let maps = [
+        (
+            "a.map",
+            "map 1 1\n.\nthing foe 1 1 n=2\nthing foe 5 5 n=3\n",
+        ),
+        ("b.map", "map 1 1\n.\nthing foe 1 1 n=4\n"),
+        ("c.map", "map 1 1\n.\n"),
+    ];
+    let logs = try_run(&maps, &source, 0).expect("it compiles").logs;
+    assert_eq!(logs, [2, 3, 0, 4, 1, 0, 2, 3, 0]);
+}
+
+#[test]
+fn full_levels_wait_for_room() {
+    // There are 16 entities, and one is taken.
+    let source = format!(
+        "{FOE} struct Wall; on start {{
+            let wall = spawn(Wall); things.open(L); stay(0, 0); log(count());
+            wall.despawn(); stay(0, 0); log(count());
+        }}"
+    )
+    .replace("log(n as i32);", "");
+    let things = "thing foe 9 9\n".repeat(16);
+    assert_eq!(logs(&things, &source, 0), [15, 16]);
+}
+
+#[test]
+fn a_thing_is_a_function_too() {
+    let source = format!("{FOE} on start {{ foe(1, 2, 3); stay(5000, 0); log(count()); }}");
+    assert_eq!(logs("", &source, 0), [3, 1]);
+    assert_eq!(logs("thing foe 9 9 n=8\n", &source, 0), [3, 1]);
+}
+
+#[test]
+fn levels_without_things_can_be_opened() {
+    let source = "on start { things.open(L); things.look(0, 0); things.clear(); log(1); }";
+    assert_eq!(logs("", source, 0), [1]);
+}
+
+#[test]
+fn problems_name_the_line_of_the_level() {
+    let has = |things: &str, source: &str, wanted: &str| {
+        let found = problems(things, source);
+        assert!(found.iter().any(|m| m == wanted), "{found:#?}");
+    };
+    has(
+        "thing cat 1 1\n",
+        FOE,
+        "l.map, line 3: there is no thing `cat`",
+    );
+    has(
+        "\nthing foe 1 1 m=1\n",
+        FOE,
+        "l.map, line 4: `foe` has no value `m`",
+    );
+    let need = "thing cat(x: i16, y: i16, lives: u8) {}";
+    has(
+        "thing cat 1 1\n",
+        need,
+        "l.map, line 3: `cat` needs a value for `lives`",
+    );
+    for value in ["300", "\"a\"", "lives", "1+", "(", "cat(1)"] {
+        let found = problems(&format!("thing cat 1 1 lives={value}\n"), need);
+        assert!(found[0].starts_with("l.map, line 3: "), "{found:#?}");
+    }
+}
+
+#[test]
+fn declarations_are_checked() {
+    let has = |source: &str, wanted: &str| {
+        let found = problems("", source);
+        assert!(found.iter().any(|m| m.contains(wanted)), "{found:#?}");
+    };
+    has("thing a() {}", "the thing `a` must begin with its place");
+    has("thing a(x: i16, z: i16) {}", "must begin with its place");
+    has("thing a(x: i16, y: u8) {}", "must begin with its place");
+    has("thing a(x: i16, y: i16) -> u8 { 1 }", "a thing gives the");
+    has("thing a(x: i16, y: i16, n: u8 = 256) {}", "256");
+    has("thing a(x: i16, y: i16) draw(x) {}", "image");
+    has("thing a(x: i16, y: i16) draw() {}", "`draw` takes");
+    has(
+        "thing a(x: i16, y: i16) { a(x, y); }",
+        "may not call themselves",
+    );
+}
+
+#[test]
+fn things_do_not_open_levels() {
+    let found = problems(
+        "thing a 1 1\n",
+        "thing a(x: i16, y: i16) { b(); } fn b() { things.open(L); } on start { b(); }",
+    );
+    assert_eq!(found, ["a thing cannot open or look at a level: a calls b"]);
+    let found = problems(
+        "thing a 1 1\n",
+        "thing a(x: i16, y: i16) { wait(1); } system s { things.look(1, 1); } on start { things.open(L); }",
+    );
+    assert_eq!(found, ["a system cannot wait: s calls a calls wait"]);
+}
+
+#[test]
+fn a_program_without_things_has_none_of_it() {
+    let sources = [Source {
+        name: "main.rv".into(),
+        text: "on start { let e = spawn(Pos); e.despawn(); }".into(),
+    }];
+    let program = compile(&sources, &Levels(&[]), &options(Target::Pc)).expect("it compiles");
+    let names = program.funcs.iter().map(|f| &f.name);
+    let globals = program.globals.iter().map(|g| &g.name);
+    let tables = program.tables.iter().map(|t| &t.name);
+    for name in names.chain(globals).chain(tables) {
+        let theirs = ["thing", "THING", "LEVEL", "__make"];
+        assert!(!theirs.iter().any(|part| name.contains(part)), "{name}");
+    }
+}
+
+#[test]
+fn a_level_says_how_many_it_has() {
+    let source = format!(
+        "{FOE} thing bell(x: i16, y: i16) {{}}
+        let NONE = map(\"none.map\");
+        on start {{
+            log(things.count(L, foe)); log(things.count(L, bell)); log(things.count(NONE, foe));
+        }}"
+    );
+    let source = format!("let L = map(\"l.map\");\n{source}");
+    let level = "map 1 1\n.\nthing foe 1 1\nthing bell 2 2\nthing foe 3 3\n";
+    let maps = [("l.map", level), ("none.map", "map 1 1\n.\n")];
+    let logs = try_run(&maps, &source, 0).expect("it compiles").logs;
+    assert_eq!(logs, [2, 1, 0]);
+    let found = problems("", "on start { log(things.count(L, 1)); }");
+    assert_eq!(found, ["expected the name of a thing"]);
+}
