@@ -25,7 +25,7 @@ impl Checked {
     fn new() -> Checked {
         let to = std::env::temp_dir().join(format!("rivet-tether-{}", std::process::id()));
         let _ = fs::remove_dir_all(&to);
-        for folder in ["src", "gfx", "maps"] {
+        for folder in ["src", "gfx", "maps", "samples"] {
             fs::create_dir_all(to.join(folder)).expect("a folder");
             for file in fs::read_dir(Path::new(ROOT).join(folder)).expect("a folder") {
                 let file = file.expect("a file");

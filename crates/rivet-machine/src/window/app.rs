@@ -135,9 +135,9 @@ impl App {
     }
 
     fn draw(&mut self) {
-        // The message of a stopped game is to be read, not admired.
+        // A message is to be read, not admired.
         let look = Look {
-            crt: self.look.crt && !self.game.stopped(),
+            crt: self.look.crt && !self.game.shows_message(),
             ..self.look
         };
         if let Some(screen) = &mut self.screen {

@@ -5,11 +5,17 @@ use rivet_compiler::Source;
 use rivet_project::{Project, Target, Unsaved};
 
 fn sampler() -> Book {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sampler");
+    example("sampler").0
+}
+
+/// The sounds of an example, and the names of its sources.
+fn example(name: &str) -> (Book, Vec<String>) {
+    let root = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let files = Unsaved::new();
     let sources = project.sources(&files).expect("sources");
-    Book::read(&sources, &project.files(&files))
+    let book = Book::read(&sources, &project.files(&files));
+    (book, sources.into_iter().map(|s| s.name).collect())
 }
 
 /// How loud the loudest of half a second is on each machine.
@@ -73,15 +79,59 @@ fn two_recordings_at_once_are_too_many_for_one_machine_unless_one_is_a_drum() {
     }
 }
 
+#[test]
+fn what_has_a_voice_too_is_no_recording_for_the_mega_drive() {
+    let choir = "track { instrument: CHOIR, notes: \"C4 - -\" }";
+    let both = "track { instrument: BOTH, notes: \". C4 D4\" }";
+    let own = "instrument BOTH { fm { noise: true } sample { file: \"samples/choir.wav\" } }";
+    assert_eq!(met_with(own, &[choir, both].concat()), []);
+    // It is noise there, and never on the Super Nintendo.
+    let noise = "track { instrument: noise, notes: \"C6 - -\" }";
+    let found = met_with(own, &[noise, both].concat());
+    assert!(!found.is_empty() && found.iter().all(|limit| *limit == Limit::OneNoise));
+}
+
 /// The limits that a song with these tracks meets.
 fn met(tracks: &str) -> Vec<Limit> {
+    met_with("", tracks)
+}
+
+/// The same, with declarations of its own.
+fn met_with(own: &str, tracks: &str) -> Vec<Limit> {
     let book = sampler();
     let text = book.text("src/sound.snd").expect("the file");
     let song = format!("music TWO {{ speed: 1, {tracks} }}");
-    let book = book.with("src/sound.snd", &format!("{text}\n{song}"));
+    let book = book.with("src/sound.snd", &format!("{text}\n{own}\n{song}"));
     let pieces = book.pieces("src/sound.snd");
     let two = pieces.iter().find(|p| p.name == "TWO").expect("the song");
     assert_eq!(two.problems.everywhere(), None);
     let found = limits(&Roll::new(two, 0, &[]), two, &book.band());
     found.into_iter().map(|(_, limit)| limit).collect()
+}
+
+/// Every song of the games, where the Mega Drive has the FM voices for the rest.
+#[test]
+fn the_games_never_want_two_recorded_tunes_at_once() {
+    for name in [
+        "bricks",
+        "chess",
+        "copper",
+        "emberfall",
+        "rally",
+        "shapes",
+        "tether",
+    ] {
+        let (book, files) = example(name);
+        let mut songs = 0;
+        for file in &files {
+            for piece in book.pieces(file) {
+                assert_eq!(piece.problems.everywhere(), None, "{name}: {}", piece.name);
+                let found = limits(&Roll::new(piece, 0, &[]), piece, &book.band());
+                let clash = found.iter().any(|(_, limit)| *limit == Limit::OneSample);
+                assert!(!clash, "{name}: {}", piece.name);
+                songs += 1;
+            }
+        }
+        assert!(songs > 0, "{name}");
+    }
 }

@@ -50,7 +50,7 @@ music MOUNTAIN_SONG {
             B2 - - - - . F#3 - - B2 . . | B2 - - - - . F#3 - - B2 . .",
     }
     track {
-        volume: 11,
+        volume: 13,
         notes: "kick . . hat . kick snare . . hat . hat",
     }
 }
@@ -92,7 +92,7 @@ music CASTLE_SONG {
             D2 - - - A2 - - - D2 - - - A2 - - - | A2 - - - E3 - - - A2 - - - E3 - - -",
     }
     track {
-        volume: 10,
+        volume: 12,
         notes: "kick . . kick kick . . . snare . . snare snare . snare .",
     }
 }
@@ -227,7 +227,7 @@ music SEA_SONG {
             D2 - - - - - A2 - - - - - | D2 - - - - - A2 - - - - -",
     }
     track {
-        volume: 9,
+        volume: 11,
         notes: "kick . . hat . hat snare . . hat . hat",
     }
 }

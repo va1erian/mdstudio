@@ -23,3 +23,10 @@ The Mega Drive and Super Nintendo emulator cores used by `rivet-emu`:
 https://github.com/jsgroth/jgenesis at rev
 `a99fea6940d8d75abdae4bb93bcefcb04db936e8`, GPL-3.0. Git dependencies; not
 copied into this tree.
+
+## Recordings of the example games
+
+The files in `samples` of the example games are notes of MuseScore_General.sf2, by Frank
+Wen, Michael Cowgill, S. Christian Collins and others, MIT. The notices and the licence
+are in [`LICENSE-SAMPLES.md`](LICENSE-SAMPLES.md). Those of
+`examples/sampler` are computed by `tools/make_samples.py`.
