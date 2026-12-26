@@ -86,6 +86,8 @@ pub struct Lowerer<'c, 'a> {
     scopes: Vec<Scope<'a>>,
     out: Vec<Stmt>,
     loops: u32,
+    /// How many expressions were met that the parser refused, and reported.
+    refused: u32,
     ret: Type,
     /// Only in a debug compile.
     debug: Option<&'c mut FunctionRecorder>,
@@ -103,6 +105,7 @@ impl<'c, 'a> Lowerer<'c, 'a> {
             scopes: vec![Scope::default()],
             out: Vec::new(),
             loops: 0,
+            refused: 0,
             ret,
             debug: None,
         }

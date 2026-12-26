@@ -16,6 +16,12 @@ const MAX_DEPTH: u32 = 64;
 /// of operators is as deep as it is long.
 const MAX_HEIGHT: u32 = 256;
 
+/// How many patterns a `match` may have, together with those before it in the
+/// `match`es around it: every arm and every `|` is one more level of the program
+/// that the compiler makes of it, for the same reason. On a 1 MiB stack, debug
+/// builds survive about 1300.
+const MAX_PATTERNS: u32 = 512;
+
 /// Parses one file of code. The tree holds every declaration that could be
 /// understood.
 pub fn parse(file: u16, text: &str) -> (File, Vec<Diagnostic>) {
@@ -57,6 +63,8 @@ struct Parser<'t> {
     depth: u32,
     /// At least the height of the tree of the expression being parsed.
     height: u32,
+    /// The patterns up to here of the `match`es being parsed.
+    patterns: u32,
     /// Whether `Name {` starts a struct value here. It does not in the head
     /// of an `if`, `while`, `for` or `match`, where `{` opens the body.
     structs: bool,
@@ -71,6 +79,7 @@ impl<'t> Parser<'t> {
             problems,
             depth: 0,
             height: 0,
+            patterns: 0,
             structs: true,
         }
     }
