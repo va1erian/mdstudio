@@ -10,6 +10,7 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/va1erian/bitstudio"
 
 [workspace.dependencies]
+rivet-files = { path = "crates/rivet-files" }
 rivet-mir = { path = "crates/rivet-mir" }
 rivet-syntax = { path = "crates/rivet-syntax" }
 rivet-compiler = { path = "crates/rivet-compiler" }

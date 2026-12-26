@@ -243,6 +243,7 @@ dependencies = [
  "bitstudio-sound",
  "rivet-assets",
  "rivet-compiler",
+ "rivet-files",
  "rivet-machine",
  "rivet-pc",
  "rivet-project",
@@ -262,6 +263,7 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "rivet-assets",
+ "rivet-files",
  "rivet-mir",
  "rivet-syntax",
  "xui",
@@ -2603,6 +2605,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rivet-files"
+version = "0.1.0"
+
+[[package]]
 name = "rivet-fm"
 version = "0.1.0"
 dependencies = [
@@ -2632,6 +2638,7 @@ dependencies = [
  "png 0.18.1",
  "pollster",
  "rivet-assets",
+ "rivet-files",
  "rivet-screen",
  "wgpu",
  "winit",
@@ -2667,6 +2674,7 @@ dependencies = [
  "rivet-assets",
  "rivet-compiler",
  "rivet-emu",
+ "rivet-files",
  "rivet-m68k",
  "rivet-machine",
  "rivet-mir",

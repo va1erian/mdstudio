@@ -27,6 +27,7 @@ window = [
 
 [dependencies]
 png.workspace = true
+rivet-files.workspace = true
 cpal = { workspace = true, optional = true }
 gilrs = { workspace = true, optional = true }
 pollster = { workspace = true, optional = true }
