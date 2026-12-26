@@ -1,0 +1,36 @@
+// ---- Texts ----
+//
+// What is stored for a text is its length, then its letters. A `text` below
+// `__FAR_TEXTS` is where that begins in `__TEXT`; see `texts.rs` for the others.
+// Loops over the letters ask once which it is, to keep the common case quick.
+
+// Byte `at` of what is stored for a text that is not in `__TEXT`.
+fn __far_byte(t: text, at: u16) -> u8 {
+    // A step is 4 bytes and a table 8192 of them.
+    let step = t as u16 - __FAR_TEXTS;
+    let offset = ((step & 8191) << 2) + at;
+    if step < 8192 {
+        __FAR_TEXT_0[offset]
+    } else if step < 16384 {
+        __FAR_TEXT_1[offset]
+    } else if step < 24576 {
+        __FAR_TEXT_2[offset]
+    } else {
+        __FAR_TEXT_3[offset]
+    }
+}
+
+fn __text_len(t: text) -> i16 {
+    if t as u16 >= __FAR_TEXTS { return __far_byte(t, 0) as i16; }
+    __TEXT[t as u16] as i16
+}
+
+fn __text_at(t: text, at: i16) -> u8 {
+    // The kind of text is asked once, as programs read letter by letter.
+    if t as u16 >= __FAR_TEXTS {
+        if at < 0 || at >= __far_byte(t, 0) as i16 { return 0; }
+        return __far_byte(t, 1 + at as u16);
+    }
+    if at < 0 || at >= __TEXT[t as u16] as i16 { return 0; }
+    __TEXT[t as u16 + 1 + at as u16]
+}

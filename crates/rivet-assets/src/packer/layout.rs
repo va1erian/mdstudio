@@ -13,6 +13,7 @@ use crate::AssetError;
 use crate::encode::{TILE_BYTES, push_tile};
 use crate::palette::{PALETTES, Packing, Place};
 use crate::sprite::{Cut, cuts};
+use crate::stage_set::Stages;
 
 /// Mega Drive tiles lie below the first tile map at VRAM `$C000`
 /// (`docs/architecture.md`, memory maps).
@@ -40,11 +41,11 @@ struct Plan<'a> {
     unique: Vec<Vec<u8>>,
     /// For each frame, which entry of `unique` it shows.
     frames: Vec<usize>,
-    stages: u32,
+    stages: Stages,
 }
 
 impl<'a> Plan<'a> {
-    fn new(sheet: &'a SpriteSheet, stages: u32, target: Target) -> Self {
+    fn new(sheet: &'a SpriteSheet, stages: Stages, target: Target) -> Self {
         let (w, h) = (sheet.width, sheet.height);
         let rows = sheet.image.pixels.len() / sheet.image.width / h;
         let mut unique: Vec<Vec<u8>> = Vec::new();
@@ -117,7 +118,7 @@ impl<'a> Plan<'a> {
 
 /// The tiles of one sheet with their numbers in video memory, rising.
 pub(super) struct Part {
-    pub stages: u32,
+    pub stages: Stages,
     pub tiles: Vec<(usize, Tile)>,
 }
 
@@ -197,7 +198,7 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
     };
 
     let blank = Part {
-        stages: 0,
+        stages: Stages::NONE,
         tiles: vec![(0, [0; 64])],
     };
     let mut parts = vec![blank];
@@ -266,9 +267,9 @@ pub(super) fn lay_out(packer: &Packer, packing: &Packing) -> Result<Packed, Asse
 
 /// The order in which sheets take their tiles: those in most stages first, so
 /// that they leave one gap for the others and not many.
-fn widest_first(stages: impl Iterator<Item = u32>) -> Vec<usize> {
-    let mut order: Vec<(usize, u32)> = stages.enumerate().collect();
-    order.sort_by_key(|(_, stages)| std::cmp::Reverse(stages.count_ones()));
+fn widest_first(stages: impl Iterator<Item = Stages>) -> Vec<usize> {
+    let mut order: Vec<(usize, Stages)> = stages.enumerate().collect();
+    order.sort_by_key(|(_, stages)| std::cmp::Reverse(stages.count()));
     order.into_iter().map(|(i, _)| i).collect()
 }
 
@@ -362,7 +363,7 @@ fn pool(parts: &[Part], stages: usize, target: Target) -> Result<Pool, AssetErro
             push_tile(&mut bytes, pixels, target);
             let to = *to as u16;
             for (stage, loads) in loads.iter_mut().enumerate() {
-                if part.stages >> stage & 1 == 0 {
+                if !part.stages.contains(stage) {
                     continue;
                 }
                 match loads.last_mut() {

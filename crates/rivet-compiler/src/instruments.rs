@@ -79,6 +79,15 @@ impl Instruments<'_> {
         self.carried.iter().any(|t| matches!(t, Timbre::Sample(_)))
     }
 
+    /// The names of the recordings that a Mega Drive plays as drums.
+    pub fn drums(&self) -> impl Iterator<Item = &str> {
+        let struck = self.carried.iter().zip(&self.ranges);
+        let drums = self.used.iter().zip(struck).filter(|(_, (timbre, range))| {
+            matches!((timbre, range), (Timbre::Sample(sample), Some(range)) if sample.is_drum(*range))
+        });
+        drums.map(|(name, _)| *name)
+    }
+
     /// The room taken so far.
     pub fn usage(&self) -> Usage {
         let struck = self.carried.iter().zip(&self.ranges);
@@ -142,13 +151,21 @@ pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Man
     Ok((index as u16, manner))
 }
 
-/// Notes that the instrument `number` is struck at these pitches, by what is at
-/// `span`.
-pub fn struck(cx: &mut Context<'_>, span: Span, number: u16, pitches: impl Iterator<Item = u16>) {
+/// Notes that the instrument `number` is struck at these pitches in this manner, by what
+/// is at `span`.
+pub fn struck(
+    cx: &mut Context<'_>,
+    span: Span,
+    (number, manner): (u16, Manner),
+    pitches: impl Iterator<Item = u16>,
+) {
+    let bends = manner.slide != 0 || manner.vibrato != 0;
     let before = cx.instruments.usage().recordings;
     let range = &mut cx.instruments.ranges[usize::from(number)];
     for pitch in pitches {
-        *range = Some(range.map_or(NoteRange::of(pitch), |range| range.with(pitch)));
+        let mut struck = range.map_or(NoteRange::of(pitch), |range| range.with(pitch));
+        struck.bends |= bends;
+        *range = Some(struck);
     }
     let after = cx.instruments.usage().recordings;
     let full = before <= MAX_RECORDINGS && after > MAX_RECORDINGS;

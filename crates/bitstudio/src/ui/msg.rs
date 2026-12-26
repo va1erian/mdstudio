@@ -7,6 +7,7 @@ use crate::jobs::{BuildOutcome, CheckResult, Measured};
 use bitstudio_sound::SoundMsg;
 use rivet_machine::keys::Key;
 use std::path::PathBuf;
+use xui::geometry::Point;
 
 /// What menus, buttons and shortcuts do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -251,6 +252,13 @@ pub enum Msg {
     /// The margin of the editor with this number was clicked beside this line,
     /// counting from 0.
     GutterClicked(u64, usize),
+    /// A name was Ctrl+clicked in the editor with this number, starting at this
+    /// character.
+    SymbolClicked(u64, usize),
+    /// The same for a right click, with the pointer's place in that editor.
+    SymbolMenu(u64, usize, Point),
+    /// "Go to definition" was chosen in the menu of a name.
+    SymbolMenuChosen,
     /// Time passed.
     Tick,
     /// A check finished.

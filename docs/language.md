@@ -53,6 +53,11 @@ written**: `main.rv` first, then the other files by name.
 Every value is a plain number inside, so all of them can be stored, passed and
 compared. There are no references, no heap and no strings built at run time.
 
+A text in the source has at most 255 characters, all of them ASCII. All texts of a
+program together take at most 160 KiB, and the same text written twice is stored
+once. Each takes a byte more than it has characters, and those that no longer fit
+in the first 32 KiB up to 3 more.
+
 `let` infers its type. A whole number adapts to what is expected of it (`1` is a
 `fix` next to a `fix`) and is an `i16` when nothing is. Other conversions are
 written `as`. Converting a `fix` to an integer rounds down.
@@ -545,7 +550,7 @@ is in all of them, and so is the font if it is used. The first stage as written,
 `main.rv` and then in the other files by name, is there from the start.
 `screen.stage` turns the picture off while it loads, which takes some frames.
 Stages are values: `let PLACES: [stage; 2] = [FOREST, CASTLE];`. A program has at
-most 32.
+most 64.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
@@ -764,7 +769,10 @@ algorithm 4 the second and fourth are heard, each bent by the one before it; of
 | `scaling` | 0 to 3 | 0 | how much faster high notes develop |
 
 `fm { noise: true }` is noise instead, and has no other settings. A program has at most
-255 instruments.
+255 instruments, and the `notes` of a track name at most 128 of them.
+
+A Mega Drive and the PC have room for 32767 steps in all sounds and songs together,
+and as much again, 32 KiB, for what tracks and songs say besides.
 
 A Super Nintendo has 64 KiB for all recordings, sounds and songs of a program; a step
 of a track takes a byte. It needs one recording for each
@@ -802,8 +810,11 @@ The compiler converts a recording for each machine:
 - **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
   the 64 KiB, their rate is lowered, so short ones sound better.
 - **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
-  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Only one sounds at a
-  time: a new note ends the one before. A program with samples has five FM voices, as the
+  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Two sound at a
+  time, one of which is a drum: an instrument that all notes of the program strike at the
+  same pitch, without `slide` or `vibrato`, and whose recording has no loop and is over within
+  three seconds. A new note ends the one before of its kind. Together they are cut off at
+  the loudest the machine can do. A program with samples has five FM voices, as the
   sixth gives way to them.
 
 ## Other functions

@@ -89,9 +89,11 @@ fn __cut_tails(layer: u8, x: i16, row: u16, width: i16) {
 // `front.write`: a text of such letters. Returns the x after it.
 fn __write(layer: u8, x: i16, y: i16, t: text) -> i16 {
     let start = t as u16 + 1;
+    let far = t as u16 >= __FAR_TEXTS;
     let mut at = x;
-    for i in 0..__TEXT[start - 1] as u16 {
-        at = __write_letter(layer, at, y, __TEXT[start + i]);
+    for i in 0..__text_len(t) as u16 {
+        let code = if far { __far_byte(t, 1 + i) } else { __TEXT[start + i] };
+        at = __write_letter(layer, at, y, code);
     }
     at
 }
@@ -131,10 +133,17 @@ fn letter_width(code: u8) -> i16 {
 }
 
 fn __text_width(t: text) -> i16 {
-    let start = t as u16 + 1;
     let mut width = 0;
-    for i in 0..__TEXT[start - 1] as u16 {
-        width += __WIDTHS[__TEXT[start + i] - 32] as i16;
+    // A loop for each kind of text, as in `__text`.
+    if t as u16 < __FAR_TEXTS {
+        let start = t as u16 + 1;
+        for i in 0..__TEXT[start - 1] as u16 {
+            width += __WIDTHS[__TEXT[start + i] - 32] as i16;
+        }
+    } else {
+        for i in 0..__text_len(t) as u16 {
+            width += __WIDTHS[__far_byte(t, 1 + i) - 32] as i16;
+        }
     }
     width
 }

@@ -8,7 +8,7 @@ use super::msg::{Cmd, Msg};
 use super::pictures::Moving;
 use super::sound::Listening;
 use super::tab::Tab;
-use super::{chrome, guide, running::Running};
+use super::{chrome, guide, pointing, running::Running};
 use crate::assets::{AssetEditors, EditorWindows};
 use crate::jobs::{self, CheckRequest, Worker};
 use crate::model::breakpoints::Breakpoints;
@@ -25,8 +25,7 @@ use std::rc::Rc;
 use std::time::Duration;
 use xui::backend::Result;
 use xui::message::Key;
-use xui::widget::FileDialog;
-use xui::widget::HasText;
+use xui::widget::{FileDialog, HasText, Menu};
 use xui::{Theme, Ui};
 
 /// How long typing pauses before the project is checked.
@@ -107,6 +106,9 @@ pub struct Studio {
     pub(super) console: Vec<String>,
     /// Whether the explorer could not list every file.
     pub(super) truncated: bool,
+    /// The menu of a right-clicked name, and the tab and character it is for.
+    pub(super) symbol_menu: Menu<Msg>,
+    pub(super) pointed: Option<(u64, usize)>,
     /// The text last searched for.
     pub(super) sought: String,
     pub(super) form: Option<Form>,
@@ -193,6 +195,8 @@ impl Studio {
             memory: Vec::new(),
             console: Vec::new(),
             truncated: false,
+            symbol_menu: pointing::menu(ui),
+            pointed: None,
             sought: String::new(),
             form: None,
             form_open,

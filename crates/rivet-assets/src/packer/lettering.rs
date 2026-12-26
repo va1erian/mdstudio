@@ -11,6 +11,7 @@ use crate::AssetError;
 use crate::encode::push_tile;
 use crate::letters;
 use crate::palette::Place;
+use crate::stage_set::Stages;
 
 /// Where letters are drawn.
 ///
@@ -31,8 +32,8 @@ impl Room {
         let first = if tiles == 0 {
             0
         } else if packer.stages.is_empty() {
-            sizes.push(("letters", 1, tiles));
-            area.run(tiles, 1)
+            sizes.push(("letters", Stages::one(0), tiles));
+            area.run(tiles, Stages::one(0))
         } else {
             cell_tiles - tiles
         };
@@ -68,7 +69,7 @@ impl Room {
     pub fn part(&self, packer: &Packer) -> Option<Part> {
         let tiles = self.first..self.first + self.tiles;
         packer.stages.is_empty().then(|| Part {
-            stages: 1,
+            stages: Stages::one(0),
             tiles: tiles.map(|at| (at, [0; 64])).collect(),
         })
     }

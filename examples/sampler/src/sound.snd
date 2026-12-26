@@ -6,8 +6,9 @@ instrument SNARE { note: "D2", sample { file: "samples/snare.wav" } }
 instrument STRING { sample { file: "samples/string.wav", release: 6 } }
 instrument CHOIR { sample { file: "samples/choir.wav", release: 5 } }
 
-// Recorded drums under a tune of the FM chip. A Mega Drive plays one recording at a
-// time, so the drums share a track.
+// Recorded drums under a tune of the FM chip. A Mega Drive plays one recorded drum at a
+// time, so the drums share a track. Beside it, it plays one recording at any pitch, such
+// as the effects STRUM and SING.
 music GROOVE {
     speed: 8,
     track { instrument: bass, volume: 12, notes: "A2 . A2 C3 | . A2 G2 . | F2 . F2 A2 | . F2 G2 ." }

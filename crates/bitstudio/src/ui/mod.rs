@@ -15,6 +15,7 @@ mod layout;
 mod msg;
 mod panels;
 mod pictures;
+mod pointing;
 mod problems;
 mod projects;
 mod running;
@@ -60,6 +61,9 @@ impl App for Studio {
             Msg::GuideNews(news) => self.guide_news(news),
             Msg::Edited(id) => self.edited(id),
             Msg::GutterClicked(id, line) => self.gutter_clicked(id, line),
+            Msg::SymbolClicked(id, offset) => self.follow_name(id, offset),
+            Msg::SymbolMenu(id, offset, at) => self.offer_name(id, offset, at),
+            Msg::SymbolMenuChosen => self.follow_pointed(),
             Msg::PictureChanged(id) => self.picture_changed(id),
             Msg::PictureClosed(id) => self.picture_closed(id),
             Msg::PicturesMoved => self.pictures_moved(ui),

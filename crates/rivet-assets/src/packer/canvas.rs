@@ -9,6 +9,7 @@ use super::{CanvasSheet, Packer};
 use crate::AssetError;
 use crate::palette::Place;
 use crate::sheet::PALETTE_COLORS;
+use crate::stage_set::Stages;
 
 impl Packer {
     /// Reserves the tiles of a canvas of `width` x `height` pixels (multiples
@@ -87,7 +88,7 @@ pub(super) fn part(packer: &Packer, canvas: Canvas) -> Option<Part> {
     let first = usize::from(canvas.first);
     let tiles = first..first + 2 * usize::from(canvas.tiles());
     packer.stages.is_empty().then(|| Part {
-        stages: 1,
+        stages: Stages::one(0),
         tiles: tiles.map(|at| (at, [0; 64])).collect(),
     })
 }

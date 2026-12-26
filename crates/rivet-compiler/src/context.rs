@@ -12,6 +12,7 @@ use crate::listing::Literal;
 use crate::raster::Raster;
 use crate::settings::Field;
 use crate::structs::StructInfo;
+use crate::texts::{FAR_TABLES, Texts};
 use crate::types::Type;
 
 /// Something went wrong and has been reported.
@@ -102,10 +103,14 @@ pub struct Pools {
     pub notes: TableId,
     pub cells: TableId,
     pub more_cells: TableId,
+    /// The steps of the tracks, a byte each.
+    pub steps: TableId,
     /// All tables of the places of blocks, the blocks and the cells.
     pub spill: crate::spill::Spill,
     /// Where the lines of gradients and waves are; see `raster.rs`.
     pub rasters: TableId,
+    /// The texts that do not fit in `text`; see `texts.rs`.
+    pub far_texts: [TableId; FAR_TABLES],
 }
 
 /// How many constants may wait for each other, so that hostile input cannot
@@ -148,7 +153,7 @@ pub struct Context<'a> {
     /// The sounds and songs, where the machine plays them by itself.
     pub score: Score,
     pub raster: Raster,
-    pub texts: HashMap<String, u16>,
+    pub texts: Texts,
     pub problems: &'a mut Vec<Diagnostic>,
     /// What the settings came to, by the position of their values.
     pub literals: HashMap<Span, Literal>,
@@ -286,22 +291,6 @@ impl<'a> Context<'a> {
     pub fn table(&mut self, name: String, ty: Ty, data: Vec<i32>) -> TableId {
         self.tables.push(Table { name, ty, data });
         TableId((self.tables.len() - 1) as u16)
-    }
-
-    /// The position of a string in the text pool, preceded by its length.
-    pub fn text(&mut self, span: Span, text: &str) -> Checked<i32> {
-        if let Some(at) = self.texts.get(text) {
-            return Ok(i32::from(*at));
-        }
-        if text.len() > 255 || !text.bytes().all(|b| (b' '..=b'~').contains(&b)) {
-            return self.error(span, "a text has at most 255 characters, all of them ASCII");
-        }
-        let pool = &mut self.tables[self.pools.text.index()].data;
-        let at = pool.len();
-        pool.push(text.len() as i32);
-        pool.extend(text.bytes().map(i32::from));
-        self.texts.insert(text.into(), at as u16);
-        Ok(at as i32)
     }
 
     /// The value of a constant, evaluating it if this is its first use.

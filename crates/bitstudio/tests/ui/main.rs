@@ -17,6 +17,7 @@ mod jumping;
 mod memory;
 mod opening;
 mod pictures;
+mod pointing;
 mod project;
 mod review;
 mod snapshots;

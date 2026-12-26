@@ -159,7 +159,8 @@ impl Variables {
 pub fn tables(program: &Program, bytes: impl Fn(&crate::Table) -> u32) -> [u32; 2] {
     let mut sizes = [0; 2];
     for table in &program.tables {
-        sizes[usize::from(table.name != "__NOTES")] += bytes(table);
+        let sound = matches!(table.name.as_str(), "__NOTES" | "__STEPS");
+        sizes[usize::from(!sound)] += bytes(table);
     }
     sizes
 }

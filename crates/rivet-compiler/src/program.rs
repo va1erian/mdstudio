@@ -16,12 +16,13 @@ use crate::instruments::{self, Instruments};
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
 use crate::spill::{self, Spill};
+use crate::texts::{self, Texts};
 use crate::trees::Trees;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
 
 /// ROM tables are at most 32 KiB, so that every machine can index them.
-const MAX_TABLE_BYTES: usize = 32 * 1024;
+pub const MAX_TABLE_BYTES: usize = 32 * 1024;
 
 /// Far more than fits a cartridge, and few enough for 16-bit numbers.
 const MAX_FUNCS: usize = 8192;
@@ -142,6 +143,10 @@ fn prelude_constants(
             Symbol::Value(Type::U16, spill::TABLE_ENTRIES as i32),
         ),
         (
+            "__FAR_TEXTS",
+            Symbol::Value(Type::U16, i32::from(texts::FAR)),
+        ),
+        (
             "__PLAYS_SCORES",
             Symbol::Value(Type::Bool, options.target.plays_scores().into()),
         ),
@@ -214,7 +219,9 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         rasters: TableId(4),
         blocks: TableId(5),
         more_cells: TableId(6),
+        far_texts: [TableId(7), TableId(8), TableId(9), TableId(10)],
         spill: Spill::NONE,
+        steps: TableId(11),
     };
     let mut cx = Context {
         target: options.target,
@@ -239,7 +246,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         instruments: Instruments::default(),
         score: Score::default(),
         raster: Raster::default(),
-        texts: HashMap::new(),
+        texts: Texts::default(),
         problems,
         evaluating: 0,
         literals: HashMap::new(),
@@ -255,6 +262,11 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
         ("__BLOCKS", Ty::U16, Type::U16, empty_block),
         ("__MORE_CELLS", Ty::U16, Type::U16, vec![0]),
+        ("__FAR_TEXT_0", Ty::U8, Type::U8, vec![0]),
+        ("__FAR_TEXT_1", Ty::U8, Type::U8, vec![0]),
+        ("__FAR_TEXT_2", Ty::U8, Type::U8, vec![0]),
+        ("__FAR_TEXT_3", Ty::U8, Type::U8, vec![0]),
+        ("__STEPS", Ty::U8, Type::U8, vec![0]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -408,10 +420,10 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
             let too_large = |what: &str| format!("{what} take more than 32 KiB");
             let message = cx.pools.spill.too_large(index).unwrap_or_else(|| {
                 too_large(match index {
-                    0 => "the texts",
                     1 => "the maps",
                     2 => "the sounds",
                     4 => "the gradients and waves",
+                    _ if table.name == "__STEPS" => "the sounds",
                     _ => &table.name,
                 })
             });

@@ -82,7 +82,8 @@ rt_canvas_dirty equ rt_base+$428 ; word: and the address of its layer's changed 
 rt_canvas_free equ rt_base+$42C ; word: nonzero while a blank may send tiles by itself
 rt_uploads   equ rt_base+$42E   ; word, with `at_blank`: nonzero while this blank or the next is for uploads
 rt_canvas_cut  equ rt_base+$42A ; word: whether the shape goes over the left or right edge
-rt_sample_owner equ rt_base+$430 ; word: the voice whose sample is played
+rt_sample_owner equ rt_base+$430 ; word: the voice whose sample is played,
+rt_drum_owner equ rt_base+$434 ; word: and the one whose drum is
 rt_ym_head equ rt_base+$432    ; byte: where the Z80's queue is filled
 
 ; A voice record.
@@ -91,10 +92,10 @@ V_KEYED equ 1                   ; nonzero while its FM channel holds a note
 V_PITCH equ 2
 V_PATCH equ 4                   ; the instrument its FM channel is set to, or $FF
 V_NOISE equ 5                   ; nonzero while it asks for noise
-V_SAMPLE equ 6                  ; nonzero while it holds a note of a sample
+V_SAMPLE equ 6                  ; what I_NOISE is of the sample whose note it holds, or 0
 
 ; An instrument, 32 bytes (`instruments` in src/tables.rs).
-I_NOISE     equ 0               ; 1 for the PSG's noise, 2 for a sample
+I_NOISE     equ 0               ; 1 for the PSG's noise, 2 for a sample, 3 for a drum
 I_CARRIERS  equ 1               ; the operators that are heard, a bit each
 I_CONNECT   equ 2               ; register $B0
 I_OPERATORS equ 4               ; registers $30, $34 .. $8C
@@ -102,6 +103,7 @@ I_LEVELS    equ I_OPERATORS+4   ; of these, $40 .. $4C
 OPERATOR_REGISTERS equ 24
 ; Of a sample (`src/samples/data.rs`):
 I_NOTE      equ 1               ; what the Z80 has to know, 13 bytes from M_BANK on
+                                ; or 7 from B_BANK on
 I_OFFSET    equ 14              ; word: to a pitch, for that in `step_table`
 I_FINE      equ 16              ; word: and to the step from there, of which 32768 is all
 ; Pitches there end at four bytes a sample.

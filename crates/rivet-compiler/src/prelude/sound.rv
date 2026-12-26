@@ -1,8 +1,9 @@
 // ---- Sound ----
 //
 // Voices 0 to 3 play the song and voices 4 and 5 the effects. `sound.rs`
-// describes the format of `__NOTES`. How loud a note is over time is for the most
-// part up to its instrument, in the hardware; here it can only fade, and swing.
+// describes the format of `__NOTES` and `__STEPS`. How loud a note is over time
+// is for the most part up to its instrument, in the hardware; here it can only
+// fade, and swing.
 //
 // Where the machine `__PLAYS_SCORES`, its sound processor does all this by itself,
 // and is only told what to play. Its driver, `runtime/driver.s` of `rivet-w65816`,
@@ -15,6 +16,7 @@ let mut __track: [u16; 6] = [0; 6];
 // Where the instrument and manner of its note are: the track, or what it struck.
 let mut __sound: [u16; 6] = [0; 6];
 let mut __repeats: [bool; 6] = [false; 6];
+// The position in `__STEPS` of the next one.
 let mut __step: [u16; 6] = [0; 6];
 let mut __wait: [u16; 6] = [0; 6];
 // The frames a note has sounded; from `__VIBRATO_AT` on it goes round.
@@ -38,7 +40,7 @@ let __VIBRATO: [i16; 10] = [0, 9, 15, 15, 9, 0, -9, -15, -15, -9];
 fn __start_voice(voice: u16, track: u16, repeats: bool) {
     __track[voice] = track;
     __repeats[voice] = repeats;
-    __step[voice] = 0;
+    __step[voice] = __NOTES[track + 6];
     __wait[voice] = 0;
     __level[voice] = 0;
     // The next note must sound anew even if its pitch is the same.
@@ -154,17 +156,16 @@ fn __move(voice: u16) {
 }
 
 fn __next_note(voice: u16, track: u16) {
-    let steps = __NOTES[track + 6];
     let mut step = __step[voice];
-    if step == steps {
+    if step == __NOTES[track + 7] {
         if !__repeats[voice] {
             __track[voice] = 0;
             __silence(voice);
             return;
         }
-        step = 0;
+        step = __NOTES[track + 6];
     }
-    let note = __NOTES[track + 7 + step];
+    let note = __STEPS[step];
     __step[voice] = step + 1;
     __wait[voice] = __NOTES[track + 5] - 1;
     if note == 0 {
@@ -175,14 +176,16 @@ fn __next_note(voice: u16, track: u16) {
         __level[voice] = (__NOTES[track + 4] * 4) as i16;
         __age[voice] = 0;
         // An instrument struck by its name has its own manner and pitch.
-        if note >= 0x8000 {
-            __sound[voice] = note - 0x8000;
-            __pitch[voice] = __NOTES[note - 0x8000 + 4];
+        let mut sound = track;
+        if note >= 0x80 {
+            // Five words for each, the first of them next to the track.
+            let back = (note - 0x7F) as u16;
+            sound = track - ((back << 2) + back);
+            __pitch[voice] = __NOTES[sound + 4];
         } else {
-            __sound[voice] = track;
-            __pitch[voice] = note;
+            __pitch[voice] = (note as u16) << 4;
         }
-        let sound = __sound[voice];
+        __sound[voice] = sound;
         __moves[voice] = __NOTES[sound + 1] | __NOTES[sound + 2] | __NOTES[sound + 3] != 0;
         __tell(voice);
     } else if __moves[voice] {

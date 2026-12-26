@@ -28,6 +28,7 @@ pub mod settings;
 mod sound;
 mod spill;
 mod structs;
+mod texts;
 mod things;
 mod trees;
 mod types;
@@ -99,6 +100,7 @@ prelude!(
     "things.rv",
     "frames.rv",
     "playfields.rv",
+    "texts.rv",
     "letters.rv",
     "screen.rv",
     "raster.rv",
