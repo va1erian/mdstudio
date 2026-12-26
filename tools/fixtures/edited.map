@@ -1,0 +1,12 @@
+# Emberfall. Painted by tools/emberfall_art.
+map 4 2
+# tiles gfx/world.png
+# snap 16
+1 . . .
+. . . 2
+margin 48
+# The first of them.
+thing sign 16 16 always what="Go # on"  # read it
+
+thing chest 48 16
+# The end.
