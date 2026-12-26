@@ -3,7 +3,8 @@
 // Names that begin with two underscores are for the compiler, which calls them
 // for `front.put`, `spawn` and so on. `__ENTITIES`, `__FONT`, `__LETTERS`,
 // `__LETTER_TILES`, `__COLORS`, `__BANDS` and the tables `__TEXT`, `__MAPS`, `__BLOCKS`, `__NOTES`,
-// `__CELLS`, `__MORE_CELLS`, `__RASTERS`, `__WIDTHS` and `__LETTERS_TAKEN` come from the compiler,
+// `__CELLS`, `__MORE_CELLS`, `__FAR_TEXT_0` to `__FAR_TEXT_3`, `__RASTERS`, `__WIDTHS` and
+// `__LETTERS_TAKEN` come from the compiler,
 // as do the constants and tables of `things.rv`.
 
 // Where an entity is, in pixels from the corner of the screen at the upper left.
