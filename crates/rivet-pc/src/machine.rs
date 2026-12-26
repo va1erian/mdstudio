@@ -21,6 +21,15 @@ const AUDIO_LIMIT: usize = SAMPLE_RATE as usize;
 /// The log lines kept when nobody takes them.
 const LOG_LIMIT: usize = 1000;
 
+/// What becomes of the frame that a step ends.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Output {
+    /// It is drawn, and its sound made.
+    Shown,
+    /// Only what the program can find again happens.
+    Unseen,
+}
+
 /// Runs an [`Image`] one frame at a time.
 pub struct PcMachine {
     image: Image,
@@ -104,17 +113,18 @@ impl PcMachine {
     }
 
     /// Runs on in the current frame, taking instructions out of `left`, the
-    /// rest of its budget. True when the frame ended, with its picture and
-    /// sound made; false when `probe` stopped it first.
+    /// rest of its budget. True when the frame ended, with `output` made of
+    /// it; false when `probe` stopped it first.
     pub(crate) fn advance<P: Probe>(
         &mut self,
         left: &mut u32,
         probe: &mut P,
+        output: Output,
     ) -> Result<bool, MachineError> {
         let result = self.run_to_end_frame(left, probe);
         self.state.instructions = self.budget - *left;
         match &result {
-            Ok(true) => self.present(),
+            Ok(true) => self.present(output),
             Ok(false) => {}
             Err(error) => self.state.failure = Some(error.clone()),
         }
@@ -140,15 +150,31 @@ impl PcMachine {
         }
     }
 
-    /// Draws the frame that ended and makes its sound.
-    fn present(&mut self) {
+    /// Ends the frame: draws it and makes its sound if `output` asks, and moves
+    /// what the program drew on towards the screen either way.
+    fn present(&mut self, output: Output) {
+        let shown = output == Output::Shown;
         let state = &mut self.state;
-        state.video.render();
+        if shown {
+            state.video.render();
+        }
         state.video.clear_sprites();
         state.video.send_canvas();
-        state.synth.render(&mut state.audio);
-        let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
-        state.audio.drain(..excess);
+        if shown {
+            state.synth.render(&mut state.audio);
+            let excess = state.audio.len().saturating_sub(AUDIO_LIMIT);
+            state.audio.drain(..excess);
+        }
+    }
+
+    /// Resumes the program with `pads` held until it ends a frame.
+    fn run_frame(&mut self, pads: [Pad; 2], output: Output) -> Result<(), MachineError> {
+        if let Some(failure) = &self.state.failure {
+            return Err(failure.clone());
+        }
+        self.set_pads(pads);
+        let mut left = self.budget;
+        self.advance(&mut left, &mut Unwatched, output).map(drop)
     }
 
     /// `message`, prefixed with the source position of the failing
@@ -190,12 +216,11 @@ impl Machine for PcMachine {
     /// Resumes the program with `pads` held until it ends a frame, then draws
     /// the picture and 800 samples of sound.
     fn step(&mut self, pads: [Pad; 2]) -> Result<(), MachineError> {
-        if let Some(failure) = &self.state.failure {
-            return Err(failure.clone());
-        }
-        self.set_pads(pads);
-        let mut left = self.budget;
-        self.advance(&mut left, &mut Unwatched).map(drop)
+        self.run_frame(pads, Output::Shown)
+    }
+
+    fn step_unseen(&mut self, pads: [Pad; 2]) -> Result<(), MachineError> {
+        self.run_frame(pads, Output::Unseen)
     }
 
     fn picture(&self) -> &[u8] {
