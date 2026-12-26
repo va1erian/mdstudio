@@ -1,7 +1,7 @@
 # Sound and music
 
-Sound is written as notes. There are no recordings: each machine plays the notes with its
-own sound chip.
+Sound is written as notes, which each machine plays with its own sound chip. An instrument
+can also be a [recording](#recordings).
 
 The notes are not code. They go in **sound files**, which end in `.snd` and lie in `src`
 beside the `.rv` files; a new Starter project has `src/sound.snd`. A sound file holds only
@@ -71,6 +71,34 @@ grid:
 Many come with the language, from `piano` and `strings` to `growl`; the list is in
 [the language](../language.md#sound). Your own are written for the Mega Drive's FM chip,
 and every machine plays them. To begin with one that is nearly right, copy it on the Sound face and turn the dials.
+
+## Recordings
+
+An instrument can play a WAV file of the project:
+
+```text
+instrument CHOIR { sample { file: "samples/choir.wav", root: "A3", release: 5 } }
+instrument SNARE { note: "D2", sample { file: "samples/snare.wav", root: "D2" } }
+```
+
+Notes then play it faster or slower; `root` is the note at which it sounds as it was
+recorded. The compiler makes a version for each machine that fits.
+
+SoundFonts (`.sf2`) are full of good ones. First list what a font has, then take a note:
+
+```text
+rivet sample piano.sf2
+rivet sample piano.sf2 --preset 0:0 --note C4 --out samples/piano.wav
+```
+
+The second also prints the `instrument` to put in the sound file. `--seconds` limits how
+long it is, `--held` makes it go on while the note is held, and `--once` lets it end. For
+a drum kit, whose bank is 128, `--note` says which drum: 36 is a bass drum, 38 a snare.
+Look at the licence of a font before you share a game with its sounds.
+
+A Mega Drive plays only one recording at a time, and the newest wins. Put recorded drums
+in one track, and leave the tune to other instruments. [Sampler](../../examples/sampler)
+does it that way.
 
 ## Good habits
 

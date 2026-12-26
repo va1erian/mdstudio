@@ -1,7 +1,7 @@
 //! Writing the little-endian file format.
 
 use rivet_mir::assets::{Assets, Canvas, SpriteImage};
-use rivet_mir::instruments::{FmInstrument, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 
 use super::{Image, MAGIC, VERSION};
 
@@ -66,10 +66,25 @@ impl Writer {
         self.list(&assets.lines, |w, &line| w.u16(line));
     }
 
-    fn instrument(&mut self, instrument: &FmInstrument) {
-        let FmInstrument::Patch(patch) = instrument else {
-            return self.u8(0);
-        };
+    fn instrument(&mut self, instrument: &Timbre) {
+        match instrument {
+            Timbre::Noise => self.u8(0),
+            Timbre::Patch(patch) => self.patch(patch),
+            Timbre::Sample(sample) => self.sample(sample),
+        }
+    }
+
+    fn sample(&mut self, sample: &Sample) {
+        self.u8(2);
+        self.u32(sample.rate);
+        self.u16(sample.root);
+        self.u8(sample.release);
+        // One more, so that 0 stands for none.
+        self.u32(sample.repeat.map_or(0, |from| from + 1));
+        self.list(&sample.samples, |w, &s| w.u16(s as u16));
+    }
+
+    fn patch(&mut self, patch: &FmPatch) {
         for byte in [1, patch.algorithm, patch.feedback] {
             self.u8(byte);
         }

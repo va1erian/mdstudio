@@ -3,22 +3,25 @@
 use std::sync::Arc;
 
 use rivet_compiler::settings::{MANNER, SPEED, VOLUME};
-use rivet_compiler::{DEFAULT_INSTRUMENT, SOUND_SPEED, Sounds, Source};
+use rivet_compiler::{DEFAULT_INSTRUMENT, Files, SOUND_SPEED, Sounds, Source};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{ExprKind, Group, SoundItem};
 
 use super::instrument::{Instrument, builtin};
+use super::recordings::Keeper;
 use super::values::{Value, Values, find, string};
 use super::{Book, Kind, Piece, Problems, Step, Track};
 
 impl Book {
     /// Reads the songs, effects and instruments of `sources`. Mistakes
-    /// elsewhere in the program do not matter.
-    pub fn read(sources: &[Source]) -> Book {
-        let sounds = rivet_compiler::sounds(sources);
+    /// elsewhere in the program do not matter. The recordings come from `files`.
+    pub fn read(sources: &[Source], files: &dyn Files) -> Book {
+        let keeper = Keeper::new(files);
+        let sounds = rivet_compiler::sounds(sources, &keeper);
         let reader = Reader::new(sources, &sounds, &[]);
         let mut book = Book {
             sources: sources.into(),
+            recordings: keeper.kept(),
             usage: sounds.usage,
             ..Book::default()
         };

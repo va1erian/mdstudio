@@ -7,7 +7,7 @@ mod generate;
 use common::*;
 use rivet_machine::{Machine, Pad};
 use rivet_mir::assets::{Canvas, LETTERS, Lettering, MAX_LINES, Piece, SpriteImage};
-use rivet_mir::instruments::{FmInstrument, FmPatch, Operator};
+use rivet_mir::instruments::{FmPatch, Operator, Sample, Timbre};
 use rivet_mir::{BinOp, Expr, FuncId, GlobalId, HalOp, Program, SourceLine, Stmt, Ty};
 use rivet_pc::{Image, PcMachine, build};
 
@@ -79,7 +79,7 @@ fn rich() -> Program {
     program
 }
 
-fn instruments() -> Vec<FmInstrument> {
+fn instruments() -> Vec<Timbre> {
     let operator = Operator {
         attack: 31,
         decay: 12,
@@ -96,7 +96,33 @@ fn instruments() -> Vec<FmInstrument> {
         feedback: 5,
         operators: [operator; 4],
     };
-    vec![FmInstrument::Noise, FmInstrument::Patch(patch)]
+    let sample = Sample {
+        samples: (-50..50).collect(),
+        rate: 8000,
+        root: 960,
+        repeat: Some(0),
+        release: 3,
+    };
+    vec![Timbre::Noise, Timbre::Patch(patch), Timbre::Sample(sample)]
+}
+
+#[test]
+fn recordings_out_of_their_limits_are_rejected() {
+    let broken: [fn(&mut Sample); 5] = [
+        |sample| sample.samples = [].into(),
+        |sample| sample.rate = 0,
+        |sample| sample.root = 128 * 16,
+        |sample| sample.repeat = Some(100),
+        |sample| sample.release = 16,
+    ];
+    for change in broken {
+        let mut program = rich();
+        if let Timbre::Sample(sample) = &mut program.assets.instruments[2] {
+            change(sample);
+        }
+        let error = build(&program).expect_err("it is malformed").to_string();
+        assert!(error.contains("instrument 2"), "{error}");
+    }
 }
 
 #[test]
@@ -109,7 +135,7 @@ fn instruments_beyond_the_chip_are_rejected() {
     ];
     for change in broken {
         let mut program = rich();
-        if let FmInstrument::Patch(patch) = &mut program.assets.instruments[1] {
+        if let Timbre::Patch(patch) = &mut program.assets.instruments[1] {
             change(patch);
         }
         let error = build(&program).expect_err("it is malformed").to_string();

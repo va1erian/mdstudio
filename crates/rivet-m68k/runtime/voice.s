@@ -21,6 +21,13 @@ hal_voice:
     lsl.l #5,d0
     lea instrument_data,a3
     adda.l d0,a3
+; if samples
+    cmpi.b #2,I_NOISE(a3)
+    bne .no_sample
+    jsr sample_note
+    bra .done
+.no_sample:
+; end if
     tst.b I_NOISE(a3)
     bne .noise
     tst.b V_NOISE(a2)
@@ -66,6 +73,9 @@ hal_voice:
     bra .done
 .release:
     clr.b V_VOL(a2)
+; if samples
+    jsr sample_release
+; end if
     jsr key_off
     tst.b V_NOISE(a2)
     beq .done

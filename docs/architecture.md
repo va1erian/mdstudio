@@ -19,6 +19,7 @@ an IDE around them.
 | `rivet-compiler` | Checks a program and lowers it to MIR; holds the prelude, written in Rivet |
 | `rivet-assets` | PNG and map import; tiles, palettes and sprites in native formats |
 | `rivet-fm` | The Mega Drive's FM chip in software, for the machines without one |
+| `rivet-sample` | SoundFonts and WAV files; recordings at another rate, with loops that fit a chip |
 | `rivet-pc` | Bytecode compiler, VM, software picture and sound |
 | `rivet-m68k` | 68000 assembler, code generator and Mega Drive runtime |
 | `rivet-w65816` | 65816 and SPC700 assemblers, code generator and Super Nintendo runtime |
@@ -216,6 +217,23 @@ per step. For noise the pitch selects a brightness.
   nearest puts that back. All have the same length, the longest of seven at which they
   fit into the 64 KiB of the sound processor beside the songs.
 
+**Samples.** A `Timbre::Sample` is a recording as its WAV file has it. Every backend
+converts it with `rivet-sample`: `heard_rate` chooses a rate from the notes it is struck
+at, and `fit` resamples it so that a loop has whole blocks. `rivet sample` makes the WAV
+files; the compiler knows nothing of SoundFonts.
+
+- PC: `rivet-pc/src/audio/recorded.rs` interpolates between the samples.
+- Super Nintendo: they are BRR blocks beside the recordings of the FM instruments, and
+  share their room.
+- Mega Drive: only the Z80 is regular enough to feed the DAC, so in a program with samples
+  it runs `runtime/z80.s`, and all writes to the YM2612 go through a queue that it
+  empties. Its slots all take 336 cycles, which `src/samples/asm.rs` counts while it
+  assembles them. It keeps a ring of samples ahead, and in a blank lives on that, as a DMA
+  would stop it if it read the ROM. The 68000 holds its bus only for a few writes: each
+  hold makes the sample a little late. The samples go behind
+  everything else in the ROM (`src/samples/data.rs`). Programs without samples have none
+  of this. `src/samples/tests.rs` runs the driver on an emulated Z80.
+
 **Scores.** On the Super Nintendo (`Target::plays_scores`) the program does not play
 its notes. `Assets::score` holds all sounds and songs, `Effect` and `Song` say which to
 play, and that is all the program does. The console sends them to the sound processor
@@ -228,7 +246,7 @@ the command before. `spc/tests.rs` runs the driver on an emulated sound processo
 compares all voices after every tick with what `prelude/sound.rv` plays.
 
 **Music in late frames.** The Mega Drive's 68000 plays the notes itself, with the
-library's sequencer. Its Z80 stays off: it has 8 KiB (jgenesis
+library's sequencer. Its Z80 does not: it has 8 KiB (jgenesis
 `genesis-components/src/memory.rs`), and the songs of a program can take more. The
 sequencer is `Program::at_blank`. In a frame that is late the vertical interrupt calls
 it, after it has sent a part of the canvas; else `EndFrame` does after its uploads, for

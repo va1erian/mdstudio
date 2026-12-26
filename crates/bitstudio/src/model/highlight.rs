@@ -10,7 +10,15 @@ use xui_markdown::{CodeClass, CodeSpan};
 pub const DECLARATIONS: [&str; 3] = ["struct", "system", "on"];
 
 /// The words of sound files: those that begin declarations and blocks.
-pub const SOUND_WORDS: [&str; 6] = ["sound", "music", "instrument", "track", "fm", "operator"];
+pub const SOUND_WORDS: [&str; 7] = [
+    "sound",
+    "music",
+    "instrument",
+    "track",
+    "fm",
+    "operator",
+    "sample",
+];
 
 /// Highlights Rivet code one line at a time.
 #[derive(Clone, Copy, Debug, Default)]

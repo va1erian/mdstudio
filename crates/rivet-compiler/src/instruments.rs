@@ -1,20 +1,23 @@
 //! Instruments: declarations checked and turned into what a program carries.
 //!
 //! An instrument is written for the FM chip of the Mega Drive, and the other
-//! machines play it too. A program carries only those its notes name, and for the
-//! Super Nintendo, which plays recordings, at which notes. Those that come with
+//! machines play it too, or it is a recording. A program carries only those its
+//! notes name, and for the consoles, which keep recordings as good as they are
+//! heard, at which notes. Those that come with
 //! the language are in `instruments.snd`; a program may use their names for its
 //! own.
 
 use std::collections::HashMap;
 
 use rivet_mir::Target;
-use rivet_mir::instruments::{FmInstrument, FmPatch, MAX_RECORDINGS, NoteRange, Operator};
+use rivet_mir::instruments::{FmPatch, MAX_RECORDINGS, NoteRange, Operator, Timbre};
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, Span};
 
+use crate::Files;
 use crate::context::{Checked, Context};
 use crate::listing::{Literal, Usage};
+use crate::recorded;
 use crate::settings::{self, Field};
 use crate::sound;
 use crate::types::Type;
@@ -30,7 +33,7 @@ pub struct Instrument {
     pub manner: Manner,
     /// The MIDI number of the note it has when `notes` name it.
     pub note: Option<u8>,
-    fm: FmInstrument,
+    timbre: Timbre,
 }
 
 /// How the prelude plays the notes of an instrument.
@@ -52,7 +55,7 @@ pub struct Instruments<'a> {
     /// The names of those that notes use, in the order of their numbers.
     used: Vec<&'a str>,
     /// Those, as they are carried.
-    pub carried: Vec<FmInstrument>,
+    pub carried: Vec<Timbre>,
     /// The notes each of them is struck at.
     pub ranges: Vec<Option<NoteRange>>,
 }
@@ -63,12 +66,20 @@ impl Instruments<'_> {
         self.known.get(name)?.1.as_ref()?.note
     }
 
+    /// Whether each is a recording that is played as it is.
+    pub fn sampled(&self) -> Vec<bool> {
+        let carried = self.carried.iter();
+        carried.map(|t| matches!(t, Timbre::Sample(_))).collect()
+    }
+
     /// The room taken so far.
     pub fn usage(&self) -> Usage {
         let struck = self.carried.iter().zip(&self.ranges);
         let recordings = struck.filter_map(|(instrument, range)| match instrument {
-            FmInstrument::Noise => None,
-            FmInstrument::Patch(_) => Some((*range)?.parts().len()),
+            Timbre::Noise => None,
+            Timbre::Patch(_) => Some((*range)?.parts().len()),
+            // Recorded once, it plays any note.
+            Timbre::Sample(_) => range.map(|_| 1),
         });
         Usage {
             instruments: self.used.len(),
@@ -78,13 +89,13 @@ impl Instruments<'_> {
 }
 
 /// Checks every declaration. The language's own come first in `trees`.
-pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
+pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn Files) {
     for item in trees.iter().flat_map(|f| &f.items) {
         let SoundItem::Instrument(group) = item else {
             continue;
         };
         let name = &group.name;
-        let instrument = instrument(cx, group).ok();
+        let instrument = instrument(cx, group, files).ok();
         let known = cx.instruments.known.get(name.text.as_str());
         if known.is_some_and(|(file, _)| *file != crate::PRELUDE_FILE) {
             let message = format!("the instrument `{}` is already declared", name.text);
@@ -98,16 +109,17 @@ pub fn declare<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
 
 /// Finds an instrument that `notes` or a setting at `span` names, and gives it
 /// a number.
-pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Instrument)> {
+pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Manner)> {
     let Some((name, (_, instrument))) = cx.instruments.known.get_key_value(name) else {
         let help = "declare an `instrument`, or use one of the language's, such as `piano`";
         return cx.error_help(span, format!("there is no instrument `{name}`"), help);
     };
-    let (name, Some(instrument)) = (*name, instrument.clone()) else {
+    let (name, Some(instrument)) = (*name, instrument) else {
         return Err(crate::context::Reported);
     };
+    let manner = instrument.manner;
     if let Some(index) = cx.instruments.used.iter().position(|used| *used == name) {
-        return Ok((index as u16, instrument));
+        return Ok((index as u16, manner));
     }
     let index = cx.instruments.used.len();
     if index >= MAX_USED {
@@ -116,10 +128,11 @@ pub fn number(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<(u16, Ins
             format!("a program has at most {MAX_USED} instruments"),
         );
     }
+    let timbre = instrument.timbre.clone();
     cx.instruments.used.push(name);
-    cx.instruments.carried.push(instrument.fm.clone());
+    cx.instruments.carried.push(timbre);
     cx.instruments.ranges.push(None);
-    Ok((index as u16, instrument))
+    Ok((index as u16, manner))
 }
 
 /// Notes that the instrument `number` is struck at these pitches, by what is at
@@ -141,7 +154,11 @@ pub fn struck(cx: &mut Context<'_>, span: Span, number: u16, pitches: impl Itera
     }
 }
 
-fn instrument<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Instrument> {
+fn instrument<'a>(
+    cx: &mut Context<'a>,
+    group: &'a Group,
+    files: &dyn Files,
+) -> Checked<Instrument> {
     let mut manner = Manner::default();
     let mut note = None;
     for setting in &group.settings {
@@ -153,16 +170,24 @@ fn instrument<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Instrument>
     }
     let mut voice = None;
     for part in &group.groups {
-        if part.name.text != "fm" || voice.is_some() {
-            let help = "every machine plays it";
-            return cx.error_help(part.name.span, "an instrument has one `fm` part", help);
-        }
-        voice = Some(fm(cx, part)?);
+        voice = Some(match part.name.text.as_str() {
+            "fm" if voice.is_none() => fm(cx, part)?,
+            "sample" if voice.is_none() => Timbre::Sample(recorded::sample(cx, part, files)?),
+            _ => {
+                let message = "an instrument has one part, `fm` or `sample`";
+                return cx.error_help(part.name.span, message, "every machine plays it");
+            }
+        });
     }
-    let Some(fm) = voice else {
-        return cx.error(group.name.span, "an instrument needs an `fm` part");
+    let Some(timbre) = voice else {
+        let message = "an instrument needs an `fm` or a `sample` part";
+        return cx.error(group.name.span, message);
     };
-    Ok(Instrument { manner, note, fm })
+    Ok(Instrument {
+        manner,
+        note,
+        timbre,
+    })
 }
 
 impl Manner {
@@ -178,7 +203,7 @@ impl Manner {
     }
 }
 
-fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u8> {
+pub fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u8> {
     let note = match &value.kind {
         ExprKind::Str(text) => sound::midi(text),
         _ => None,
@@ -189,7 +214,7 @@ fn own_note(cx: &mut Context<'_>, value: &Expr) -> Checked<u8> {
     }
 }
 
-fn unknown<T>(cx: &mut Context<'_>, setting: &Setting, known: &str) -> Checked<T> {
+pub fn unknown<T>(cx: &mut Context<'_>, setting: &Setting, known: &str) -> Checked<T> {
     let message = format!("there is no setting `{}`", setting.key.text);
     cx.error_help(setting.key.span, message, format!("there are {known}"))
 }
@@ -230,12 +255,12 @@ fn others<'a>(group: &'a Group, but: &'static [&str]) -> impl Iterator<Item = &'
     group.settings.iter().filter(other)
 }
 
-fn fm<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<FmInstrument> {
+fn fm<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Timbre> {
     if is_noise(cx, group)? {
         if group.settings.len() > 1 || !group.groups.is_empty() {
             return cx.error(group.name.span, "noise has no other settings here");
         }
-        return Ok(FmInstrument::Noise);
+        return Ok(Timbre::Noise);
     }
     let [algorithm, feedback] = numbers(cx, others(group, &["noise"]), &settings::FM)?;
     let mut operators = Vec::new();
@@ -248,7 +273,7 @@ fn fm<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<FmInstrument> {
     let Ok(operators) = <[Operator; 4]>::try_from(operators) else {
         return cx.error(group.name.span, "`fm` has four `operator` blocks");
     };
-    Ok(FmInstrument::Patch(FmPatch {
+    Ok(Timbre::Patch(FmPatch {
         algorithm: algorithm as u8,
         feedback: feedback as u8,
         operators,
@@ -281,7 +306,7 @@ fn operator<'a>(cx: &mut Context<'a>, group: &'a Group) -> Checked<Operator> {
     })
 }
 
-fn no_blocks(cx: &mut Context<'_>, group: &Group) -> Checked<()> {
+pub fn no_blocks(cx: &mut Context<'_>, group: &Group) -> Checked<()> {
     match group.groups.first() {
         Some(inner) => cx.error(inner.name.span, "there are no blocks here"),
         None => Ok(()),

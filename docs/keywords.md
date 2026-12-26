@@ -316,6 +316,17 @@ See [Your own instruments](language.md#your-own-instruments).
 How an [`instrument`](#instrument) sounds: the `algorithm` that connects its four operators, and
 the `feedback` of the first. `fm { noise: true }` is noise instead.
 
+## sample
+
+A recording that an [`instrument`](#instrument) plays instead of [`fm`](#fm): the `file`, the `root`
+note at which it was recorded, and how fast it ends, `release`.
+
+```text
+instrument TRUMPET { sample { file: "samples/trumpet.wav", root: "C4" } }
+```
+
+See [Recorded instruments](language.md#recorded-instruments).
+
 ## operator
 
 One of the four waves of an [`fm`](#fm): how loud it is, how fast it rises and falls, and at which

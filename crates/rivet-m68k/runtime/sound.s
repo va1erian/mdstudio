@@ -2,6 +2,7 @@
 ; are those of the YM2612 manual, as decoded by jgenesis
 ; genesis-components/src/ym2612.rs.
 
+; if no samples
 ; Writes d1.b to register d0.b of the part whose port offset is d2.w.
 ym_write:
     lea (YM_PORT).l,a0
@@ -14,6 +15,7 @@ ym_write:
     nop                                 ; are 12, and the next write starts 10 on.
     move.b d1,1(a0,d2.w)
     rts
+; end if
 
 ; d3 = channel 0-5 to d2 = part offset and d4 = channel within the part.
 ym_channel:
@@ -45,6 +47,9 @@ sound_init:
     moveq #$27,d0                       ; channel 3 normal, timers off
     jsr ym_write
     moveq #$2B,d0                       ; DAC off
+; if samples
+    move.b #$80,d1                      ; or on, instead of the sixth channel
+; end if
     jsr ym_write
     moveq #0,d3
 .channel:
@@ -67,6 +72,9 @@ sound_init:
     clr.l (a1)
     move.b #$FF,V_PATCH(a1)             ; no instrument yet
     clr.b V_NOISE(a1)
+; if samples
+    clr.b V_SAMPLE(a1)
+; end if
     addq.w #1,d3
     cmpi.w #6,d3
     bne .channel

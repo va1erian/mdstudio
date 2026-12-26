@@ -3,10 +3,10 @@
 use std::fmt::Write as _;
 
 use rivet_fm::{CLOCK, f_number};
-use rivet_mir::instruments::{FmInstrument, Operator, carriers};
+use rivet_mir::instruments::{Operator, Timbre, carriers};
 
 /// The bytes of an instrument in the ROM.
-const RECORD: usize = 32;
+pub(crate) const RECORD: usize = 32;
 
 /// The operators in the order of their registers: `$30` is the first's, `$34`
 /// the third's (YM2612 manual, "Register Overview"; jgenesis
@@ -29,11 +29,16 @@ fn registers(operator: &Operator) -> [u8; 6] {
 }
 
 /// An instrument as `runtime/defs.s` describes it.
-fn record(instrument: &FmInstrument) -> [u8; RECORD] {
+fn record(instrument: &Timbre) -> [u8; RECORD] {
     let mut out = [0; RECORD];
-    let FmInstrument::Patch(patch) = instrument else {
-        out[0] = 1;
-        return out;
+    let patch = match instrument {
+        Timbre::Patch(patch) => patch,
+        Timbre::Noise => {
+            out[0] = 1;
+            return out;
+        }
+        // It is known once the sample is in the ROM.
+        Timbre::Sample(_) => return out,
     };
     let carriers = carriers(patch.algorithm);
     out[2] = patch.feedback << 3 | patch.algorithm;
@@ -64,8 +69,16 @@ fn noise_period(note: u32) -> u32 {
     (period.round() as u32).clamp(1, 1023)
 }
 
+/// The steps of samples through an octave, of which 32768 is one byte, or a part of
+/// one in the octaves below.
+pub(crate) fn steps() -> String {
+    let step = |at: u32| (32_768.0 * (f64::from(at) / 192.0).exp2()).round() as u32;
+    let words: Vec<String> = (0..192).map(|at| step(at).to_string()).collect();
+    format!("step_table:\n    dc.w {}\n", words.join(","))
+}
+
 /// Assembly text of every table.
-pub(crate) fn source(instruments: &[FmInstrument]) -> String {
+pub(crate) fn source(instruments: &[Timbre]) -> String {
     let mut out = String::from("pitch_table:\n");
     for step in 0..192 {
         let _ = writeln!(out, "    dc.w {}", f_number(60.0 + f64::from(step) / 16.0));
@@ -75,7 +88,7 @@ pub(crate) fn source(instruments: &[FmInstrument]) -> String {
         let _ = writeln!(out, "    dc.w {}", noise_period(note));
     }
     // One that nobody plays, so that there is always a table.
-    let records = instruments.iter().chain([&FmInstrument::Noise]);
+    let records = instruments.iter().chain([&Timbre::Noise]);
     let records = records.flat_map(record).map(u32::from);
     bytes(&mut out, "instrument_data", records);
     // A volume step is about 2 dB, or 8/3 total-level steps.

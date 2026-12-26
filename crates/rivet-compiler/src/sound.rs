@@ -162,11 +162,10 @@ fn track<'a>(
     let (number, mut manner) = match instrument {
         Some(value) => named(cx, value)?,
         None if steps.iter().any(|step| matches!(step, Step::Note(_))) => {
-            let (number, instrument) = instruments::number(cx, span, DEFAULT)?;
-            (number, instrument.manner)
+            instruments::number(cx, span, DEFAULT)?
         }
-        // It only strikes instruments by name.
-        None => (0, Manner::default()),
+        // It only strikes instruments by name; the first stands for it.
+        None => (first_struck(&steps), Manner::default()),
     };
     for setting in own {
         manner.set(cx, setting)?;
@@ -186,6 +185,14 @@ fn track<'a>(
     })
 }
 
+fn first_struck(steps: &[Step]) -> u16 {
+    let struck = steps.iter().find_map(|step| match step {
+        Step::Hit(style, _) => Some(style.instrument.into()),
+        _ => None,
+    });
+    struck.unwrap_or(0)
+}
+
 fn style(instrument: u16, manner: Manner) -> Style {
     Style {
         instrument: instrument as u8,
@@ -199,8 +206,7 @@ fn named(cx: &mut Context<'_>, value: &Expr) -> Checked<(u16, Manner)> {
     let ExprKind::Name(name) = &value.kind else {
         return cx.error(value.span, "expected the name of an instrument");
     };
-    let (number, instrument) = instruments::number(cx, value.span, name)?;
-    Ok((number, instrument.manner))
+    instruments::number(cx, value.span, name)
 }
 
 fn notes(cx: &mut Context<'_>, value: &Expr) -> Checked<Vec<Step>> {
@@ -234,9 +240,9 @@ fn hit(cx: &mut Context<'_>, span: Span, name: &str) -> Checked<Step> {
             own, such as `kick`; `.` is silence and `-` holds";
         return cx.error_help(span, format!("`{name}` is not a note"), help);
     };
-    let (number, instrument) = instruments::number(cx, span, name)?;
+    let (number, manner) = instruments::number(cx, span, name)?;
     instruments::struck(cx, span, number, [sixteenths(note)].into_iter());
-    Ok(Step::Hit(style(number, instrument.manner), note))
+    Ok(Step::Hit(style(number, manner), note))
 }
 
 fn step(word: &str) -> Option<Step> {

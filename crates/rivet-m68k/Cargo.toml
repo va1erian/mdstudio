@@ -10,12 +10,14 @@ repository.workspace = true
 [dependencies]
 rivet-fm = { workspace = true }
 rivet-mir = { workspace = true }
+rivet-sample = { workspace = true }
 
 [dev-dependencies]
 m68000-emu = { workspace = true }
 rivet-compiler = { workspace = true }
 rivet-emu = { workspace = true }
 rivet-machine = { workspace = true }
+z80-emu = { workspace = true }
 
 [lints]
 workspace = true

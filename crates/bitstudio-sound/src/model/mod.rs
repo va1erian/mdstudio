@@ -4,6 +4,7 @@ mod instrument;
 mod limits;
 mod names;
 mod read;
+mod recordings;
 mod roll;
 mod script;
 #[cfg(test)]
@@ -18,8 +19,9 @@ use rivet_compiler::{Source, Usage};
 use rivet_project::Target;
 
 use crate::text::{Item, Place};
-pub use instrument::{Fm, Instrument, OPERATORS, builtin};
+pub use instrument::{Fm, Instrument, OPERATORS, Recorded, builtin};
 pub use limits::{Limit, TOP, limits};
+pub use recordings::Recordings;
 pub use roll::{Lane, Mark, Roll};
 pub(crate) use script::KEY_BITS;
 pub use script::{KEYS, LOWEST_KEY, Script, Voice, word};
@@ -150,6 +152,8 @@ pub struct Book {
     sources: Arc<[Source]>,
     pieces: BTreeMap<String, Vec<Arc<Piece>>>,
     instruments: BTreeMap<String, Vec<Arc<Instrument>>>,
+    /// What the instruments play that are recordings.
+    recordings: Recordings,
     /// The room that the instruments take in the whole program.
     usage: Usage,
 }
@@ -160,6 +164,7 @@ impl Default for Book {
             sources: Arc::new([]),
             pieces: BTreeMap::new(),
             instruments: BTreeMap::new(),
+            recordings: Recordings::default(),
             usage: Usage::default(),
         }
     }

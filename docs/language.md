@@ -663,6 +663,37 @@ second if they fill it, so a program with many instruments starts later there.
 The language's own are written the same way, in
 [instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
 
+### Recorded instruments
+
+In place of `fm` an instrument can have a `sample`, which is a recording:
+
+```text
+instrument TRUMPET { sample { file: "samples/trumpet.wav", root: "C4", release: 8 } }
+```
+
+| Setting | Default | |
+|---|---|---|
+| `file` | | a WAV file, by its path from the project's folder |
+| `root` | what the file says, or C4 | the note at which it plays as it was recorded |
+| `release` | 8 | 0 to 15: how fast it ends when let go; 0 is 1 dB a second, and each step twice that |
+
+The file has 8, 16 or 24 bits and one or two channels, which are mixed. If it has a loop
+(the `smpl` chunk that sound editors write), that part goes on for as long as a note is
+held; without one the recording is played once. It can have up to 1,048,576 samples.
+`rivet sample <font.sf2>` makes such files of SoundFonts: see
+[the guide](guide/sound.md#recordings).
+
+The compiler converts a recording for each machine:
+
+- **PC**: it is played as it is.
+- **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
+  the 64 KiB, their rate is lowered, so short ones sound better.
+- **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
+  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Only one sounds at a
+  time: a new note ends the one before. A program with samples has five FM voices, as the
+  sixth gives way to them.
+
+
 ## Other functions
 
 `random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use rivet_machine::Pad;
 use rivet_mir::assets::Assets;
 use rivet_mir::debug::{DebugInfo, FuncDebug, FuncKind, SystemInfo};
-use rivet_mir::instruments::FmInstrument;
+use rivet_mir::instruments::Timbre;
 use rivet_mir::{
     BinOp, Expr, Func, FuncId, Global, GlobalId, HalOp, Program, SourceLine, Stmt, Target, Ty,
 };
@@ -89,7 +89,7 @@ fn program() -> Program {
         entry: FuncId(0),
         at_blank: None,
         assets: Assets {
-            instruments: vec![FmInstrument::Noise],
+            instruments: vec![Timbre::Noise],
             ..Assets::default()
         },
     }

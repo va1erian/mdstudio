@@ -31,6 +31,9 @@ hal_end_frame:
     move.w #$2400,sr                    ; or next_line would cut a command in two
 ; end if
 
+; if samples
+    jsr z80_looks_away
+; end if
     ; Sprite list and scroll first, then as many rows as fit.
     move.l #CMD_VRAM|((VRAM_SPRITES&$3FFF)<<16)|(VRAM_SPRITES>>14),d0
     move.l #rt_sprites&$00FFFFFF,d1
@@ -96,7 +99,13 @@ hal_end_frame:
 ; if lines
     jsr resume_lines
 ; end if
+; if samples
+    jsr take_z80                        ; what it reads from the ROM would disturb this
+; end if
     jsr read_pads
+; if samples
+    move.w #0,(Z80_BUSREQ).l
+; end if
 ; if blanks
     clr.w (rt_uploads).w
     jsr call_at_blank
