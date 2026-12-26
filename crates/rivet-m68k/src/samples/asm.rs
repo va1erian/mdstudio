@@ -1,23 +1,26 @@
 //! A small assembler for the Z80 that counts cycles.
 //!
-//! It knows the instructions that `runtime/z80.s` uses, as the table below spells
-//! them. Jumps take as long whether they are taken or not, so the time at a label
-//! is that at the jumps to it, and it is an error if they do not agree. For this:
+//! It knows the instructions that `runtime/z80*.s` use, as the table below spells
+//! them. The time at a label is that at the jumps to it, and it is an error if they
+//! do not agree. For this:
 //!
 //! - `at <n>` says what the time is, after a jump through a register;
 //! - `mark` begins to count anew, for the next `wait`;
 //! - `wait <n>` does nothing until then;
-//! - `finish` does nothing until it is time to jump to `slot`;
+//! - `finish` does nothing until it is time to jump to `slot`, or with a number until
+//!   that is so once as many bytes of the ROM have been waited for;
 //! - `bank` writes the nine bits of the bank in A.
 
 use std::collections::HashMap;
+
+use super::ROM_WAIT;
 
 /// The cycles of a slot.
 pub(super) const SLOT: u32 = 336;
 
 /// Instructions: how they are written, their bytes and their cycles (Zilog, "Z80
-/// CPU User Manual", "Z80 Instruction Set"). `#` is a byte and `@` an address, which
-/// follow the others.
+/// CPU User Manual", "Z80 Instruction Set"). `#` is a byte, `@` an address and `%` one
+/// that is near, which follow the others. A `jr` takes [`TAKEN`] more if it jumps.
 const INSTRUCTIONS: &[(&str, &[u8], u32)] = &[
     ("nop", &[0x00], 4),
     ("di", &[0xF3], 4),
@@ -27,7 +30,10 @@ const INSTRUCTIONS: &[(&str, &[u8], u32)] = &[
     ("push af", &[0xF5], 11),
     ("pop af", &[0xF1], 10),
     ("exx", &[0xD9], 4),
+    ("ex (sp),hl", &[0xE3], 19),
     ("rrca", &[0x0F], 4),
+    ("rla", &[0x17], 4),
+    ("rrc e", &[0xCB, 0x0B], 8),
     ("xor a", &[0xAF], 4),
     ("or a", &[0xB7], 4),
     ("inc a", &[0x3C], 4),
@@ -35,6 +41,11 @@ const INSTRUCTIONS: &[(&str, &[u8], u32)] = &[
     ("inc c", &[0x0C], 4),
     ("inc d", &[0x14], 4),
     ("inc e", &[0x1C], 4),
+    ("inc h", &[0x24], 4),
+    ("inc l", &[0x2C], 4),
+    ("inc hl", &[0x23], 6),
+    ("add a,e", &[0x83], 4),
+    ("sbc a,a", &[0x9F], 4),
     ("sub c", &[0x91], 4),
     ("cp e", &[0xBB], 4),
     ("add hl,de", &[0x19], 11),
@@ -42,23 +53,25 @@ const INSTRUCTIONS: &[(&str, &[u8], u32)] = &[
     ("ld a,e", &[0x7B], 4),
     ("ld a,h", &[0x7C], 4),
     ("ld a,l", &[0x7D], 4),
+    ("ld c,a", &[0x4F], 4),
     ("ld d,a", &[0x57], 4),
     ("ld e,a", &[0x5F], 4),
     ("ld h,a", &[0x67], 4),
     ("ld l,a", &[0x6F], 4),
+    ("ld a,i", &[0xED, 0x57], 9),
+    ("ld i,a", &[0xED, 0x47], 9),
+    ("ld e,(hl)", &[0x5E], 7),
+    ("ld (hl),h", &[0x74], 7),
     ("ld a,(bc)", &[0x0A], 7),
     ("ld a,(de)", &[0x1A], 7),
-    ("ld a,(hl)", &[0x7E], 7),
     ("ld (bc),a", &[0x02], 7),
     ("jp (ix)", &[0xDD, 0xE9], 8),
     ("jp (iy)", &[0xFD, 0xE9], 8),
     ("ld hl,(@)", &[0x2A], 16),
     ("ld de,(@)", &[0xED, 0x5B], 20),
-    ("ld ix,(@)", &[0xDD, 0x2A], 20),
     ("ld iy,(@)", &[0xFD, 0x2A], 20),
     ("ld a,(@)", &[0x3A], 13),
     ("ld (@),hl", &[0x22], 16),
-    ("ld (@),ix", &[0xDD, 0x22], 20),
     ("ld (@),iy", &[0xFD, 0x22], 20),
     ("ld (@),a", &[0x32], 13),
     ("ld bc,@", &[0x01], 10),
@@ -71,15 +84,24 @@ const INSTRUCTIONS: &[(&str, &[u8], u32)] = &[
     ("jp z,@", &[0xCA], 10),
     ("jp nc,@", &[0xD2], 10),
     ("jp c,@", &[0xDA], 10),
+    ("jp pe,@", &[0xEA], 10),
     ("jp @", &[0xC3], 10),
+    ("jr nz,%", &[0x20], 7),
+    ("jr z,%", &[0x28], 7),
+    ("jr c,%", &[0x38], 7),
     ("ld a,#", &[0x3E], 7),
     ("ld d,#", &[0x16], 7),
+    ("ld h,#", &[0x26], 7),
     ("add a,#", &[0xC6], 7),
     ("adc a,#", &[0xCE], 7),
     ("sbc a,#", &[0xDE], 7),
     ("sub #", &[0xD6], 7),
     ("cp #", &[0xFE], 7),
+    ("and #", &[0xE6], 7),
+    ("xor #", &[0xEE], 7),
 ];
+/// What a `jr` takes longer when it jumps.
+const TAKEN: u32 = 5;
 
 pub(super) type Symbols = HashMap<String, u16>;
 
@@ -96,15 +118,17 @@ struct Pass {
     symbols: Symbols,
     /// `None` right after what never goes on to the next line.
     time: Option<Time>,
-    /// The cycles at the jumps to labels that are yet to come.
+    /// The cycles at the jumps to labels that are yet to come, and at labels that were.
     jumps: HashMap<String, u32>,
+    labels: HashMap<String, u32>,
     /// Whether every symbol has to be known by now.
     strict: bool,
 }
 
-/// Assembles `text` for address 0. `symbols` has what is defined elsewhere, and
-/// then the labels and constants too. Errors begin with the line.
-pub(super) fn assemble(text: &str, symbols: &mut Symbols) -> Result<Vec<u8>, String> {
+/// Assembles `files`, a name and a text each, one behind the other for address 0.
+/// `symbols` has what is defined elsewhere, and then the labels and constants too.
+/// Errors begin with the file and the line.
+pub(super) fn assemble(files: &[(&str, &str)], symbols: &mut Symbols) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     for strict in [false, true] {
         let mut pass = Pass {
@@ -112,14 +136,28 @@ pub(super) fn assemble(text: &str, symbols: &mut Symbols) -> Result<Vec<u8>, Str
             strict,
             ..Pass::default()
         };
-        for (number, line) in text.lines().enumerate() {
-            let result = pass.line(line);
-            result.map_err(|e| format!("z80.s, line {}: {e}", number + 1))?;
+        for (file, text) in files {
+            for (number, line) in text.lines().enumerate() {
+                let result = pass.line(line);
+                result.map_err(|e| format!("{file}, line {}: {e}", number + 1))?;
+            }
         }
         *symbols = pass.symbols;
         bytes = pass.bytes;
     }
     Ok(bytes)
+}
+
+/// How often `ex (sp),hl`, `ld a,0` and `nop` do nothing for so many cycles: 19, 7 and 4
+/// each. The first is the shortest for its time, and twice it changes nothing; the
+/// second only changes A.
+fn idling(cycles: u32) -> Option<(u32, u32, u32)> {
+    (0..=cycles / 38).rev().find_map(|pairs| {
+        let left = cycles - pairs * 38;
+        let sevens = (4 - left % 4) % 4;
+        let nops = left.checked_sub(sevens * 7)? / 4;
+        Some((pairs * 2, sevens, nops))
+    })
 }
 
 impl Pass {
@@ -165,8 +203,14 @@ impl Pass {
                 self.idle(end, time.since_mark.unwrap_or(time.slot))?;
             }
             "finish" => {
+                let read = if rest.is_empty() {
+                    0
+                } else {
+                    self.value(rest)?
+                };
+                let waits = (f64::from(read) * ROM_WAIT).round() as u32;
                 let time = self.known_time()?.slot;
-                self.idle(SLOT - 10, time)?;
+                self.idle(SLOT - 10 - waits, time)?;
                 self.instruction("jp slot")?;
             }
             "bank" => {
@@ -188,15 +232,17 @@ impl Pass {
 
     fn label(&mut self, name: &str) -> Result<(), String> {
         self.symbols.insert(name.into(), self.bytes.len() as u16);
-        let Some(jumped) = self.jumps.remove(name) else {
-            return Ok(());
-        };
-        let here = self.time.get_or_insert(Time {
-            slot: jumped,
-            since_mark: None,
-        });
-        if here.slot != jumped {
-            return Err(format!("{} cycles here and {jumped} at a jump", here.slot));
+        if let Some(jumped) = self.jumps.remove(name) {
+            let here = self.time.get_or_insert(Time {
+                slot: jumped,
+                since_mark: None,
+            });
+            if here.slot != jumped {
+                return Err(format!("{} cycles here and {jumped} at a jump", here.slot));
+            }
+        }
+        if let Some(time) = self.time {
+            self.labels.insert(name.into(), time.slot);
         }
         Ok(())
     }
@@ -206,16 +252,12 @@ impl Pass {
         let left = end
             .checked_sub(now)
             .ok_or(format!("{now} cycles are too many"))?;
-        // What 4 does not divide is made up with some of 7, which only change A.
-        let sevens = (4 - left % 4) % 4;
-        if sevens * 7 > left {
-            return Err(format!("{left} cycles cannot be waited for"));
-        }
-        for _ in 0..sevens {
-            self.instruction("ld a,0")?;
-        }
-        for _ in 0..(left - sevens * 7) / 4 {
-            self.instruction("nop")?;
+        let (swaps, sevens, nops) =
+            idling(left).ok_or(format!("{left} cycles cannot be waited for"))?;
+        for (count, line) in [(swaps, "ex (sp),hl"), (sevens, "ld a,0"), (nops, "nop")] {
+            for _ in 0..count {
+                self.instruction(line)?;
+            }
         }
         Ok(())
     }
@@ -224,7 +266,7 @@ impl Pass {
         let exact = INSTRUCTIONS.iter().find(|i| i.0 == line);
         let found = exact.map(|i| (i, None)).or_else(|| {
             INSTRUCTIONS.iter().find_map(|i| {
-                let (before, after) = i.0.split_once(['#', '@'])?;
+                let (before, after) = i.0.split_once(['#', '@', '%'])?;
                 let operand = line.strip_prefix(before)?.strip_suffix(after)?;
                 Some((i, Some(operand)))
             })
@@ -235,6 +277,13 @@ impl Pass {
             let value = self.value(operand)?;
             if form.contains('@') {
                 self.bytes.extend(value.to_le_bytes());
+            } else if form.contains('%') {
+                let far = i32::from(value) - (self.bytes.len() as i32 + 1);
+                let near = i8::try_from(far);
+                if self.strict && near.is_err() {
+                    return Err(format!("`{operand}` is {far} bytes away"));
+                }
+                self.bytes.push(near.unwrap_or(0) as u8);
             } else {
                 self.bytes.push(value as u8);
             }
@@ -244,17 +293,24 @@ impl Pass {
             time.since_mark = time.since_mark.map(|t| t + cycles);
         }
         if form.starts_with("jp") {
-            self.jump(form, operand)?;
+            self.jump(form, operand, 0)?;
+        } else if form.starts_with("jr") {
+            self.jump(form, operand, TAKEN)?;
         }
         Ok(())
     }
 
-    fn jump(&mut self, form: &str, to: Option<&str>) -> Result<(), String> {
+    /// A jump that takes `longer` than going on.
+    fn jump(&mut self, form: &str, to: Option<&str>, longer: u32) -> Result<(), String> {
         if let (Some(to), Some(time)) = (to, self.time)
             && to != "slot"
         {
-            let before = self.jumps.insert(to.into(), time.slot);
-            if before.is_some_and(|before| before != time.slot) {
+            let then = time.slot + longer;
+            let before = match self.labels.get(to) {
+                Some(label) => Some(*label),
+                None => self.jumps.insert(to.into(), then),
+            };
+            if before.is_some_and(|before| before != then) {
                 return Err(format!("two jumps to `{to}` at different times"));
             }
         }
@@ -298,7 +354,10 @@ mod tests {
     use super::*;
 
     fn bytes(text: &str) -> Result<Vec<u8>, String> {
-        assemble(text, &mut Symbols::from([("slot".into(), 0x1234)]))
+        assemble(
+            &[("a.s", text)],
+            &mut Symbols::from([("slot".into(), 0x1234)]),
+        )
     }
 
     #[test]
@@ -314,11 +373,23 @@ mod tests {
         let made = bytes("at 300\n or a\n jp z,other\n finish\nother: nop\n finish").expect("text");
         // 314 cycles, so there are 12 to wait and then 8.
         assert_eq!(made.len(), 1 + 3 + 3 + 3 + 1 + 2 + 3);
+        // One that jumps back, and one that takes 5 cycles for it.
+        let near = "at 0\n jr z,far\n nop\n ld a,0\nfar: nop";
+        assert_eq!(
+            bytes(near).map(|_| ()),
+            Err("a.s, line 5: 18 cycles here and 12 at a jump".into())
+        );
+        let near = bytes("at 0\n jr z,far\n jp slot\nfar: nop");
+        assert_eq!(near, Ok(vec![0x28, 3, 0xC3, 0x34, 0x12, 0]));
         for (text, part) in [
             ("at 320\n or a\n or a\n finish", "too many"),
             ("at 5\n jp z,a\n nop\na: nop", "at a jump"),
             ("at 5\n jp z,a\n jp z,a\na: nop", "different times"),
             ("at 0\n wait 5", "cannot be waited"),
+            ("at 5\n jr z,a\n nop\n nop\na: nop", "at a jump"),
+            ("at 5\na: nop\n jp z,a", "different times"),
+            ("at 320\n finish 2", "too many"),
+            ("at 5\n jr z,a\n org 200\n at 17\na: nop", "bytes away"),
             ("finish", "not known"),
             ("ld b,c", "what is"),
             ("ld a,(q)", "no `q`"),

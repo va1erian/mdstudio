@@ -1,7 +1,7 @@
 //! What tools need to know about the sounds of a program that may have
 //! mistakes elsewhere, without compiling the rest of it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 use rivet_mir::Target;
@@ -53,6 +53,9 @@ pub struct Sounds {
     pub problems: Vec<(Target, Diagnostic)>,
     /// The most that any machine needs for them.
     pub usage: Usage,
+    /// The names of the recorded instruments that a Mega Drive plays as drums, beside
+    /// another recording (`rivet_mir::instruments::Sample::is_drum`).
+    pub drums: BTreeSet<String>,
 }
 
 /// Checks the instruments, sounds and songs of a program for every machine.
@@ -63,10 +66,12 @@ pub fn sounds(sources: &[Source], files: &dyn Files) -> Sounds {
     let mut literals = HashMap::new();
     let mut problems = Vec::new();
     let mut usage = Usage::default();
+    let mut drums = BTreeSet::new();
     for target in Target::ALL {
         let mut found = wrong.clone();
-        let (numbers, used) = checked(&trees, files, target, &mut found);
+        let (numbers, used, struck) = checked(&trees, files, target, &mut found);
         literals.extend(numbers);
+        drums.extend(struck);
         usage.instruments = usage.instruments.max(used.instruments);
         usage.recordings = usage.recordings.max(used.recordings);
         problems.extend(found.into_iter().map(|problem| (target, problem)));
@@ -77,6 +82,7 @@ pub fn sounds(sources: &[Source], files: &dyn Files) -> Sounds {
         literals,
         problems,
         usage,
+        drums,
     }
 }
 
@@ -85,7 +91,7 @@ fn checked(
     files: &dyn Files,
     target: Target,
     problems: &mut Vec<Diagnostic>,
-) -> (HashMap<Span, Literal>, Usage) {
+) -> (HashMap<Span, Literal>, Usage, Vec<String>) {
     let options = Options {
         target,
         title: String::new(),
@@ -97,5 +103,6 @@ fn checked(
     collect::types(&mut cx, &trees.code);
     program::sounds(&mut cx, &trees.sounds, files);
     let usage = cx.instruments.usage();
-    (std::mem::take(&mut cx.literals), usage)
+    let drums = cx.instruments.drums().map(str::to_owned).collect();
+    (std::mem::take(&mut cx.literals), usage, drums)
 }

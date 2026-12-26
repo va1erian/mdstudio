@@ -800,8 +800,11 @@ The compiler converts a recording for each machine:
 - **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
   the 64 KiB, their rate is lowered, so short ones sound better.
 - **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
-  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Only one sounds at a
-  time: a new note ends the one before. A program with samples has five FM voices, as the
+  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Two sound at a
+  time, one of which is a drum: an instrument that all notes of the program strike at the
+  same pitch, without `slide` or `vibrato`, and whose recording has no loop and is over within
+  three seconds. A new note ends the one before of its kind. Together they are cut off at
+  the loudest the machine can do. A program with samples has five FM voices, as the
   sixth gives way to them.
 
 ## Other functions

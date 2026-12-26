@@ -1,6 +1,7 @@
-; Samples, which the Z80 plays; see z80.s. There is one at a time: a new note takes
-; the place of the one before, whatever voice that is of. Beside them the 68000 has
-; to have the bus of the Z80 to tell it anything, for as short as possible.
+; Samples, which the Z80 plays; see z80.s. There is one at a time at any pitch, and one
+; drum, which is a sample that is only struck at one note (`Sample::is_drum`): a new
+; one takes the place of the last of its kind, whatever voice that is of. Beside them
+; the 68000 has to have the bus of the Z80 to tell it anything, for as short as possible.
 
 ; Stops the Z80, until 0 is written there. It may have to finish an instruction.
 take_z80:
@@ -29,12 +30,7 @@ start_z80:
 .byte:
     move.b (a1)+,(a0)+
     dbra d0,.byte
-    moveq #BLANK_NTSC,d0
-    btst #6,(IO_VERSION).l              ; PAL (Genesis Software Manual, "Version")
-    beq .ntsc
-    moveq #BLANK_PAL,d0
-.ntsc:
-    move.b d0,(Z_BLANK_SLOTS).l
+    move.b #BLANK,(Z_BLANK_SLOTS).l
     move.w #0,(Z80_RESET).l             ; the YM2612 too: it needs 192 cycles
     moveq #24,d0                        ; (jgenesis genesis-core/src/bus.rs)
 .reset:
@@ -43,10 +39,10 @@ start_z80:
     move.w #$100,(Z80_RESET).l
     rts
 
-; The slots of a blank, 336 Z80 cycles each and a line 228: 38 lines of 262, or 89 of
-; 313 (jgenesis genesis-components/src/vdp.rs).
-BLANK_NTSC  equ 27
-BLANK_PAL   equ 62
+; The slots of a blank, 336 Z80 cycles each and a line 228: 38 lines (jgenesis
+; genesis-components/src/vdp.rs). A PAL blank has 89, but no more is ever copied there:
+; `upload_rows` ends with line 256, and all else has a fixed size.
+BLANK       equ 27
 
 ; Has the Z80 write d1.b to register d0.b of the part whose port offset is d2.w. The
 ; samples are late by as long as this has the bus, so all else is done before.
@@ -78,6 +74,8 @@ ym_write:
 
 ; Plays instrument a3 on voice a2, d3, with pitch d6 and volume d7.
 sample_note:
+    cmpi.b #3,I_NOISE(a3)
+    beq drum_note
     tst.b V_SAMPLE(a2)
     beq .strike
     cmp.w (rt_sample_owner).w,d3
@@ -95,7 +93,7 @@ sample_note:
 .done:
     rts
 .strike:
-    move.b #1,V_SAMPLE(a2)
+    move.b #2,V_SAMPLE(a2)
     move.w d3,(rt_sample_owner).w
     jsr sample_step
     lea I_NOTE(a3),a1
@@ -128,6 +126,43 @@ sample_note:
     move.b d1,(Z_M_PAGE).l
     rts
 
+; The same for a drum, which has no pitch.
+drum_note:
+    move.w d7,d1
+    addi.w #VOLUME_PAGE,d1
+    tst.b V_SAMPLE(a2)
+    beq .strike
+    cmp.w (rt_drum_owner).w,d3
+    bne .done
+    cmp.b V_VOL(a2),d7
+    beq .done
+    move.b d7,V_VOL(a2)
+    jsr take_z80
+    move.b d1,(Z_B_PAGE).l
+    move.b #1,(Z_B_TUNE).l
+    move.w #0,(Z80_BUSREQ).l
+.done:
+    rts
+.strike:
+    move.b #3,V_SAMPLE(a2)
+    move.w d3,(rt_drum_owner).w
+    move.b d7,V_VOL(a2)
+    lea I_NOTE(a3),a1
+    lea (Z_B_BANK).l,a0
+    jsr take_z80
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b d1,(Z_B_PAGE).l
+    move.b #0,(Z_B_RELEASE).l
+    move.b #1,(Z_B_STRIKE).l
+    move.w #0,(Z80_BUSREQ).l
+    rts
+
 ; Notes pitch d6 and volume d7 of voice a2, and gives d0 = the step of instrument a3
 ; in bytes, 16.16, and d1 = the page of the volume.
 sample_step:
@@ -156,24 +191,32 @@ sample_step:
     addi.w #VOLUME_PAGE,d1
     rts
 
-; Lets go of the sample of voice a2, d3, if it has one.
+; Lets go of the sample or drum of voice a2, d3, if it has one.
 sample_release:
-    tst.b V_SAMPLE(a2)
-    beq .done
+    lea (rt_sample_owner).w,a0
+    lea (Z_M_RELEASE).l,a1
+    cmpi.b #2,V_SAMPLE(a2)
+    beq .has_one
+    bcs .done
+    lea (rt_drum_owner).w,a0
+    lea (Z_B_RELEASE).l,a1
+.has_one:
     clr.b V_SAMPLE(a2)
-    cmp.w (rt_sample_owner).w,d3
+    cmp.w (a0),d3
     bne .done
     jsr take_z80
-    move.b #1,(Z_M_RELEASE).l
+    move.b #1,(a1)
     move.w #0,(Z80_BUSREQ).l
 .done:
     rts
 
-; Ends it at once.
+; Ends both at once.
 sample_off:
     jsr take_z80
     move.b #VOLUME_PAGE,(Z_M_PAGE).l
     move.b #1,(Z_M_TUNE).l
+    move.b #VOLUME_PAGE,(Z_B_PAGE).l
+    move.b #1,(Z_B_TUNE).l
     move.w #0,(Z80_BUSREQ).l
     rts
 

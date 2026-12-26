@@ -96,9 +96,15 @@ long it is, `--held` makes it go on while the note is held, and `--once` lets it
 a drum kit, whose bank is 128, `--note` says which drum: 36 is a bass drum, 38 a snare.
 Look at the licence of a font before you share a game with its sounds.
 
-A Mega Drive plays only one recording at a time, and the newest wins. Put recorded drums
-in one track, and leave the tune to other instruments. [Sampler](../../examples/sampler)
-does it that way.
+A Mega Drive plays only two recordings at a time: one that has notes, and one drum. A drum
+is a recording that the whole program strikes at one note only, that does not go on while
+it is held, and that is over within three seconds. Of each kind, the newest wins. So put
+recorded drums in one track, let one more track have a recording, and leave the rest to
+other instruments. [Sampler](../../examples/sampler) does it that way. Two effects of
+recordings still take each other's place there, as they share a voice.
+
+The two are added up. What is too loud together is cut off, which you hear as a rough edge:
+with both at `volume: 15` that can happen, and a few steps less for the held one avoid it.
 
 ## Good habits
 

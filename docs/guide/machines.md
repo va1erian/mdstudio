@@ -8,7 +8,7 @@ three, and the console builds are real ROM files.
 | Screen | 320 x 224 | 320 x 224 | 256 x 224 |
 | Sprite pieces at a time | 80 | 80 | 128 |
 | Sound | wavetables | FM | wavetables |
-| Recordings at a time | any | one | any |
+| Recordings at a time | any | one, and one drum | any |
 
 A large sprite is made of several pieces. More than fit are not drawn; those
 drawn first stay.

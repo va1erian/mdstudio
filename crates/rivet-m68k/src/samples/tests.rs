@@ -1,5 +1,7 @@
 //! The driver on an emulated Z80, with the test in the place of the 68000.
 
+mod both;
+
 use rivet_mir::instruments::{NoteRange, Sample, Timbre};
 use z80_emu::Z80;
 use z80_emu::traits::{BusInterface, InterruptLine};
@@ -8,9 +10,10 @@ use super::asm::SLOT;
 use super::data::Place;
 use super::*;
 
-/// The cycles of a line and the lines of a picture, and those of its blank.
+/// The cycles of a line and the lines of a picture, on NTSC and PAL, and those from its
+/// end on in which the 68000 may have something copied (`BLANK` in runtime/sample.s).
 const LINE: u64 = 228;
-const LINES: u64 = 262;
+const LINES: [u64; 2] = [262, 313];
 const BLANK: u64 = 38;
 const DAC: u8 = 0x2A;
 const PITCH: u16 = 60 * 16;
@@ -20,6 +23,9 @@ struct Bus {
     rom: Vec<u8>,
     bank: usize,
     cycles: u64,
+    lines: u64,
+    /// The bytes read from the ROM, which the Z80 has to wait for.
+    read: u64,
     /// The register that each half of the YM2612 was given last, which both share.
     address: (u8, u8),
     /// When the YM2612 got its last value.
@@ -30,7 +36,7 @@ struct Bus {
 
 impl Bus {
     fn line(&self) -> u64 {
-        self.cycles / LINE % LINES
+        self.cycles / LINE % self.lines
     }
 }
 
@@ -42,11 +48,12 @@ impl BusInterface for Bus {
             at @ 0..0x2000 => self.ram[at],
             at @ 0x8000.. => {
                 // What was begun is finished: `z80_looks_away` waits for so long.
-                let into_blank = self.cycles % (LINE * LINES) > 400;
+                let into_blank = self.cycles % (LINE * self.lines) > 400;
                 assert!(
                     self.line() >= BLANK || !into_blank,
                     "the ROM is read in a blank"
                 );
+                self.read += 1;
                 self.rom[self.bank * 0x8000 + at - 0x8000]
             }
             at => panic!("read of ${at:04X}"),
@@ -71,7 +78,8 @@ impl BusInterface for Bus {
                     _ => self.registers.push((half, register, value)),
                 }
             }
-            0x6000 => self.bank = self.bank >> 1 | usize::from(value & 1) << 8,
+            // The register is there more than once (jgenesis genesis-core/src/bus.rs).
+            0x6000..=0x60FF => self.bank = self.bank >> 1 | usize::from(value & 1) << 8,
             _ => panic!("write to ${address:04X}"),
         }
     }
@@ -114,11 +122,19 @@ fn name(name: &str) -> usize {
 }
 
 impl Console {
-    /// With each of these samples struck only at [`PITCH`].
+    /// With these samples behind so many other bytes. None of them is a drum.
     fn new(samples: Vec<Sample>, before: usize) -> Console {
+        Console::with_drums(samples, Vec::new(), before)
+    }
+
+    fn with_drums(samples: Vec<Sample>, drums: Vec<Sample>, before: usize) -> Console {
         let driver = driver().expect("it assembles");
-        let instruments: Vec<_> = samples.into_iter().map(Timbre::Sample).collect();
-        let ranges = vec![Some(NoteRange::of(PITCH)); instruments.len()];
+        let one = NoteRange::of(PITCH);
+        let bent = NoteRange { bends: true, ..one };
+        let mut ranges = vec![Some(bent); samples.len()];
+        ranges.resize(samples.len() + drums.len(), Some(one));
+        let all = samples.into_iter().chain(drums);
+        let instruments: Vec<_> = all.map(Timbre::Sample).collect();
         let mut rom = vec![0x55; before];
         let places = place(&mut rom, &driver, &instruments, &ranges);
         rom.resize(rom.len().next_multiple_of(0x8000), 0xAA);
@@ -132,6 +148,8 @@ impl Console {
             bank: 0,
             // Right after a blank.
             cycles: LINE * BLANK,
+            lines: LINES[0],
+            read: 0,
             address: (0, 0),
             written: 0,
             dac: Vec::new(),
@@ -143,8 +161,10 @@ impl Console {
     fn run(&mut self, seconds: f64) {
         let end = self.bus.cycles + (seconds * Z80_CLOCK) as u64;
         while self.bus.cycles < end {
+            let before = self.bus.read;
             let cycles = self.cpu.execute_instruction(&mut self.bus);
-            self.bus.cycles += u64::from(cycles);
+            let waited = |read: u64| (read as f64 * ROM_WAIT) as u64;
+            self.bus.cycles += u64::from(cycles) + waited(self.bus.read) - waited(before);
         }
     }
 
@@ -169,6 +189,16 @@ impl Console {
         self.set("M_STRIKE", 1);
     }
 
+    fn beat(&mut self, number: usize, volume: u8) {
+        let at = name("B_BANK");
+        let record = &self.places[number].record;
+        assert_eq!(record[0], 3, "it is no drum");
+        self.bus.ram[at..at + 7].copy_from_slice(&record[1..8]);
+        self.set("B_PAGE", 0x10 + volume);
+        self.set("B_RELEASE", 0);
+        self.set("B_STRIKE", 1);
+    }
+
     fn write(&mut self, half: u8, register: u8, value: u8) {
         let head = self.bus.ram[name("Q_HEAD")];
         let at = name("QUEUE") + usize::from(head);
@@ -189,7 +219,7 @@ fn counting(length: usize, repeat: Option<u32>) -> Sample {
     let value = |i: usize| (i % 200 + 1) as i16;
     Sample {
         samples: (0..length).map(|i| (value(i) - 128) << 8).collect(),
-        rate: RATE.round() as u32,
+        rate: RATE.ceil() as u32,
         root: PITCH,
         repeat,
         release: 8,
@@ -222,7 +252,9 @@ fn the_dac_gets_a_sample_every_slot() {
     console.set("M_RELEASE", 1);
     console.run(0.5);
     let times = console.bus.dac.windows(2).map(|w| w[1].0 - w[0].0);
-    let (even, odd): (Vec<u64>, Vec<u64>) = times.partition(|t| *t == u64::from(SLOT));
+    // It waits for up to two bytes of the ROM.
+    let near = u64::from(SLOT)..=u64::from(SLOT) + 7;
+    let (even, odd): (Vec<u64>, Vec<u64>) = times.partition(|t| near.contains(t));
     // An interrupt takes a little longer, once a picture, or twice if it came right
     // before `ei`: it lasts a line.
     assert!(odd.len() <= 64 && odd.iter().all(|t| *t < 480), "{odd:?}");
@@ -255,17 +287,32 @@ fn one_that_repeats_goes_on_until_it_is_let_go() {
     let (_, count) = counted(&console.heard());
     assert!(count > 20_000, "{count}");
     console.set("M_RELEASE", 1);
-    console.run(0.05);
-    let loud = |heard: &[u8]| heard.iter().map(|s| s.abs_diff(MIDDLE)).max();
-    // It falls by 256 dB a second, so by 13 in this time.
+    assert_falls(&mut console, 256.0);
+}
+
+/// The loudest of these.
+fn loudest(heard: &[u8]) -> u8 {
+    heard.iter().map(|s| s.abs_diff(MIDDLE)).max().unwrap_or(0)
+}
+
+/// Checks that what sounds falls by so many decibels a second, and then is silent.
+fn assert_falls(console: &mut Console, wanted: f64) {
+    console.run(0.02);
+    console.heard();
+    console.run(0.08);
     let heard = console.heard();
-    let left = f64::from(loud(&heard[heard.len() - 200..]).unwrap_or(0));
-    let wanted = 127.0 * 10f64.powf(-256.0 * 0.04 / 20.0);
-    assert!((left / wanted).log2().abs() < 0.6, "{left}, not {wanted}");
+    let (first, last) = (&heard[..200], &heard[heard.len() - 200..]);
+    let fallen = 20.0 * (f64::from(loudest(first)) / f64::from(loudest(last))).log10();
+    let fall = fallen / (heard.len() - 200) as f64 * RATE;
+    // A step of volume is 2 dB, which is as near as it can be.
+    assert!(
+        (fall / wanted - 1.0).abs() < 0.25,
+        "{fall} dB/s, not {wanted}"
+    );
     console.run(0.1);
     console.heard();
     console.run(0.1);
-    assert_eq!(loud(&console.heard()), Some(0));
+    assert_eq!(loudest(&console.heard()), 0);
 }
 
 #[test]
@@ -323,25 +370,48 @@ fn a_new_note_takes_the_place_of_the_last_at_any_time() {
     assert!(start < 220 && count > 2000, "{start}, {count}");
 }
 
-/// Samples may end with anything, and so may the ROM before them.
+/// The ROM may end anywhere before a sample.
 #[test]
 fn places_are_within_their_banks() {
     let driver = driver().expect("it assembles");
-    for before in [0, 32_760, 32_764, 32_767, 32_768] {
-        for (length, repeat) in [(1, None), (1, Some(0)), (200_000, Some(3)), (70_000, None)] {
-            let mut rom = vec![0; before];
+    for before in [0, 100, 32_500, 32_760, 32_767, 32_768] {
+        for (length, repeat, bends) in [
+            (1, None, true),
+            (1, Some(0), false),
+            (200_000, Some(3), false),
+            (70_000, None, true),
+            (1, None, false),
+            (30_000, None, false),
+        ] {
+            let mut rom = vec![0x55; before];
             let instruments = [Timbre::Sample(counting(length, repeat))];
-            let ranges = [Some(NoteRange::of(PITCH))];
-            let places = place(&mut rom, &driver, &instruments, &ranges);
+            let range = NoteRange::of(PITCH);
+            let places = place(
+                &mut rom,
+                &driver,
+                &instruments,
+                &[Some(NoteRange { bends, ..range })],
+            );
             let record = &places[0].record;
             let word = |at: usize| u16::from_le_bytes([record[at], record[at + 1]]);
             let start = usize::from(record[1]) * 0x8000 + usize::from(word(2)) - 0x8000;
-            assert!(start >= before && rom[start] != 0);
-            let end = start + rom[start..].iter().position(|&b| b == 0).expect("an end");
-            assert_eq!(rom[end..end + END], [0; END]);
+            assert!(start >= before && rom.len().is_multiple_of(0x100));
+            let banks = (rom.len() - 1) / 0x8000 - start / 0x8000;
+            let drum = record[0] == 3;
+            let last = if drum { record[4] } else { record[10] };
+            assert_eq!(
+                last,
+                ((rom.len() % 0x8000 + 0x8000) >> 8) as u8
+                    * u8::from(!rom.len().is_multiple_of(0x8000))
+            );
+            if drum {
+                assert_eq!((start % 16, banks), (0, 0));
+            } else {
+                assert_eq!(usize::from(record[9]), banks);
+            }
             if repeat.is_some() {
-                assert_eq!(start / 0x8000, (end + END - 1) / 0x8000);
-                assert!(usize::from(word(4).wrapping_neg()) <= end - start);
+                let round = usize::from(word(7).wrapping_neg());
+                assert!((1024..=rom.len() - start).contains(&round) && banks == 0);
             }
         }
     }

@@ -32,6 +32,49 @@ const INSTRUMENTS: &str = "
     sound FM { instrument: flute, volume: 15, speed: 60, notes: \"C6 -\" }
     music TUNE { speed: 60, track { instrument: flute, volume: 15, notes: \"C6 - - -\" } }";
 
+/// Two seconds of a drum: noise, or a low tone that fades.
+fn drum(noise: bool) -> Vec<u8> {
+    let mut seed = 1_u32;
+    let mut hiss = || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) as i16
+    };
+    let tone = |i: usize| {
+        let time = i as f64 / 22_000.0;
+        ((time * 60.0 * TAU).sin() * (-4.0 * time).exp() * 32_767.0) as i16
+    };
+    let sample = |i| if noise { hiss() } else { tone(i) };
+    let wave = Wave {
+        rate: 22_000,
+        samples: (0..44_000).map(sample).collect(),
+        root: Some(60 * 16),
+        repeat: None,
+    };
+    wave.to_bytes()
+}
+
+/// A second of A4 held at `volumes.0` beside a drum at `volumes.1`, or alone.
+fn beside(target: Target, volumes: (u8, u8), drum: Option<Vec<u8>>) -> Vec<f64> {
+    let hit = if drum.is_some() { "DRUM -" } else { "." };
+    let (held, struck) = volumes;
+    let sounds = format!(
+        "instrument HELD {{ sample {{ file: \"held.wav\" }} }}
+        instrument DRUM {{ note: \"C4\", sample {{ file: \"drum.wav\" }} }}
+        sound OTHER {{ instrument: HELD, notes: \"A5\" }}
+        music BOTH {{
+            speed: 60,
+            track {{ instrument: HELD, volume: {held}, notes: \"A4 -\" }}
+            track {{ volume: {struck}, notes: \"{hit}\" }}
+        }}"
+    );
+    let files = Unsaved::from([
+        ("src/sound.snd".into(), sounds.into_bytes()),
+        ("held.wav".into(), sine(Some(1000))),
+        ("drum.wav".into(), drum.unwrap_or_else(|| self::drum(false))),
+    ]);
+    played("on start { play_music(BOTH); }", &files, target, 80)
+}
+
 /// The left channel of a program that does `start`, from the first sound on.
 fn heard(start: &str, target: Target, frames: usize) -> Vec<f64> {
     let files = Unsaved::from([
@@ -39,8 +82,12 @@ fn heard(start: &str, target: Target, frames: usize) -> Vec<f64> {
         ("held.wav".into(), sine(Some(1000))),
         ("shot.wav".into(), sine(None)),
     ]);
-    let source = format!("on start {{ {start} }}");
-    let mut machine = machine(&source, &files, target);
+    played(&format!("on start {{ {start} }}"), &files, target, frames)
+}
+
+/// The left channel of a program, from the first sound on.
+fn played(source: &str, files: &Unsaved, target: Target, frames: usize) -> Vec<f64> {
+    let mut machine = machine(source, files, target);
     let mut audio = Vec::new();
     while audio.len() < (frames + 240) * FRAME {
         machine.step([Pad(0); 2]).expect("it runs");
@@ -156,6 +203,33 @@ fn samples_sound_beside_songs_and_effects() {
                 "{}: {changes:?}",
                 target.title()
             );
+        }
+    }
+}
+
+/// Even if both are as loud as can be, when some of it is too loud together.
+#[test]
+fn a_drum_changes_neither_pitch_nor_level_of_a_held_sample() {
+    for target in Target::ALL {
+        for volumes in [(15, 15), (12, 14)] {
+            let of = |drum: Option<Vec<u8>>| {
+                let samples = beside(target, volumes, drum);
+                let note = &samples[10 * FRAME..70 * FRAME];
+                (part(note, 440.0), power(note))
+            };
+            let ((alone, pitch), quiet) = of(None);
+            for noise in [true, false] {
+                let ((both, other), all) = of(Some(drum(noise)));
+                let (change, off) = (decibels(both / alone), other - pitch);
+                println!(
+                    "{} {volumes:?}, noise {noise}: {change:.2} dB, {off:.5} off",
+                    target.title()
+                );
+                assert!(change.abs() < 1.5, "{}: {change} dB", target.title());
+                // 5 cents.
+                assert!(off.abs() < 0.003, "{}: {off} off", target.title());
+                assert!(all > quiet * 1.01, "{}: there is no drum", target.title());
+            }
         }
     }
 }

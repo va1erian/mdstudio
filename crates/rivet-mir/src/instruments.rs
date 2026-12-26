@@ -3,7 +3,7 @@
 //! Some are written for the FM chip of the Mega Drive. The PC works out the same
 //! sound as it goes, and the Super Nintendo plays recordings of it, made when the
 //! program is built. Others are recordings, which every machine plays: the Mega
-//! Drive on its one channel for them.
+//! Drive two at a time, of which one is a drum ([`Sample::is_drum`]).
 
 use std::sync::Arc;
 
@@ -103,6 +103,8 @@ pub const MAX_SAMPLES: usize = 1 << 20;
 pub const SAMPLE_RATES: std::ops::RangeInclusive<u32> = 2_000..=192_000;
 /// The highest note there is, in sixteenths of a semitone.
 const HIGHEST_NOTE: u16 = 127 * 16 + 15;
+/// The longest drum there is: at the rate of a Mega Drive, 32 KiB are a little more.
+const DRUM_SECONDS: f64 = 3.0;
 /// How fast the slowest release falls, in decibels per second.
 const SLOWEST_RELEASE: f64 = 1.0;
 
@@ -119,6 +121,14 @@ impl Sample {
             .log2()
             .round()
             .min(15.0) as u8
+    }
+
+    /// Whether a Mega Drive plays it as a drum, beside a sample of another kind: it is
+    /// only struck at one note, which stays as it is, and soon over by itself.
+    pub fn is_drum(&self, range: NoteRange) -> bool {
+        let above = (f64::from(range.low) - f64::from(self.root)) / 192.0;
+        let seconds = self.samples.len() as f64 / f64::from(self.rate) / above.exp2();
+        range.low == range.high && !range.bends && self.repeat.is_none() && seconds <= DRUM_SECONDS
     }
 
     fn is_valid(&self) -> bool {
@@ -176,6 +186,8 @@ pub struct NoteRange {
     pub low: u16,
     /// The highest, which is not below that.
     pub high: u16,
+    /// Whether a note may slide away from where it was struck, or swing.
+    pub bends: bool,
 }
 
 impl NoteRange {
@@ -184,6 +196,7 @@ impl NoteRange {
         NoteRange {
             low: pitch,
             high: pitch,
+            bends: false,
         }
     }
 
@@ -192,6 +205,7 @@ impl NoteRange {
         NoteRange {
             low: self.low.min(pitch),
             high: self.high.max(pitch),
+            ..self
         }
     }
 
@@ -203,6 +217,7 @@ impl NoteRange {
         let part = |number| NoteRange {
             low: self.low + border(number) + u16::from(number > 0),
             high: self.low + border(number + 1),
+            ..self
         };
         (0..count).map(part).collect()
     }
@@ -218,6 +233,27 @@ mod tests {
             0b1000, 0b1000, 0b1000, 0b1000, 0b1010, 0b1110, 0b1110, 0b1111,
         ];
         assert_eq!([0, 1, 2, 3, 4, 5, 6, 7].map(carriers), heard);
+    }
+
+    #[test]
+    fn drums_have_one_note_and_an_end() {
+        let sample = Sample {
+            samples: vec![0; 30_000].into(),
+            rate: 10_000,
+            root: 960,
+            repeat: None,
+            release: 8,
+        };
+        let one = NoteRange::of(960);
+        assert!(sample.is_drum(one) && sample.is_drum(NoteRange::of(1100)));
+        // It takes longer than three seconds, or has other notes.
+        assert!(!sample.is_drum(NoteRange::of(959)) && !sample.is_drum(one.with(961)));
+        assert!(!sample.is_drum(NoteRange { bends: true, ..one }));
+        let held = Sample {
+            repeat: Some(0),
+            ..sample
+        };
+        assert!(!held.is_drum(one));
     }
 
     #[test]
