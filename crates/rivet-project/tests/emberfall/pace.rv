@@ -1,0 +1,84 @@
+
+// Added to the game by its test of the pace: walks the party about, and counts what a
+// player would see as a stutter.
+
+// The frames of the game since it began, how long each is kept busy, and those before it
+// counts: loading an area takes long, and nobody sees it.
+struct Pace { frames: u16, busy: u16, ticks: u16, late: i16, rest: i16, calm: i16, done: bool }
+let mut pace = Pace {};
+
+// The test gives the legs of a walk: a direction and a number of cells each. What it is
+// told is how late each leg was, and then how many turns of an empty loop fit into a frame.
+let mut leg: u16 = 0;
+let mut goal: i16 = 0;
+let mut found: [i16; LEGS + 1] = [0; LEGS + 1];
+
+// The first system. Everybody walks the same way in every run, on every machine and
+// however many frames are late, as nothing but this decides what is random.
+system keep_pace {
+    pace.frames += 1;
+    __seed = pace.frames * 40503;
+    // The frame before was shown so many frames too late.
+    let late = (screen.ticks - pace.ticks) as i16 - 1;
+    pace.ticks = screen.ticks;
+    if (view != View::Explore && LEGS > 0) || script.running {
+        pace.rest = 60;
+    } else if pace.rest > 0 {
+        pace.rest -= 1;
+        if pace.rest == 0 && LEGS > 0 { set_out(); }
+    } else if leg < LEGS {
+        stroll(late);
+    } else if !pace.done {
+        idle(late);
+    }
+    for i in 0..pace.busy { }
+}
+
+fn place(dir: Dir) -> i16 {
+    if DIR_X[dir] == 0 { leader[At].row } else { leader[At].column }
+}
+
+fn set_out() {
+    let dir = LEG_DIRS[leg];
+    goal = place(dir) + LEG_CELLS[leg] * (DIR_X[dir] + DIR_Y[dir]);
+}
+
+fn stroll(late: i16) {
+    found[leg] += late;
+    if place(LEG_DIRS[leg]) != goal {
+        // As if a player held the button: `pad.down` and the others read this.
+        __held = LEG_PADS[LEG_DIRS[leg]];
+    } else if leader[Walk].left == 0 {
+        leg += 1;
+        if leg < LEGS { set_out(); }
+    }
+}
+
+// Finds how many turns fit into every one of 300 frames, from more than ever do.
+fn idle(late: i16) {
+    if pace.busy == 0 {
+        pace.busy = 8000;
+        return;
+    }
+    pace.calm += 1;
+    if late > 0 {
+        pace.busy -= pace.busy >> 6;
+        pace.calm = 0;
+    }
+    if pace.calm == 300 {
+        found[LEGS] = pace.busy as i16;
+        pace.busy = 0;
+        pace.done = true;
+        tell();
+    }
+}
+
+// In the order of `Dir`, as bits of `HalOp::Pad`.
+let LEG_PADS: [u16; 4] = [2, 1, 4, 8];
+
+// A console has no other way to say what it found.
+fn tell() {
+    save.begin(0, 77);
+    for i in 0..found.len() { save.word(found[i]); }
+    save.end();
+}
