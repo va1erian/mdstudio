@@ -105,6 +105,11 @@ pub(super) fn blocks(assets: &Assets) -> Result<Vec<String>, String> {
         }
         let _ = writeln!(records, "    .word {}\n{}", lines.len(), lines.join("\n"));
     }
+    // A block is placed whole in one bank, and `load_stage` adds the offsets
+    // above to its start in one.
+    if at > 0x1_0000 {
+        return Err("what the stages load takes more than one bank of 65536 bytes".into());
+    }
     let data = format!("stage_data:\n    .word {}\n{records}", offsets.join(", "));
     let mut blocks: Vec<String> = tiles.blocks().chain(sprite_tiles.blocks()).collect();
     blocks.push(data);

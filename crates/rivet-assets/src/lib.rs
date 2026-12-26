@@ -18,6 +18,7 @@ mod palette;
 mod picture;
 mod sheet;
 mod sprite;
+mod stage_set;
 mod survey;
 
 pub use error::AssetError;

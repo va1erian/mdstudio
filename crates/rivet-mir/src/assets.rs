@@ -171,9 +171,9 @@ impl Assets {
 }
 
 impl Assets {
-    /// The most stages: `HalOp::Stage` numbers them, and tools keep sets of
-    /// them in 32 bits.
-    pub const MAX_STAGES: usize = 32;
+    /// The most stages: `HalOp::Stage` numbers them, and the packer keeps
+    /// sets of them in 64 bits.
+    pub const MAX_STAGES: usize = 64;
 
     /// The stages a runtime loads: the program's own, or the one that holds
     /// everything.

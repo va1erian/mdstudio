@@ -1,6 +1,7 @@
 //! Sharing four palettes between the colour sets of all sheets.
 
 use crate::sheet::PALETTE_COLORS;
+use crate::stage_set::Stages;
 
 /// Palettes the hardware offers.
 pub(crate) const PALETTES: usize = 4;
@@ -12,8 +13,8 @@ const SEARCH_STEPS: u32 = 50_000;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Need<'a> {
     pub colors: &'a [u16],
-    /// The stages they are shown in, one bit each.
-    pub stages: u32,
+    /// The stages they are shown in.
+    pub stages: Stages,
 }
 
 /// Where the colours of a [`Need`] ended up.
@@ -41,14 +42,14 @@ pub(crate) struct Packing {
 struct Palette(Vec<Colors>);
 
 impl Palette {
-    fn in_stages(&self, stages: u32) -> impl Iterator<Item = &Colors> {
-        let shown = move |(i, _): &(usize, &Colors)| stages >> i & 1 == 1;
+    fn in_stages(&self, stages: Stages) -> impl Iterator<Item = &Colors> {
+        let shown = move |(i, _): &(usize, &Colors)| stages.contains(*i);
         self.0.iter().enumerate().filter(shown).map(|(_, c)| c)
     }
 
     /// How many of the stages have `color` at a position, unless another
     /// colour is in the way in one of them.
-    fn matches(&self, at: usize, color: u16, stages: u32) -> Option<usize> {
+    fn matches(&self, at: usize, color: u16, stages: Stages) -> Option<usize> {
         self.in_stages(stages).try_fold(0, |count, colors| {
             (colors[at].is_none_or(|c| c == color))
                 .then(|| count + usize::from(colors[at].is_some()))
@@ -56,7 +57,7 @@ impl Palette {
     }
 
     /// The position where most stages have `color` already.
-    fn best(&self, color: u16, stages: u32) -> Option<(usize, usize)> {
+    fn best(&self, color: u16, stages: Stages) -> Option<(usize, usize)> {
         (0..PALETTE_COLORS)
             .filter_map(|at| Some((self.matches(at, color, stages)?, at)))
             .max_by_key(|&(count, at)| (count, PALETTE_COLORS - at))
@@ -72,7 +73,7 @@ impl Palette {
     }
 
     /// The most colours any of the stages has.
-    fn len(&self, stages: u32) -> usize {
+    fn len(&self, stages: Stages) -> usize {
         let used = |colors: &Colors| colors.iter().flatten().count();
         self.in_stages(stages).map(used).max().unwrap_or(0)
     }
@@ -109,9 +110,9 @@ impl Palette {
         Some(entries)
     }
 
-    fn set(&mut self, at: usize, color: u16, stages: u32) {
+    fn set(&mut self, at: usize, color: u16, stages: Stages) {
         for (i, colors) in self.0.iter_mut().enumerate() {
-            if stages >> i & 1 == 1 {
+            if stages.contains(i) {
                 colors[at] = Some(color);
             }
         }
@@ -216,20 +217,26 @@ mod tests {
         colors.collect()
     }
 
+    /// The stages whose bits are set.
+    fn stages_of(bits: u32) -> Stages {
+        let numbers = (0..32).filter(|n| bits >> n & 1 == 1);
+        numbers.fold(Stages::NONE, |set, n| set | Stages::one(n))
+    }
+
     /// Packs sets with their stages and checks that all are where it says.
     fn pack_stages(sets: &[(Vec<u16>, u32)], stages: usize) -> Option<Packing> {
         let needs: Vec<Need> = sets
             .iter()
             .map(|(colors, stages)| Need {
                 colors,
-                stages: *stages,
+                stages: stages_of(*stages),
             })
             .collect();
         let packing = pack(&needs, stages)?;
         for (need, place) in needs.iter().zip(&packing.places) {
             for (&color, &entry) in need.colors.iter().zip(&place.entries) {
                 for (i, palettes) in packing.stages.iter().enumerate() {
-                    if need.stages >> i & 1 == 1 {
+                    if need.stages.contains(i) {
                         let found = palettes[place.palette][usize::from(entry) - 1];
                         assert_eq!(found, Some(color));
                     }
@@ -296,7 +303,10 @@ mod tests {
         ];
         let needs: Vec<Need> = sets
             .iter()
-            .map(|colors| Need { colors, stages: 1 })
+            .map(|colors| Need {
+                colors,
+                stages: Stages::one(0),
+            })
             .collect();
         let mut order: Vec<usize> = (0..sets.len()).collect();
         order.sort_by_key(|&i| std::cmp::Reverse(sets[i].len()));

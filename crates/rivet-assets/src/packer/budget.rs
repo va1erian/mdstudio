@@ -3,9 +3,10 @@
 use super::Packer;
 use super::area::Area;
 use crate::AssetError;
+use crate::stage_set::Stages;
 
 /// A sheet's name, stages and number of tiles, for errors.
-pub(super) type Size<'a> = (&'a str, u32, usize);
+pub(super) type Size<'a> = (&'a str, Stages, usize);
 
 /// Checks that every stage fits.
 pub(super) struct Budget<'a> {
@@ -28,7 +29,7 @@ impl Budget<'_> {
         if used <= limit {
             return Ok(());
         }
-        let mut largest: Vec<&Size> = sizes.iter().filter(|s| s.1 >> worst & 1 == 1).collect();
+        let mut largest: Vec<&Size> = sizes.iter().filter(|s| s.1.contains(worst)).collect();
         largest.sort_by_key(|(_, _, tiles)| std::cmp::Reverse(*tiles));
         let list: Vec<String> = largest
             .iter()

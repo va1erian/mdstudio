@@ -4,7 +4,7 @@ mod common;
 
 use common::machine;
 use rivet_machine::{Machine, Pad};
-use rivet_project::{MANIFEST, Target, Unsaved};
+use rivet_project::{MANIFEST, Project, Target, Unsaved};
 
 /// The most a colour changes when a Mega Drive shows it.
 const COARSE: i32 = 32;
@@ -241,4 +241,68 @@ fn letters_get_the_tiles_a_stage_leaves() {
     }
     assert!(seen[0] != seen[1], "the menu shows");
     assert!(seen[0] == seen[2], "the picture is as it was");
+}
+
+/// Sheets and stages `T0`, `S0` and so on, and what draws the sheet of one.
+fn many_stages(count: usize) -> (String, Unsaved) {
+    let mut source = String::new();
+    let mut files = Unsaved::new();
+    for i in 0..count {
+        source += &format!("let T{i} = tiles(\"t{i}.png\");\nlet S{i} = stage(T{i});\n");
+        files.insert(format!("t{i}.png"), picture(24, 8, seed(i)));
+    }
+    (source, files)
+}
+
+/// What the picture of stage `number` is made from; all differ.
+fn seed(number: usize) -> usize {
+    number * 3
+}
+
+#[test]
+fn a_program_may_have_64_stages() {
+    let (mut source, files) = many_stages(64);
+    // Stage 40 lies beyond what 32 bits tell apart, and 63 is the last.
+    let change = |to: usize| {
+        format!("screen.stage(S{to}); for i in 0..3 {{ back.put(2 + i, 2, T{to}.at(i)); }}\n")
+    };
+    source += &format!(
+        "let mut time: u16 = 0;
+         on start {{ for i in 0..3 {{ back.put(2 + i, 2, T0.at(i)); }} }}
+         system change {{
+             time += 1;
+             if time == 40 {{ {} }}
+             if time == 80 {{ {} }}
+         }}",
+        change(40),
+        change(63)
+    );
+    for target in Target::ALL {
+        println!("{}", target.title());
+        let mut machine = machine(&source, &files, target);
+        for (frames, stage) in [(30, 0), (40, 40), (40, 63)] {
+            run(machine.as_mut(), frames);
+            shows(machine.as_ref(), (16, 16), (24, 8), seed(stage));
+        }
+    }
+}
+
+#[test]
+fn the_65th_stage_is_an_error_where_it_is_declared() {
+    let (source, mut files) = many_stages(65);
+    // All alike, so that the sheet of the stage too many, which is in all
+    // the others then, brings no colours of its own.
+    for picture_of in files.values_mut() {
+        *picture_of = picture(24, 8, 0);
+    }
+    files.insert("src/main.rv".into(), source.into());
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data");
+    let project = Project::open(root).expect("a manifest");
+    for target in Target::ALL {
+        let problems = project.check(target, &files).expect_err("too many stages");
+        let lines: Vec<String> = problems.iter().map(ToString::to_string).collect();
+        // Two lines a stage, and the name after `let `.
+        let wanted = "src/main.rv:130:5: a program has at most 64 stages";
+        assert_eq!(lines, [wanted], "{}", target.title());
+    }
 }
