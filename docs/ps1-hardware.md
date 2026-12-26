@@ -1,0 +1,165 @@
+# The PlayStation, for Rivet3D
+
+The hardware facts the PlayStation backend relies on, each with its source, and which emulator
+to trust with what. It is the outcome of milestone 0 of the [Rivet3D plan](rivet3d-plan.md).
+Numbers marked *measured* come from throwaway code that ran in December 2026.
+
+## Sources
+
+Always the revision named here. "spx" stands for psx-spx, "psoxide" for the PSoXide emulator.
+
+| Short name | Where | Revision | What it is good for |
+|---|---|---|---|
+| spx | [psx-spx/psx-spx.github.io](https://github.com/psx-spx/psx-spx.github.io), `docs/` | `6d7d1bc1` | The reference. Look here first |
+| psoxide | [EBonura/PSoXide-emulator](https://github.com/EBonura/PSoXide-emulator) | `62c23632` | Timing and pixels, compared with a console; captures in `docs/hardware-refs` |
+| starpsx | [kaezrr/starpsx](https://github.com/kaezrr/starpsx) | `cf0b175c` | The emulator core |
+| nugget | [pcsx-redux/nugget](https://github.com/pcsx-redux/nugget) | `9e2cff7d` | Working code for real consoles |
+
+spx has no licence, and its first page says so. We cite it and link to it, and copy no text or
+tables from it.
+
+## Starting a program
+
+A **PS-EXE** is a header of 2048 bytes and then the program (spx `cdromfileformats.md`, "FILENAME.EXE").
+Numbers are little endian. The size must be a multiple of 2048.
+
+| Offset | Holds | We write |
+|---|---|---|
+| `$00` | `PS-X EXE` | the same |
+| `$10` | where to begin | `$80010000` |
+| `$18` | where to put the program | `$80010000` |
+| `$1C` | its size without the header | |
+| `$30` | the stack | `$801FFF00` |
+| `$4C` | a text with Sony's name | nothing: spx says the BIOS does not check it |
+
+The 64 KiB below `$80010000` belong to the BIOS (spx `memorymap.md`). We keep out of them also where
+there is no BIOS, as there is one in a console.
+
+**Without a BIOS.** `starpsx` and `trapezoid` run a boot ROM until the processor reaches `$80030000`, where
+the shell of a BIOS would begin, and then put the program in. So all a boot ROM has to do is go
+there. Ours is 24 bytes, the rest of its 512 KiB being zeros (*measured* in both):
+
+```text
+3C081F80  lui  t0, $1F80
+24090B88  li   t1, $0B88
+AD091060  sw   t1, $1060(t0)     the size of the memory, 2 MiB
+3C0A8003  lui  t2, $8003
+01400008  jr   t2
+00000000  nop
+```
+
+`$0B88` is the value of a console with 2 MiB (spx `memorycontrol.md`, "1F801060h"). `psoxide` needs no
+boot ROM at all.
+
+**The runtime must not call the BIOS**, since in an emulator there is none:
+
+- Interrupts and errors jump to `$80000080`, or into the boot ROM as long as the BEV bit is set (spx
+  `cpuspecifications.md`, "Exception Vectors"). With our boot ROM both are empty. The runtime
+  clears BEV and either puts its own handler there, or keeps interrupts off and asks `$1F801070` for
+  the vertical blank, as the test does.
+- Controllers and memory cards are read through the serial port, not with the BIOS's functions.
+
+## Processor
+
+| Fact | Source |
+|---|---|
+| A value loaded from memory, or fetched from the GTE, is not there yet for the next instruction | spx `cpuspecifications.md`, "Caution - Load Delay" |
+| The instruction after a jump always runs | the same, "Jump opcodes" |
+| A multiplication takes 6, 9 or 13 cycles, depending on the size of the *first* factor; reading the result too early only waits | the same, "Multiply/divide" |
+| A division takes 36 cycles and never fails: dividing by zero gives a defined result | the same |
+| The cache holds 4 KiB of code. Addresses 4 KiB apart push each other out | spx `memorymap.md`, "i-Cache" |
+| 1 KiB of fast memory at `$1F800000` | the same |
+
+`FixMul` should put the factor that is likely to be small first. The inner loop of a mesh has to stay
+well below 4 KiB.
+
+## The GTE
+
+All from spx `geometrytransformationenginegte.md`.
+
+- Between loading one of its registers and the command that uses it, we put two other instructions. spx gives
+  this number and doubts that it is always needed; the test scene keeps to it.
+- Reading a result too early waits by itself. No pause is needed after a command.
+- None of its instructions may stand right after a jump.
+- Cycles: three points 23 (`RTPT`), one point 15 (`RTPS`), which way a face looks 8 (`NCLIP`), mean depth of
+  four points 6 (`AVSZ4`).
+- **What is too near.** A point at half the distance to the screen or nearer (`SZ3 <= H/2`), or behind the
+  camera, does not fail. Its place on the screen becomes wrong, and bit 17 of `FLAG` says so. A
+  face with such a point has to be cut or dropped.
+- Places on the screen are held within -1024 and 1023, with bits 13 and 14 of `FLAG` to tell.
+
+## The picture
+
+| Fact | Source |
+|---|---|
+| A frame has 263 lines of 3413 video cycles: 59.29 a second, not 60. That is about 571,200 cycles of the processor | spx `graphicsprocessingunitgpu.md`, "Frame Rates"; `psoxide` runs 571,240 (*measured*) |
+| A face with corners more than 1023 apart sideways, or 511 up and down, is **not drawn at all** | the same, "Size Restriction" |
+| The right and bottom edge of a face are left out | the same, "Render Polygon Commands", Notes |
+| A face of four corners is drawn as two triangles, corners 1-2-3 and 2-3-4 | the same |
+| Only faces that are shaded or tinted are dithered, by a pattern of 4x4 | the same, "24bit RGB to 15bit RGB Dithering" |
+| The texture memory of the drawing chip holds 2 KiB; changing the page fills it anew | the same, "Texture Caching"; cost in `psoxide` `gpu.rs`, before `gp0_packet_timing_cost` |
+| A list of packets ends at the address `$FFFFFF` | spx `dmachannels.md`, "Linked List DMA" |
+
+**Which texel is taken.** The chip counts places in a texture with 12 bits after the point, begins half a
+texel in, and cuts off the rest (`psoxide` `gpu.rs`, "The PS1 attribute DDA", checked there against a test
+from a console). `rivet-raster` has to do the same. Leaving out the half shifts the texels of 6% of the
+picture (*measured*, below).
+
+## Controllers, cards, sound and discs
+
+For the milestones that need them.
+
+| | Source |
+|---|---|
+| Serial port at `$1F801040`, about 250 kHz for controllers | spx `serialinterfacessio.md`; `controllersandmemorycards.md`, "Controller and Memory Card Signals" |
+| Sending `01 42 00 00 00` gives `$5A41` for a digital pad and `$5A73` for an analogue one, then the buttons, 0 being pressed | the same, "Standard Controllers" |
+| A memory card has 1024 sectors of 128 bytes, in 16 blocks. The first is the directory, in which each entry ends with a checksum | the same, "Memory Card Data Format" |
+| 24 voices and 512 KiB. Samples begin at `$1000`; a block is 16 bytes for 28 samples; a pitch of `$1000` is 44,100 Hz | spx `soundprocessingunitspu.md` |
+| A sound that ends needs a silent block that repeats after it | the same, "Looped and One-shot Samples" |
+| The drive answers a disc without Sony's mark with an error, unless the console is modified or the drive unlocked | spx `cdromdrive.md`, "ReadN" and "GetID" |
+
+## The emulators
+
+Three of them ran the test scene of the plan: 135 faces and two textures. That says little about
+games, but shows whether the emulators agree, and where they do not, why.
+
+| | `starpsx-core` | `trapezoid-core` | PSoXide `emulator-core` | CoffeePSX `ps1-core` |
+|---|---|---|---|---|
+| Licence | GPL-3.0 | MIT | GPL-2.0-or-later | GPL-3.0 |
+| Picture without a graphics card | yes | no: Vulkan. We had to write one | yes | yes, but wants a `wgpu` device to start |
+| Ran our program | yes | yes | yes | not tried |
+| Time for a frame, cloud machine | 6 to 8 ms | 6 ms | 10 ms | not tried |
+| Counts time like a console | no: 2 cycles for each instruction | nearly: 25,400 cycles where PSoXide has 29,000 | yes | not tried |
+| `unsafe` | none | a little | some | in its fast renderer |
+
+**`starpsx-core` is the core for `rivet-emu`,** with three small changes. **PSoXide is the judge** of
+speed and of doubtful pixels. It asks for a nightly compiler in its own tree, though its core also
+builds with ours.
+
+What `starpsx-core` needs, found by comparing it with PSoXide (*measured*):
+
+1. **Its clock is late.** An event that repeats is set up again from the moment it is noticed, up to 40 cycles
+   after it was due (`core/src/sched.rs`, `get_next_event`). The sound therefore ticks every 800 cycles and not
+   every 768, and a game runs 4% too fast beside it. Counting from when it was due puts this right.
+2. **Its texels are half a texel off** (`renderer/src/lib.rs`, the two `u_num / sum`). Adding half of `sum` before the
+   division brings the pixels that differ from PSoXide by more than one step of 31 from 4,827 to 77 of
+   76,800.
+3. **`run_frame` counts sound, not pictures.** It stops after 735 samples, which is a 60th of a second, while a
+   picture takes a 59.29th. For `Machine::step` it has to stop at the vertical blank.
+
+The first two were tried in a copy; the third is only read. What is left is a difference of one step in about a
+fifth of the pixels, whose cause was not looked for. Rounding the colours like the texels does not
+remove it.
+
+## What a scene costs
+
+In PSoXide, for the test scene, of 571,240 cycles in a frame (*measured* there, not on a console):
+
+| Work | Cycles | Share |
+|---|---|---|
+| Turning, dropping and sorting 135 faces | 29,000, or 216 for each | 5% |
+| Drawing the 121 that are seen, on 45% of the screen | 143,000 | 25% |
+
+So the drawing is what costs, and it grows with the area. A scene that fills the screen, with some of it
+drawn twice, will need more than half a frame. This supports 30 pictures a second as the usual rate, with 60
+for games that show little.
