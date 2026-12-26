@@ -16,8 +16,8 @@ pub struct State {
     walking: bool,
     flags: [i32; 2],
     pub party: i32,
-    pub weakest: i32,
-    pub level: i32,
+    weakest: i32,
+    level: i32,
     can_rise: i32,
 }
 
@@ -61,7 +61,7 @@ pub const RANGER: Place = Place(HOUSE, 3, 7, 9);
 pub const CAPTAIN: Place = Place(VILLAGE, 0, 21, 8);
 pub const BRAZIER: Place = Place(VILLAGE, 0, 21, 15);
 pub const KING: Place = Place(CASTLE, 0, 14, 7);
-pub const SHRINE: Place = Place(WORLD, 0, 30, 17);
+const SHRINE: Place = Place(WORLD, 0, 30, 17);
 pub const MEADOW: Place = Place(WORLD, 0, 27, 20);
 pub const BANDIT: Place = Place(WORLD, 0, 41, 26);
 const PIER: Place = Place(WORLD, 0, 23, 49);
@@ -94,7 +94,7 @@ pub struct Bot {
     pub state: State,
     cells: Vec<i32>,
     width: i32,
-    pub frames: u32,
+    frames: u32,
     limit: u32,
 }
 
