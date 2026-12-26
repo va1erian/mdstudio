@@ -80,7 +80,7 @@ pub(super) fn panel<M: 'static>(handles: &ThingHandles<M>, lift: &Lift<M>) -> La
     let mut panel = column()
         .padding(8)
         .gap(6)
-        .child(label("Things of the code").caption())
+        .child(label("Placeable Things").caption())
         .child(
             list()
                 .column("Thing", Fill)

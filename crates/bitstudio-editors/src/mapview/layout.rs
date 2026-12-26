@@ -104,6 +104,19 @@ pub(super) fn on<M: 'static>(lift: &Lift<M>, msg: MapMsg) -> impl Fn() -> Option
     move || Some(lift(msg))
 }
 
+/// xui has no eraser, pipette or camera of Lucide's, so these are the nearest.
+fn icon(tool: Tool) -> Lucide {
+    match tool {
+        Tool::Pencil => Lucide::Pencil,
+        Tool::Rectangle => Lucide::Square,
+        Tool::Fill => Lucide::PaintBucket,
+        Tool::Eraser => Lucide::CircleX,
+        Tool::Picker => Lucide::SquareMousePointer,
+        Tool::Things => Lucide::Ghost,
+        Tool::Camera => Lucide::Monitor,
+    }
+}
+
 fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
     let mut bar = row()
         .padding(Insets::new(Dip(8.0), Dip(8.0), Dip(8.0), Dip(2.0)))
@@ -112,6 +125,7 @@ fn tool_bar<M: 'static>(handles: &Handles<M>, lift: &Lift<M>) -> Layout<M> {
     for (tool, handle) in Tool::ALL.into_iter().zip(&handles.tools) {
         let lift = Rc::clone(lift);
         let button = toggle_button(tool.label())
+            .icon(icon(tool))
             .on_toggle(move |_| lift(MapMsg::Tool(tool)))
             .bind(handle);
         bar = bar.child(button);
