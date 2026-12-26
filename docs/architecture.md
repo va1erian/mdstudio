@@ -252,6 +252,8 @@ files; the compiler knows nothing of SoundFonts.
   the second does all alone, as if there were none. Sums are clipped, not halved, so neither
   gets quieter when the other begins. A picture has some 151 slots outside of the blank on
   NTSC; 178 samples take 89 of them for one sample, and about 135 for both.
+  The queue of the YM2612 gets the rest and the blank: some 80 writes a picture, or 35 while
+  a drum sounds.
   Samples end with a page of 256 bytes, so that the end is only looked for after a carry.
 
 **Scores.** On the Super Nintendo (`Target::plays_scores`) the program does not play

@@ -16,7 +16,6 @@ fn mixed(sample: u8, volume: i32, drum: u8, drum_volume: i32) -> u8 {
 fn noise(length: usize, repeat: Option<u32>, mut seed: u32) -> Sample {
     let mut next = || {
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        // Long steps, so that both are often at their loudest.
         (seed >> 16) as i16
     };
     Sample {
@@ -153,6 +152,33 @@ fn a_drum_does_not_slow_the_dac_down() {
     let both = rate(&mut console);
     println!("{alone} and {both} samples a second, of {RATE}");
     assert!((both / alone - 1.0).abs() < 0.001, "{alone} and {both}");
+}
+
+/// Writes to the YM2612 get what time is left: at the least some 30 of them in a picture,
+/// so a chord of new instruments is late by no more than a few.
+#[test]
+fn the_fm_voices_still_get_their_turn() {
+    let samples = vec![noise(9000, Some(0), 6)];
+    let mut console = Console::with_drums(samples, vec![noise(30_000, None, 7)], 0);
+    console.run(0.05);
+    console.strike(0, 3.99, 15);
+    let picture = (LINE * LINES[0]) as f64 / Z80_CLOCK;
+    let pictures = |console: &mut Console| {
+        console.run(0.1);
+        console.bus.registers.clear();
+        (0..240).for_each(|i| console.write(0, 0x30 + i % 64, i));
+        let mut count = 0;
+        while console.bus.registers.len() < 240 {
+            console.run(picture);
+            count += 1;
+        }
+        count
+    };
+    let alone = pictures(&mut console);
+    console.beat(1, 15);
+    let both = pictures(&mut console);
+    println!("240 writes take {alone} pictures, and {both} with a drum");
+    assert!(alone <= 4 && both <= 8, "{alone} and {both}");
 }
 
 #[test]
