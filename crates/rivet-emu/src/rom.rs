@@ -43,6 +43,41 @@ pub(crate) fn mega_drive(mut rom: Vec<u8>) -> Result<Vec<u8>, MachineError> {
     Ok(rom)
 }
 
+/// A place for the header of a Super Nintendo ROM.
+struct Place {
+    at: usize,
+    /// The map modes that belong there.
+    modes: [u8; 2],
+    /// Where the first 32 KiB with code are in the address space.
+    code: u16,
+}
+
+const LOROM: Place = Place {
+    at: 0x7FC0,
+    modes: [0x20, 0x30],
+    code: 0x8000,
+};
+const HIROM: Place = Place {
+    at: 0xFFC0,
+    modes: [0x21, 0x31],
+    code: 0,
+};
+
+/// Whether a header has both marks that `guess_cartridge_type` in
+/// `snes-core/src/memory/cartridge.rs` counts: its map mode, and a reset vector to a
+/// `clc` or `sei`. The core never takes the other place then, unless that has both too.
+fn scores(rom: &[u8], place: Place) -> bool {
+    const CLC: u8 = 0x18;
+    const SEI: u8 = 0x78;
+    let Some(header) = rom.get(place.at..place.at + 0x40) else {
+        return false;
+    };
+    let reset = u16::from_le_bytes([header[0x3C], header[0x3D]]);
+    let first = reset.checked_sub(place.code);
+    let first = first.and_then(|at| rom.get(usize::from(at)));
+    place.modes.contains(&header[0x15]) && matches!(first, Some(&(CLC | SEI)))
+}
+
 /// Checks a Super Nintendo ROM and drops a copier header.
 ///
 /// The header offsets are those of `snes-core/src/memory/cartridge.rs`: LoROM
@@ -58,9 +93,14 @@ pub(crate) fn snes(mut rom: Vec<u8>) -> Result<Vec<u8>, MachineError> {
     if rom.len() > MAX_ROM {
         return Err(error("too large to be a Super Nintendo ROM"));
     }
-    let headers = [0x7FC0, 0xFFC0]
-        .into_iter()
-        .filter_map(|at| rom.get(at..at + 0x40));
+    // What is at `$7FC0` of a HiROM cartridge is a part of the game, and may look like
+    // a header by chance.
+    let places: &[usize] = if scores(&rom, HIROM) && !scores(&rom, LOROM) {
+        &[HIROM.at]
+    } else {
+        &[LOROM.at, HIROM.at]
+    };
+    let headers = places.iter().filter_map(|&at| rom.get(at..at + 0x40));
     let mut headers = headers.filter(|header| {
         let map_mode = header[0x15];
         let reset = u16::from_le_bytes([header[0x3C], header[0x3D]]);

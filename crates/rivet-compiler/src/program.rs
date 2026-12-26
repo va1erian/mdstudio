@@ -15,6 +15,7 @@ use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
+use crate::spill::{self, Spill};
 use crate::trees::Trees;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
@@ -137,8 +138,8 @@ fn prelude_constants(
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
         ),
         (
-            "__FIRST_CELLS",
-            Symbol::Value(Type::U16, assets::FIRST_CELLS as i32),
+            "__TABLE_ENTRIES",
+            Symbol::Value(Type::U16, spill::TABLE_ENTRIES as i32),
         ),
         (
             "__PLAYS_SCORES",
@@ -189,7 +190,9 @@ fn prelude_constants(
             Symbol::Value(Type::U16, levels.len() as i32),
         ),
     ];
-    for (name, symbol) in constants {
+    let tables = cx.pools.spill.split(cx);
+    let tables = tables.map(|(name, n)| (name, Symbol::Value(Type::U16, n.into())));
+    for (name, symbol) in constants.into_iter().chain(tables) {
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
 }
@@ -211,6 +214,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         rasters: TableId(4),
         blocks: TableId(5),
         more_cells: TableId(6),
+        spill: Spill::NONE,
     };
     let mut cx = Context {
         target: options.target,
@@ -245,7 +249,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
     let empty_block = vec![i32::from(Map::EMPTY); BLOCK_CELLS];
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
-        ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
+        ("__MAPS", Ty::U16, Type::U16, vec![0; 3]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
         ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
@@ -258,6 +262,13 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         let symbol = Symbol::Table(language_type, id, u16::MAX);
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
+    let Pools {
+        blocks,
+        cells,
+        more_cells,
+        ..
+    } = cx.pools;
+    cx.pools.spill = spill::declare(&mut cx, blocks, [cells, more_cells]);
     cx
 }
 
@@ -394,16 +405,16 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
     for index in 0..cx.tables.len() {
         let table = &cx.tables[index];
         if table.data.len() * table.ty.bytes() as usize > MAX_TABLE_BYTES {
-            let what = match index {
-                0 => "the texts",
-                1 => "the maps",
-                2 => "the sounds",
-                3 | 6 => "the tiles of several palettes",
-                4 => "the gradients and waves",
-                5 => "the different blocks of the maps",
-                _ => &table.name,
-            };
-            let message = format!("{what} take more than 32 KiB");
+            let too_large = |what: &str| format!("{what} take more than 32 KiB");
+            let message = cx.pools.spill.too_large(index).unwrap_or_else(|| {
+                too_large(match index {
+                    0 => "the texts",
+                    1 => "the maps",
+                    2 => "the sounds",
+                    4 => "the gradients and waves",
+                    _ => &table.name,
+                })
+            });
             let _ = cx.error::<()>(Span::default(), message);
         }
     }

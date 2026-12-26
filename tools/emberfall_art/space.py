@@ -77,7 +77,8 @@ CAMP = [(who, turn, nods) for who, turn in (("knight", SIDEWAYS), ("mage", SIDEW
 # Things that are drawn as people are, because a sprite has one palette: the size of
 # the picture, and where in it they stand.
 PROPS = {
-    "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)), "gate": ((32, 32), (16, 30)),
+    "chest": ((32, 32), (16, 27)), "chest_open": ((32, 32), (16, 27)),
+    "crystal": ((16, 24), (8, 22)), "crystal_foot": ((32, 16), (16, 10)), "gate": ((32, 32), (16, 30)),
     **{f"fire{turn}": ((32, 32), (16, 31)) for turn in range(3)},
     **{f"flame{turn}": ((16, 16), (8, 15)) for turn in range(3)},
 }

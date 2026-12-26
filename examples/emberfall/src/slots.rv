@@ -1,0 +1,100 @@
+// The list of saved journeys, which the title and the crystals share.
+
+// What the list calls the place of each crystal.
+let CRYSTAL_NAMES: [text; 7] = [
+    "Hilde's inn", "Bede's inn", "The shrine", "The hermit's hut", "The castle", "The wyrm's cave", "The Frostmark",
+];
+
+// The slot of the journey that is played, or -1 before it is saved for the first time.
+let mut journey: i16 = -1;
+
+let SLOT_LINES: i16 = 3;
+
+// Whether the slot has a journey of this version of the game.
+fn is_used(slot: i16) -> bool {
+    save.found(slot as u8, SAVE_VERSION)
+}
+
+// The first slot that has a journey, or has none; the first of all if there is no such.
+fn first_slot(used: bool) -> i16 {
+    for slot in 0..SLOT_LINES {
+        if is_used(slot) == used { return slot; }
+    }
+    0
+}
+
+// Shows the slots in a window at line `y`, and lets the player choose; -1 if they go back.
+fn pick_slot(y: i16, first: i16) -> i16 {
+    window(LEFT, y, 32, high(SLOT_LINES));
+    for slot in 0..SLOT_LINES {
+        // A console needs a moment to check a slot.
+        wait(1);
+        draw_slot(slot, y + 1 + slot * LINE);
+    }
+    let slot = pick(LEFT + 1, y + 1, SLOT_LINES, first);
+    close(LEFT, y, 32, high(SLOT_LINES));
+    slot
+}
+
+// Reads only what `record` has first, and changes nothing of the journey that is played.
+fn draw_slot(slot: i16, y: i16) {
+    tally(LEFT + 3, y, slot as i32 + 1, 1);
+    if !save.open(slot as u8, SAVE_VERSION) {
+        label(LEFT + 6, y, "Empty");
+        return;
+    }
+    let at = limited_crystal(save.byte(0));
+    let level = limited_level(save.word(1));
+    save.end();
+    label(LEFT + 6, y, CRYSTAL_NAMES[at]);
+    label(LEFT + 23, y, "Level");
+    tally(LEFT + 28, y, level as i32, 2);
+}
+
+// ---- At a crystal ----
+
+// The party looks at a crystal.
+fn touch_crystal() {
+    if !ask("The crystal hums. Save your journey?") { return; }
+    let slot = pick_slot(0, if journey >= 0 { journey } else { first_slot(false) });
+    if slot < 0 { return; }
+    if slot != journey && is_used(slot) && !ask("Another journey is kept there. Write over it?") { return; }
+    if keep(slot as u8, crystal_here()) {
+        journey = slot;
+        play(SPELL);
+        say("The crystal will remember you.");
+    } else {
+        play(MISS);
+        say("The crystal goes dim. Your journey could not be saved.");
+    }
+}
+
+// ---- On the title ----
+
+// Whether there is anything to go on with.
+fn any_journey() -> bool {
+    is_used(first_slot(true))
+}
+
+// Lets the player go on with a journey or begin a new one; `true` if one was loaded.
+fn choose_journey() -> bool {
+    let y = 22;
+    window(LEFT + 9, y, 14, high(2));
+    label(LEFT + 12, y + 1, "Continue");
+    label(LEFT + 12, y + 1 + LINE, "New game");
+    let mut line = 0;
+    loop {
+        line = pick(LEFT + 10, y + 1, 2, line.max(0));
+        if line < 0 { continue; }
+        if line == 1 { return false; }
+        // Below the name of the game.
+        let slot = pick_slot(10, first_slot(true));
+        if slot >= 0 {
+            if recall(slot as u8) {
+                journey = slot;
+                return true;
+            }
+            play(MISS);
+        }
+    }
+}

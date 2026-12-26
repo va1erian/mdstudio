@@ -64,8 +64,10 @@ def monsters():
 
 
 def things():
-    """The sheets of what is there or is not: chests, the gate of the cave, and the fire."""
+    """The sheets of what is there or is not: chests, the crystal, the gate of the cave, and
+    the fire."""
     return {
-        "things": np.hstack([person(name) for name in ("chest", "chest_open", "gate")]),
+        "things": np.hstack([person(name) for name in ("chest", "chest_open")]),
+        **{name: person(name) for name in ("crystal", "crystal_foot", "gate")},
         "fire": np.hstack([person(f"fire{turn}") for turn in range(3)]),
     }
