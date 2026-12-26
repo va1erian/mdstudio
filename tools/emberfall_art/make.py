@@ -24,6 +24,7 @@ import cave
 import effects
 import farm
 import house
+import mountains
 import people
 import scenery
 import space
@@ -36,17 +37,20 @@ from areas import OPEN, cut, write_grounds
 from core import save
 from develop import RENDERS
 from palettes import LAND, ROOM, STONE, TOWN, fit
+from thrift import saved
 
 AREAS = {
     "world": (world, LAND, TOWN),
     "village": (village, LAND, TOWN),
     "house": (house, ROOM, LAND),
     "cave": (cave, STONE),
-    "mountains": (house, ROOM, LAND),
+    "mountains": (mountains, LAND, TOWN),
     "castle": (house, ROOM, LAND),
     "coast": (house, ROOM, LAND),
     "haven": (house, ROOM, LAND),
 }
+# How many tiles the ground of an area may take, where it would take more than there are.
+MOST = {"mountains": 695}
 
 
 def render(names):
@@ -62,7 +66,8 @@ def save_area(name):
     area, *colors = AREAS[name]
     stage, grounds = area.paint()
     ground, tops = stage.layers(np.isin(grounds, OPEN))
-    return cut(fit(ground, *colors), fit(tops, *colors), grounds, name)
+    ground, tops = fit(ground, *colors), fit(tops, *colors)
+    return cut(saved(ground, MOST[name]) if name in MOST else ground, tops, grounds, name)
 
 
 def save_areas():

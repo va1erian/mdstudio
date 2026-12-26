@@ -22,7 +22,7 @@ CELL = 16
 # The scenes behind a fight, the camp and the title: their size, the row of the horizon,
 # and how much of a step to the south is seen there.
 SCENE, HORIZON, SCENE_SQUASH = (256, 224), 66, 0.45
-SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title")
+SCENES = ("meadow", "woods", "wilds", "cavern", "lair", "camp", "title", "peaks")
 
 # The name of the game, which is seen from the front: the size of its picture, and where
 # its letters begin and how high they are.
@@ -53,6 +53,8 @@ FIGHT = ("idle", "ready", "strike", "cast", "kneel", "fallen")
 HEROES = ("knight", "ranger", "mage")
 VILLAGE_FOLK = ("woman", "farmer", "guard")
 HOUSE_FOLK = ("elder", "innkeeper", "merchant")
+# Those who stand most of the time: their steps are the pictures of standing.
+STILL = ("chief",)
 
 # Those that one fights, who look to the right: the size of the picture, where in it
 # they stand, and how far they are turned.
@@ -61,6 +63,7 @@ MONSTERS = {
     "wolf": ((64, 48), (28, 44), -58), "wisp": ((48, 56), (22, 52), -8),
     "golem": ((64, 64), (32, 59), -22), "bandit_armed": ((48, 64), (20, 59), -40),
     "wyrm": ((96, 96), (42, 90), -48), "wyrm_asleep": ((64, 64), (32, 54), 0),
+    "chief_armed": ((64, 64), (24, 59), -36), "harpy": ((64, 48), (30, 46), -30),
 }
 
 # Who sits at the camp, how far they are turned, and whether they nod.
@@ -94,10 +97,17 @@ THINGS = {
     "shrine": ((64, 64), (24, 54)),
     "cluster": ((48, 48), (18, 40)), "altar": ((64, 48), (24, 40)), "stairs": ((48, 48), (20, 42)),
     "pebbles": ((16, 16), (8, 10)), "sprouts": ((16, 16), (8, 13)), "caps": ((16, 16), (8, 13)),
+    "boulder": ((40, 36), (16, 28)), "boulder_snowy": ((40, 36), (16, 28)), "fir_snowy": ((48, 60), (16, 50)),
+    "grave": ((40, 40), (16, 32)), "hut": ((88, 72), (36, 62)), "tent": ((72, 56), (28, 48)),
+    "pavilion": ((128, 96), (52, 84)), "stakes": ((88, 40), (40, 32)), "gatepost": ((32, 48), (12, 42)),
+    "firepit": ((40, 32), (16, 28)), "log": ((56, 24), (24, 18)), "lookout": ((80, 96), (32, 86)),
+    "table": ((44, 32), (18, 24)), "strongbox": ((32, 28), (12, 22)), "span": ((40, 48), (20, 24)),
+    "mooring": ((48, 32), (20, 26)),
 }
 # Surfaces, which fill their pictures and repeat after 16, 32 or 64 pixels. The grounds
 # are in `swatch.py`.
-SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16)}
+SURFACES = {"bridge": (32, 24), "cliff": (64, 48), "worn": (64, 64), "boards": (96, 96), "wall": (96, 48), "rug": (80, 80), "beam": (80, 80), "mat": (32, 16),
+            "scarp": (64, 32), "flight": (32, 32), "fall": (32, 40)}
 
 
 def people() -> list[str]:
@@ -105,4 +115,5 @@ def people() -> list[str]:
     walks = [f"{who}-{view}" for who in (*HEROES, *VILLAGE_FOLK, *HOUSE_FOLK, "bandit") for view in WALK]
     fights = [f"{who}-{pose}" for who in HEROES for pose in FIGHT]
     camps = [f"{who}-{'nod' if nods else 'sit'}" for who, _, nods in CAMP]
-    return walks + fights + camps
+    still = [f"{who}-{view}" for who in STILL for view in ("front", "back", "side")]
+    return walks + fights + camps + still
