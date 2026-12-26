@@ -106,7 +106,7 @@ impl AudioOutput for Speaker {
     }
 }
 
-/// There is never a saved file.
+/// There is no such file.
 #[derive(Debug)]
 pub(crate) struct NoSave;
 
@@ -116,17 +116,48 @@ impl std::fmt::Display for NoSave {
     }
 }
 
-/// A save store that keeps nothing, so every run starts the same.
-pub(crate) struct Forgetful;
+/// What the console calls the memory of a cartridge (`SRAM_EXTENSION` in
+/// genesis-core/src/api.rs, and snes-core/src/api.rs).
+const CARTRIDGE: &str = "sav";
 
-impl SaveWriter for Forgetful {
-    type Err = NoSave;
+/// The memory of the cartridge while the console is off, and whether it changed since
+/// it was last taken. A new one is empty, so every run starts the same.
+#[derive(Default)]
+pub(crate) struct Battery {
+    bytes: Option<Vec<u8>>,
+    changed: bool,
+}
 
-    fn load_bytes(&mut self, _extension: &str) -> Result<Vec<u8>, NoSave> {
-        Err(NoSave)
+impl Battery {
+    /// A cartridge with these bytes in its memory. A core takes them for none if
+    /// they are not as many as it has.
+    pub(crate) fn holding(bytes: &[u8]) -> Battery {
+        Battery {
+            bytes: Some(bytes.to_vec()),
+            changed: false,
+        }
     }
 
-    fn persist_bytes(&mut self, _extension: &str, _bytes: &[u8]) -> Result<(), NoSave> {
+    /// The bytes, if they changed since the last call.
+    pub(crate) fn take(&mut self) -> Option<Vec<u8>> {
+        let changed = std::mem::take(&mut self.changed);
+        changed.then(|| self.bytes.clone()).flatten()
+    }
+}
+
+impl SaveWriter for Battery {
+    type Err = NoSave;
+
+    fn load_bytes(&mut self, extension: &str) -> Result<Vec<u8>, NoSave> {
+        let bytes = self.bytes.clone().filter(|_| extension == CARTRIDGE);
+        bytes.ok_or(NoSave)
+    }
+
+    fn persist_bytes(&mut self, extension: &str, bytes: &[u8]) -> Result<(), NoSave> {
+        if extension == CARTRIDGE {
+            self.bytes = Some(bytes.to_vec());
+            self.changed = true;
+        }
         Ok(())
     }
 

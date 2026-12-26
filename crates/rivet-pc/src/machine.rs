@@ -1,6 +1,7 @@
 //! The virtual machine as a [`Machine`].
 
 mod hal;
+mod saved;
 
 use std::collections::VecDeque;
 
@@ -11,6 +12,7 @@ use crate::audio::Synth;
 use crate::image::Image;
 use crate::video::Video;
 use crate::vm::{Fault, Probe, Unwatched, Vm};
+use saved::Saved;
 
 /// The instructions one step may run before the program is considered stuck.
 pub const DEFAULT_BUDGET: u32 = 50_000_000;
@@ -26,7 +28,7 @@ pub struct PcMachine {
     state: State,
 }
 
-/// Everything that [`Machine::reset`] starts over.
+/// Everything that [`Machine::reset`] starts over, but for what is saved.
 struct State {
     vm: Vm,
     video: Video,
@@ -34,6 +36,7 @@ struct State {
     pads: [Pad; 2],
     audio: VecDeque<[f32; 2]>,
     log: VecDeque<String>,
+    saved: Saved,
     /// Why the program stopped, until a reset.
     failure: Option<MachineError>,
     /// Instructions the last step ran.
@@ -41,7 +44,7 @@ struct State {
 }
 
 impl State {
-    fn new(image: &Image) -> State {
+    fn new(image: &Image, saved: Saved) -> State {
         State {
             vm: Vm::new(image),
             video: Video::new(&image.assets),
@@ -49,6 +52,7 @@ impl State {
             pads: [Pad::default(); 2],
             audio: VecDeque::new(),
             log: VecDeque::new(),
+            saved,
             failure: None,
             instructions: 0,
         }
@@ -59,7 +63,7 @@ impl PcMachine {
     /// A machine about to start `image`.
     pub fn new(image: Image) -> PcMachine {
         PcMachine {
-            state: State::new(&image),
+            state: State::new(&image, Saved::default()),
             budget: DEFAULT_BUDGET,
             image,
         }
@@ -207,6 +211,15 @@ impl Machine for PcMachine {
     }
 
     fn reset(&mut self) {
-        self.state = State::new(&self.image);
+        let saved = std::mem::take(&mut self.state.saved);
+        self.state = State::new(&self.image, saved);
+    }
+
+    fn insert_save(&mut self, bytes: &[u8]) {
+        self.state = State::new(&self.image, Saved::holding(bytes));
+    }
+
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.state.saved.take()
     }
 }

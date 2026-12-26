@@ -1,7 +1,7 @@
 //! The Super Nintendo.
 
 use crate::console::{Console, Core};
-use crate::host::Forgetful;
+use crate::host::Battery;
 use crate::rom;
 use jgenesis_common::frontend::TimingMode;
 use rivet_machine::{Button, Machine, MachineError, Pad};
@@ -16,13 +16,20 @@ impl Core for SuperNintendo {
 
     const SIZE: (u32, u32) = (256, 224);
 
-    fn power_on(rom: Vec<u8>) -> Result<SnesEmulator, MachineError> {
+    // It looks for changes in every 30th frame (`tick` in snes-core/src/api.rs).
+    const SAVE_FRAMES: u32 = 30;
+
+    fn power_on(rom: Vec<u8>, battery: &mut Battery) -> Result<SnesEmulator, MachineError> {
         let config = SnesEmulatorConfig {
             forced_timing_mode: Some(TimingMode::Ntsc),
             ..SnesEmulatorConfig::default()
         };
-        SnesEmulator::create(rom, config, CoprocessorRoms::none(), &mut Forgetful)
+        SnesEmulator::create(rom, config, CoprocessorRoms::none(), battery)
             .map_err(|error| MachineError(format!("cannot load the ROM: {error}")))
+    }
+
+    fn saves(emulator: &SnesEmulator) -> bool {
+        emulator.has_sram()
     }
 
     fn inputs(pads: [Pad; 2]) -> SnesInputs {
@@ -81,5 +88,13 @@ impl Machine for Snes {
 
     fn reset(&mut self) {
         self.0.reset();
+    }
+
+    fn insert_save(&mut self, bytes: &[u8]) {
+        self.0.insert_save(bytes);
+    }
+
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.0.take_save()
     }
 }

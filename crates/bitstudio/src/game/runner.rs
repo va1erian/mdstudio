@@ -2,12 +2,12 @@
 //! commands, frames at 60 a second, sound, pads, log and pictures.
 
 use super::debug::{DebugCommand, Snapshot};
-use super::session::Command;
+use super::session::{Command, Options};
 use super::shared::{Frame, Shared, Signal};
 use crate::jobs::panic_message;
 use rivet_machine::audio::Audio;
-use rivet_machine::encode_png;
 use rivet_machine::pace::Pacer;
+use rivet_machine::{SaveFile, encode_png};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
@@ -58,6 +58,10 @@ pub(super) trait Engine {
     fn take_log(&mut self) -> Vec<String>;
     /// Moves out the sound made.
     fn take_audio(&mut self, out: &mut Vec<[f32; 2]>);
+    /// Starts the program again, with what it saved before.
+    fn insert_save(&mut self, bytes: &[u8]);
+    /// Moves out what the program saved, if that changed.
+    fn take_save(&mut self) -> Option<Vec<u8>>;
 }
 
 /// Runs `work`, reporting a panic of the machine as a failure of the game.
@@ -72,6 +76,7 @@ pub(super) fn contained(notify: &dyn Fn(Signal), work: impl FnOnce()) {
 pub(super) struct Runner<'a> {
     engine: &'a mut dyn Engine,
     sound: Option<Audio>,
+    saves: Option<SaveFile>,
     shared: Arc<Shared>,
     notify: &'a dyn Fn(Signal),
     frames: u64,
@@ -80,13 +85,18 @@ pub(super) struct Runner<'a> {
 impl<'a> Runner<'a> {
     pub(super) fn new(
         engine: &'a mut dyn Engine,
-        sound: bool,
+        options: Options,
         shared: Arc<Shared>,
         notify: &'a dyn Fn(Signal),
     ) -> Runner<'a> {
+        let saves = options.saves.map(SaveFile::at);
+        if let Some(bytes) = saves.as_ref().and_then(SaveFile::read) {
+            engine.insert_save(&bytes);
+        }
         Runner {
             engine,
-            sound: sound.then(Audio::open).flatten(),
+            sound: options.sound.then(Audio::open).flatten(),
+            saves,
             shared,
             notify,
             frames: 0,
@@ -95,6 +105,15 @@ impl<'a> Runner<'a> {
 
     /// Obeys `orders` and runs frames until the channel is closed.
     pub(super) fn run(mut self, orders: &Receiver<Order>) {
+        self.play(orders);
+        // Some machines hand over the last of what was saved only now.
+        self.engine.reset();
+        let saved = self.engine.take_save();
+        let kept = self.saves.as_mut().map(|saves| saves.finish(saved));
+        self.tell_unsaved(kept);
+    }
+
+    fn play(&mut self, orders: &Receiver<Order>) {
         let mut pacer = Pacer::new(Instant::now());
         let mut samples = Vec::new();
         let mut measured = (Instant::now(), 0_u64);
@@ -171,6 +190,7 @@ impl<'a> Runner<'a> {
         if self.shared.put_log(self.engine.take_log()) {
             (self.notify)(Signal::Log);
         }
+        self.keep_save();
         match &ran {
             Ran::Frame => {
                 self.frames += 1;
@@ -186,6 +206,20 @@ impl<'a> Runner<'a> {
             Ran::Stopped | Ran::Interrupted => {}
         }
         ran
+    }
+
+    fn keep_save(&mut self) {
+        let saved = self.engine.take_save();
+        let kept = self.saves.as_mut().map(|saves| saves.keep(saved));
+        self.tell_unsaved(kept);
+    }
+
+    fn tell_unsaved(&self, kept: Option<Result<(), String>>) {
+        if let Some(Err(problem)) = kept
+            && self.shared.put_log(vec![problem])
+        {
+            (self.notify)(Signal::Log);
+        }
     }
 
     fn publish(&self) {

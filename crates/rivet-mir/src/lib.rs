@@ -18,4 +18,4 @@ pub mod score;
 mod target;
 
 pub use program::*;
-pub use target::Target;
+pub use target::{SAVE_BYTES, Target};

@@ -7,6 +7,7 @@ mod image;
 pub mod keys;
 pub mod pace;
 mod pad;
+mod saved;
 pub mod script;
 mod wav;
 #[cfg(feature = "window")]
@@ -14,6 +15,7 @@ pub mod window;
 
 pub use image::{encode_png, picture_png};
 pub use pad::{Button, Pad};
+pub use saved::SaveFile;
 pub use wav::wav_bytes;
 
 /// The sample rate of [`Machine::take_audio`].
@@ -56,6 +58,17 @@ pub trait Machine: Send {
         Vec::new()
     }
 
-    /// Starts the program again from power on.
+    /// Starts the program again from power on. What it saved stays, and
+    /// [`Machine::take_save`] then has the last of it.
     fn reset(&mut self);
+
+    /// Puts saved bytes into the machine and starts the program again. Bytes that
+    /// are not of the size of its memory count as none.
+    fn insert_save(&mut self, _bytes: &[u8]) {}
+
+    /// The memory with what the program saved, if it changed since the last call.
+    /// A console may take half a second to hand it over; a reset makes it.
+    fn take_save(&mut self) -> Option<Vec<u8>> {
+        None
+    }
 }

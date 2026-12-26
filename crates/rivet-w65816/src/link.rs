@@ -20,7 +20,10 @@ const BANKS: u32 = 64;
 /// Files below 64 KiB are taken for LoROM; this leaves a margin.
 const MIN_SIZE: usize = 0x2_0000;
 
-const PARTS: [&str; 10] = [
+/// The save memory in KiB, whose logarithm the header has.
+const SAVE_KIB: usize = rivet_mir::SAVE_BYTES / 1024;
+
+const PARTS: [&str; 11] = [
     include_str!("runtime/vars.s"),
     include_str!("runtime/boot.s"),
     include_str!("runtime/frame.s"),
@@ -31,6 +34,7 @@ const PARTS: [&str; 10] = [
     include_str!("runtime/lines.s"),
     include_str!("runtime/sprite.s"),
     include_str!("runtime/apu.s"),
+    include_str!("runtime/save.s"),
 ];
 
 /// A function to place.
@@ -43,15 +47,26 @@ pub(crate) struct Function {
     pub callers: Vec<usize>,
 }
 
+/// The parts of the runtime that only some programs need.
+#[derive(Clone, Copy)]
+pub(crate) struct Needs {
+    /// Lines of the picture with values of their own.
+    pub lines: bool,
+    /// Save memory.
+    pub saves: bool,
+}
+
 /// The runtime without its parts between `; if lines` and `; end if`, unless
-/// the program has such lines, and else without those for `; if no lines`.
-fn select(text: &str, lines: bool) -> String {
+/// the program has such lines, and else without those for `; if no lines`. The
+/// same for `; if saves`.
+fn select(text: &str, needs: Needs) -> String {
     let mut keep = true;
     let mut out = String::new();
     for line in text.lines() {
         match line {
-            "; if lines" => keep = lines,
-            "; if no lines" => keep = !lines,
+            "; if lines" => keep = needs.lines,
+            "; if no lines" => keep = !needs.lines,
+            "; if saves" => keep = needs.saves,
             "; end if" => keep = true,
             _ if keep => {
                 out.push_str(line);
@@ -63,10 +78,10 @@ fn select(text: &str, lines: bool) -> String {
     out
 }
 
-fn runtime(prelude: &str, init: &str, lines: bool) -> String {
+fn runtime(prelude: &str, init: &str, needs: Needs) -> String {
     let mut out = format!("{prelude}\n.org ${RUNTIME:06X}\n");
     for part in PARTS {
-        out.push_str(&select(part, lines));
+        out.push_str(&select(part, needs));
     }
     out.push_str(include_str!("runtime/math.s"));
     out.push_str(&math::products());
@@ -133,15 +148,15 @@ pub(crate) struct Linked {
 }
 
 /// Assembles the whole ROM: the program, its data and the runtime, with what
-/// single `lines` need if the program has them.
+/// the program `needs` of it.
 pub(crate) fn link(
     prelude: &str,
     init: &str,
     mut functions: Vec<Function>,
     data: Vec<Block>,
-    lines: bool,
+    needs: Needs,
 ) -> Result<Linked, BuildError> {
-    let runtime = runtime(prelude, init, lines);
+    let runtime = runtime(prelude, init, needs);
     let library = measure(&runtime)?;
     let mut space = Space::new(library)?;
     let mut at = Vec::with_capacity(functions.len());
@@ -190,8 +205,9 @@ pub(crate) fn link(
     Ok(Linked { code, rom })
 }
 
-/// The ROM image with its header, vectors and checksum.
-pub(crate) fn image(code: &Output, title: &str) -> Result<Vec<u8>, BuildError> {
+/// The ROM image with its header, vectors and checksum, for a cartridge that `saves`
+/// or not.
+pub(crate) fn image(code: &Output, title: &str, saves: bool) -> Result<Vec<u8>, BuildError> {
     let end = code
         .segments
         .iter()
@@ -204,7 +220,7 @@ pub(crate) fn image(code: &Output, title: &str) -> Result<Vec<u8>, BuildError> {
         let at = (at - ROM_BASE) as usize;
         rom[at..at + bytes.len()].copy_from_slice(bytes);
     }
-    header(&mut rom, title);
+    header(&mut rom, title, saves);
     for (offset, symbol) in [
         (0xFFE4, "crash_entry"), // COP
         (0xFFE6, "crash_entry"), // BRK
@@ -228,7 +244,7 @@ pub(crate) fn image(code: &Output, title: &str) -> Result<Vec<u8>, BuildError> {
 }
 
 /// The cartridge header at `$FFC0` (fullsnes, "SNES Cartridge ROM Header").
-fn header(rom: &mut [u8], title: &str) {
+fn header(rom: &mut [u8], title: &str, saves: bool) {
     let mut name = [b' '; 21];
     let printable = title
         .chars()
@@ -238,9 +254,13 @@ fn header(rom: &mut [u8], title: &str) {
     }
     rom[0xFFC0..0xFFD5].copy_from_slice(&name);
     rom[0xFFD5] = 0x31; // HiROM, FastROM
-    rom[0xFFD6] = 0x00; // ROM only
+    rom[0xFFD6] = if saves { 0x02 } else { 0x00 }; // ROM, RAM and battery, or ROM only
     rom[0xFFD7] = (rom.len() / 1024).trailing_zeros() as u8;
-    rom[0xFFD8] = 0x00; // no SRAM
+    rom[0xFFD8] = if saves {
+        SAVE_KIB.trailing_zeros() as u8
+    } else {
+        0x00
+    };
     rom[0xFFD9] = 0x01; // North America: NTSC
     rom[0xFFDA] = 0x00;
     rom[0xFFDB] = 0x00;

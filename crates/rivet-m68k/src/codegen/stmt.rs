@@ -27,6 +27,8 @@ fn routine(op: HalOp) -> Option<&'static str> {
         HalOp::ShowCanvas => "hal_show_canvas",
         HalOp::CanvasLeft => "hal_canvas_left",
         HalOp::Lines => "hal_lines",
+        HalOp::ReadSave => "hal_read_save",
+        HalOp::WriteSave => "hal_write_save",
         // `rom::build` refuses programs with the other two.
         HalOp::Log | HalOp::Effect | HalOp::Song => return None,
     })
