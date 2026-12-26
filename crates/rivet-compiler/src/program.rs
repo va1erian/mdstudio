@@ -22,7 +22,6 @@ use crate::trees::Trees;
 use crate::types::Type;
 use crate::{Files, Options, Source, assets, collect, copies, debug, inline, prune, sound, things};
 
-
 /// ROM tables are at most 32 KiB, so that every machine can index them.
 pub const MAX_TABLE_BYTES: usize = 32 * 1024;
 

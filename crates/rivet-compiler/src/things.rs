@@ -9,9 +9,9 @@ use rivet_assets::{Life, Map, Thing};
 use rivet_mir::{CmpOp, Expr as Mir, Func, LocalId, Stmt, TableId, Ty};
 use rivet_syntax::ast::{Expr, ExprKind, File, Function, Item, Name};
 
-use crate::program::MAX_TABLE_BYTES;
 use crate::context::{Checked, Context, Symbol};
 use crate::lower::Lowerer;
+use crate::program::MAX_TABLE_BYTES;
 use crate::types::Type;
 use crate::{Files, PRELUDE_FILE, declared, fold};
 

@@ -51,13 +51,17 @@ fn a_constant_on_the_right_decides_and_and_or() {
         for test in ["x && target.pc", "t[i] && target.pc", "target.pc && x"] {
             assert!(!holds(&compiled(test, target), 12345), "{test}");
         }
-        let program = compiled("x || !target.pc", target);
-        assert!(!format!("{:?}", program.funcs).contains("Logic("));
+        // As if the program had said so itself.
+        let start = |test| format!("{:?}", compiled(test, target).funcs.last());
+        assert_eq!(start("x || !target.pc"), start("true"));
     }
     // The PC still checks the index, so there the array is still read.
-    let program = compiled("t[i] && target.md", Target::Pc);
+    let program = compiled("t[i] && target.megadrive", Target::Pc);
     assert!(format!("{:?}", program.funcs).contains("Elem("));
-    assert!(!holds(&compiled("x && target.md", Target::Pc), 12345));
+    assert!(!holds(
+        &compiled("x && target.megadrive", Target::Pc),
+        12345
+    ));
 }
 
 /// A chain of `length` calls, with the callers first or the callees first.
@@ -106,7 +110,7 @@ fn a_pool_that_is_too_large_is_reported_where_it_crossed_the_limit() {
     assert_eq!(problems.len(), 1, "{problems:?}");
     let span = problems[0].span;
     assert_eq!(span.file, 1);
-    // 32 KiB of steps hold 32 of these sounds.
+    // 32 KiB hold the step before the first sound and those of 31 sounds.
     let name = &sounds[span.start as usize..span.end as usize];
-    assert_eq!(name, "S32", "{problems:?}");
+    assert_eq!(name, "S31", "{problems:?}");
 }

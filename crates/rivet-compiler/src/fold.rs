@@ -120,8 +120,8 @@ pub fn logic(op: LogicOp, a: Expr, b: Expr) -> Expr {
 /// there `a` stays if it reads an array.
 pub fn decided(op: LogicOp, a: &Expr, b: &Expr, target: Target) -> Option<bool> {
     let decides = i32::from(op == LogicOp::Or);
-    let checked = target == Target::Pc
-        && any(a, &mut |e| matches!(e, Expr::Elem(..) | Expr::Table(..)));
+    let checked =
+        target == Target::Pc && any(a, &mut |e| matches!(e, Expr::Elem(..) | Expr::Table(..)));
     (constant(b) == Some(decides) && !checked).then_some(decides == 1)
 }
 

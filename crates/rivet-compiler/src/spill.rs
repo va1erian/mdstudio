@@ -54,7 +54,10 @@ impl Spill {
 
     /// The first table of the pool that ends with the table `id`, or `id` itself.
     pub fn first_of(&self, id: usize) -> usize {
-        let pool = self.pools().into_iter().find(|t| t[TABLES - 1].index() == id);
+        let pool = self
+            .pools()
+            .into_iter()
+            .find(|t| t[TABLES - 1].index() == id);
         pool.map_or(id, |tables| tables[0].index())
     }
 
