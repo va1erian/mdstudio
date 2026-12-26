@@ -221,6 +221,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         more_cells: TableId(6),
         far_texts: [TableId(7), TableId(8), TableId(9), TableId(10)],
         spill: Spill::NONE,
+        steps: TableId(11),
     };
     let mut cx = Context {
         target: options.target,
@@ -265,6 +266,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         ("__FAR_TEXT_1", Ty::U8, Type::U8, vec![0]),
         ("__FAR_TEXT_2", Ty::U8, Type::U8, vec![0]),
         ("__FAR_TEXT_3", Ty::U8, Type::U8, vec![0]),
+        ("__STEPS", Ty::U8, Type::U8, vec![0]),
     ];
     for (name, ty, language_type, empty) in pools {
         let id = cx.table(name.into(), ty, empty);
@@ -421,6 +423,7 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
                     1 => "the maps",
                     2 => "the sounds",
                     4 => "the gradients and waves",
+                    _ if table.name == "__STEPS" => "the sounds",
                     _ => &table.name,
                 })
             });

@@ -14,6 +14,7 @@ use crate::groups::{self, Groups};
 use crate::letters::{self, Extent};
 use crate::palette::{self, Need, PALETTES, Packing};
 use crate::sheet::{Indexed, PALETTE_COLORS, SCREEN_COLORS};
+use crate::stage_set::Stages;
 use crate::{AssetError, Picture};
 
 /// The most sprite images, and the most frames of one image.
@@ -257,32 +258,34 @@ impl Packer {
         self.stages.len().max(1)
     }
 
-    /// The stages in which `named` finds a sheet, one bit each.
-    fn stages_with(&self, named: impl Fn(&Stage) -> bool) -> u32 {
+    /// The stages in which `named` finds a sheet; all of them if none does.
+    fn stages_with(&self, named: impl Fn(&Stage) -> bool) -> Stages {
         let stages = self.stages.iter().enumerate();
         let found = stages.filter(|(_, stage)| named(stage));
-        match found.fold(0, |bits, (i, _)| bits | 1 << i) {
-            0 => self.all_stages(),
-            bits => bits,
+        let found = found.fold(Stages::NONE, |set, (i, _)| set | Stages::one(i));
+        if found.is_empty() {
+            self.all_stages()
+        } else {
+            found
         }
     }
 
-    fn all_stages(&self) -> u32 {
-        u32::MAX >> (32 - self.stage_count())
+    fn all_stages(&self) -> Stages {
+        Stages::first(self.stage_count())
     }
 
-    fn stages_of_tiles(&self, sheet: usize) -> u32 {
+    fn stages_of_tiles(&self, sheet: usize) -> Stages {
         self.stages_with(|stage| stage.tiles.contains(&TileSetId(sheet)))
     }
 
-    fn stages_of_sprite(&self, sheet: usize) -> u32 {
+    fn stages_of_sprite(&self, sheet: usize) -> Stages {
         self.stages_with(|stage| stage.sprites.iter().any(|id| usize::from(id.0) == sheet))
     }
 
     /// Shares the palettes between the groups of the tile sheets, then the
     /// sprite sheets, then the canvas.
     fn palettes(&self) -> Result<Packing, AssetError> {
-        let mut sets: Vec<(&str, u32, Vec<u16>)> = Vec::new();
+        let mut sets: Vec<(&str, Stages, Vec<u16>)> = Vec::new();
         for (i, sheet) in self.tile_sheets.iter().enumerate() {
             for group in &sheet.groups.colors {
                 let colors = group
@@ -308,17 +311,20 @@ impl Packer {
         palette::pack(&needs, self.stage_count()).ok_or_else(|| self.too_many_palettes(&sets))
     }
 
-    fn too_many_palettes(&self, sets: &[(&str, u32, Vec<u16>)]) -> AssetError {
+    fn too_many_palettes(&self, sets: &[(&str, Stages, Vec<u16>)]) -> AssetError {
         // The first stage that is too much by itself, if there is one.
         let alone = |stage: &usize| {
-            let there = sets.iter().filter(|set| set.1 >> stage & 1 == 1);
+            let there = sets.iter().filter(|set| set.1.contains(*stage));
             let needs: Vec<Need> = there
-                .map(|(_, _, colors)| Need { colors, stages: 1 })
+                .map(|(_, _, colors)| Need {
+                    colors,
+                    stages: Stages::one(0),
+                })
                 .collect();
             palette::pack(&needs, 1).is_none()
         };
         let stage = (0..self.stages.len()).find(alone);
-        let shown = |set: &&(&str, u32, Vec<u16>)| stage.is_none_or(|s| set.1 >> s & 1 == 1);
+        let shown = |set: &&(&str, Stages, Vec<u16>)| stage.is_none_or(|s| set.1.contains(s));
         let list: Vec<String> = sets
             .iter()
             .filter(shown)

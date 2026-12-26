@@ -103,6 +103,8 @@ pub struct Pools {
     pub notes: TableId,
     pub cells: TableId,
     pub more_cells: TableId,
+    /// The steps of the tracks, a byte each.
+    pub steps: TableId,
     /// All tables of the places of blocks, the blocks and the cells.
     pub spill: crate::spill::Spill,
     /// Where the lines of gradients and waves are; see `raster.rs`.
