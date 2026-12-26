@@ -13,6 +13,8 @@ mod pictures;
 mod saves;
 #[path = "emberfall/tops.rs"]
 mod tops;
+#[path = "emberfall/world.rs"]
+mod world;
 
 use bot::Bot;
 use rivet_machine::{Button, Machine, Pad};
@@ -27,6 +29,11 @@ fn main_file() -> String {
 /// The game with another `src/main.rv`.
 fn game(target: Target, main: String) -> Box<dyn Machine> {
     let unsaved = Unsaved::from([("src/main.rv".to_owned(), main.into_bytes())]);
+    built(target, unsaved)
+}
+
+/// The game with some files other than those on disk.
+fn built(target: Target, unsaved: Unsaved) -> Box<dyn Machine> {
     let project = Project::open(ROOT).expect("a manifest");
     let program = project.check(target, &unsaved).expect("it compiles");
     let game = Game::build(&program).expect("it builds");
@@ -71,6 +78,33 @@ fn chapter(opening: &str) -> Bot {
         fn first_opening() {{"
     );
     probed(main_file().replace("fn opening() {", &opening))
+}
+
+/// The design has 160 flags, more than the game has yet.
+#[test]
+fn the_probe_logs_as_many_flags_as_there_are() {
+    let actions = std::fs::read_to_string(format!("{ROOT}/src/actions.rv")).expect("the game");
+    let more = actions.replace("let FLAGS: u16 = 48;", "let FLAGS: u16 = 160;");
+    assert_ne!(more, actions);
+    let opening = "fn opening() {
+            party.size = 2;
+            ready(0);
+            ready(1);
+            for i in 0..flags.len() { flags[i] = i % 7 == 0 || i == 159; }
+            enter_area(Area::Village, 21, 17, Dir::Up);
+            lights_on();
+        }
+        fn first_opening() {";
+    let main = main_file().replace("fn opening() {", opening) + include_str!("emberfall/probe.rv");
+    let unsaved = Unsaved::from([
+        ("src/main.rv".to_owned(), main.into_bytes()),
+        ("src/actions.rv".to_owned(), more.into_bytes()),
+    ]);
+    let mut bot = Bot::new(built(Target::Pc, unsaved), 1000);
+    bot.go_on();
+    for flag in 0..160 {
+        assert_eq!(bot.has(flag), flag % 7 == 0 || flag == 159, "flag {flag}");
+    }
 }
 
 /// From the dice over the bandits' camp in the mountains to the king.
@@ -207,6 +241,12 @@ fn fights(target: Target) {
         machine.step([Pad(0); 2]).expect("it runs");
     }
     assert!(is_dark(machine.as_ref()), "{}: a loss", target.title());
+}
+
+/// The bot's runs through the story neither draw nor play, so this hears the PC.
+#[test]
+fn it_starts_on_the_pc() {
+    starts(Target::Pc);
 }
 
 #[test]
