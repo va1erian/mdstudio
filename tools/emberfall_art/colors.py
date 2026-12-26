@@ -101,4 +101,6 @@ COLORS = {
     "k1": (40, 70, 146),
     "k2": (60, 140, 208),
     "k3": (140, 216, 240),
+    # The carpet of the castle: `wine` is brown on a Mega Drive.
+    "claret": (134, 24, 50),
 }

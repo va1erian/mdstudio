@@ -19,6 +19,7 @@ import depths  # noqa: E402
 import giants  # noqa: E402
 import grotto  # noqa: E402
 import ground  # noqa: E402
+import keep  # noqa: E402
 import land  # noqa: E402
 import logo  # noqa: E402
 import night  # noqa: E402
@@ -34,8 +35,8 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, SAMPLES, SCENE, SCENE_SQUASH,
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
-MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS}
-FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES,
+MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS}
+FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "world_ground": functools.partial(ground.land, "world")}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
