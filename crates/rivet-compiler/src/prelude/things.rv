@@ -92,10 +92,13 @@ fn __things_look(x: i16, y: i16) {
     __eye_open = true;
     __eye_x = x;
     __eye_y = y;
+    // First those of the place before go, so that there is room for the new ones.
+    if jumped {
+        for slot in 0..__ENTITIES { __check_slot(slot); }
+    }
     __slide(x - __margin, x + screen.width + __margin);
     if jumped {
         for i in __near_thing..__far_thing { __check_thing(i); }
-        for slot in 0..__ENTITIES { __check_slot(slot); }
         __swept_y = y;
         __sweep = 0;
         return;

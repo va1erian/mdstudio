@@ -7,8 +7,9 @@ use rivet_assets::{Life, Thing};
 use rivet_syntax::ast::{Binary, Expr, ExprKind, File, Function, Item, Unary};
 
 /// How many steps finding out one number may take, as constants may name each
-/// other in circles.
-const STEPS: u32 = 2000;
+/// other in circles. Each may take a call of its own, and a window's thread has a
+/// stack of 1 MB on Windows.
+const STEPS: u32 = 400;
 
 /// A value that a kind takes from the map.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -330,6 +331,19 @@ mod tests {
         assert_eq!(catalog.sprite(&car).unwrap().path, "car.png");
         car.set_value("n", Some("2"));
         assert_eq!(catalog.sprite(&car), None);
+    }
+
+    #[test]
+    fn a_circle_of_constants_needs_little_stack() {
+        let circle = || {
+            let catalog = catalog(
+                r#"let A = -B; let B = A + 1; let F = image("f.png", 8, 8);
+                thing a(x: i16, y: i16) draw(F, A) {}"#,
+            );
+            assert_eq!(catalog.sprite(&Thing::new("a", 0, 0)), None);
+        };
+        let small = std::thread::Builder::new().stack_size(256 * 1024);
+        small.spawn(circle).unwrap().join().unwrap();
     }
 
     #[test]

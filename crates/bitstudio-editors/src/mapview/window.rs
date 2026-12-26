@@ -198,6 +198,7 @@ impl App for MapWindow {
                 }
             }
             MapWindowMsg::Close => {
+                self.view.finish_typing(ui);
                 if self.view.has_unsaved_changes() {
                     let message = format!("{} has unsaved changes.", self.name);
                     self.ask(ui, Question::Unsaved, "Save changes?", &message);

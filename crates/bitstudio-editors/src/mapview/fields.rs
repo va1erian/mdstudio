@@ -8,6 +8,7 @@ use xui_core::arrange::{
     Align, Handle, Layout, LayoutExt, button, column, combo_box, edit, label, list, number_field,
     row, separator, spacer,
 };
+use xui_core::backend::WidgetId;
 use xui_core::widget::{ComboBox, Edit, Fill, HasText, Label, ListView, Lucide, NumberField};
 
 use super::layout::{Lift, on};
@@ -204,6 +205,8 @@ impl<M: 'static> MapView<M> {
                     set_value(state, index, &field.text());
                 }
             }
+            // The other tools do not show which thing is chosen.
+            ThingMsg::Delete if !state.editor.tool.is_for_level() => {}
             ThingMsg::Delete => {
                 state.finish_drag();
                 state.level.placing.remove(&mut state.editor.document);
@@ -278,7 +281,16 @@ impl<M: 'static> MapView<M> {
         let kind = state.level.kind_of(state.target()?)?;
         kind.values.get(index)?;
         let (_, field) = self.handles.things.values.get(index)?;
-        let bounds = self.in_panel(ui, field.try_get()?.id())?;
+        self.middle(ui, field.try_get()?.id())
+    }
+
+    /// Where on the window the middle of the field with a thing's x is.
+    pub fn place_point(&self, ui: &Ui<M>) -> Option<(i32, i32)> {
+        self.middle(ui, self.handles.things.x.try_get()?.id())
+    }
+
+    fn middle(&self, ui: &Ui<M>, id: WidgetId) -> Option<(i32, i32)> {
+        let bounds = self.in_panel(ui, id)?;
         Some((
             (bounds.left + bounds.right) / 2,
             (bounds.top + bounds.bottom) / 2,

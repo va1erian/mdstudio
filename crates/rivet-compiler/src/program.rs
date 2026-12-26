@@ -393,12 +393,14 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
 fn explain(funcs: &[Func], cycle: &[FuncId], step: FuncId) -> (FuncId, String, &'static str) {
     let ring = &cycle[..cycle.len() - 1];
     let name = |id: &FuncId| funcs[id.index()].name.as_str();
-    // Those after the one at `at`, without the library's own.
+    // Those after the one at `at`, without the library's own. A program may use
+    // such names too, and is shown all of them if nothing else is left.
     let after = |at: usize| -> Vec<FuncId> {
-        let ring = ring.iter().cycle().skip(at + 1).take(ring.len() - 1);
-        ring.filter(|id| !name(id).starts_with("__"))
-            .copied()
-            .collect()
+        let all = ring.iter().cycle().skip(at + 1).take(ring.len() - 1);
+        let all: Vec<FuncId> = all.copied().collect();
+        let own = all.iter().filter(|id| !name(id).starts_with("__"));
+        let own: Vec<FuncId> = own.copied().collect();
+        if own.is_empty() { all } else { own }
     };
     let path = |ids: &[FuncId]| ids.iter().map(name).collect::<Vec<_>>().join(" calls ");
     // A circle through a frame begins at the system that waits.

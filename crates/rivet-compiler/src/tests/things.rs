@@ -212,6 +212,20 @@ fn full_levels_wait_for_room() {
 }
 
 #[test]
+fn a_jump_makes_room_before_it_needs_it() {
+    // There are 16 entities, and 12 things at each end of the level.
+    let source = format!(
+        "{FOE} on start {{
+            things.open(L); things.look(0, 0); log(count());
+            things.look(2000, 0); log(count());
+        }}"
+    )
+    .replace("log(n as i32);", "");
+    let things = "thing foe 9 9\n".repeat(12) + &"thing foe 2009 9\n".repeat(12);
+    assert_eq!(logs(&things, &source, 0), [12, 12]);
+}
+
+#[test]
 fn a_thing_is_a_function_too() {
     let source = format!("{FOE} on start {{ foe(1, 2, 3); stay(5000, 0); log(count()); }}");
     assert_eq!(logs("", &source, 0), [3, 1]);
@@ -283,6 +297,12 @@ fn things_do_not_open_levels() {
         "thing a(x: i16, y: i16) { wait(1); } system s { things.look(1, 1); } on start { things.open(L); }",
     );
     assert_eq!(found, ["a system cannot wait: s calls a calls wait"]);
+    // A name like those of the library is no trouble.
+    let found = problems(
+        "thing __a 1 1\n",
+        "thing __a(x: i16, y: i16) { things.open(L); } on start { things.open(L); }",
+    );
+    assert!(found[0].contains("__a calls __things_open"), "{found:?}");
 }
 
 #[test]

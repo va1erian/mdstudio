@@ -30,6 +30,9 @@ fn a_level_is_written_as_it_was_read() {
     assert_eq!(sign.life, Some(Life::Always));
     assert_eq!(sign.value("what"), Some("\"Go # on\""));
     assert!(robot.values.is_empty());
+    // Its comment is about this one alone.
+    assert_ne!(sign.copy(), *sign);
+    assert_eq!(sign.copy().to_string(), sign.to_string());
     assert_eq!(map.to_text(), LEVEL);
 }
 

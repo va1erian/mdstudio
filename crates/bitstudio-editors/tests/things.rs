@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use bitstudio_editors::map::Tool;
-use bitstudio_editors::{Guide, MapMsg, ThingMsg};
+use bitstudio_editors::{Guide, MapMsg, MapWindowMsg, ThingMsg};
 use common::driver::{Driver, drive, drive_in, saved_map};
 use common::{Scratch, project};
 use rivet_assets::Life;
@@ -61,6 +61,52 @@ fn things_are_placed_moved_copied_and_taken_away() {
     });
     let wanted = ["thing ball 80 64", "thing bell 160 96", "thing ball 248 48"];
     assert_eq!(lines(&scratch.0), wanted);
+}
+
+#[test]
+fn a_click_only_chooses() {
+    let scratch = with_code("choose");
+    let path = scratch.0.join("maps/level.map");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text + "# My bell.\nthing bell 45 46\n").unwrap();
+    drive(&scratch.0, Theme::light(), None, |driver| {
+        driver.send(MapMsg::Tool(Tool::Things));
+        // Off the grid, and the pointer is not quite still.
+        let (x, y) = driver.spot(45, 46);
+        driver.drag(MouseButton::Left, (x, y), (x + 2, y + 1));
+        assert!(!driver.view(|view| view.has_unsaved_changes()));
+        // The list marks a bell now, so that is what comes next.
+        driver.click(driver.spot(120, 96));
+        // One like the first, without its comment.
+        driver.drag(MouseButton::Right, driver.spot(45, 46), driver.spot(45, 46));
+        driver.click(driver.spot(160, 96));
+        // Not shown as chosen with the pencil, it is not deleted.
+        driver.send(MapMsg::Tool(Tool::Pencil));
+        driver.key(Key::DELETE, false);
+        driver.send(MapMsg::Save);
+    });
+    let wanted = ["thing bell 45 46", "thing bell 120 96", "thing bell 160 96"];
+    assert_eq!(lines(&scratch.0), wanted);
+    let text = fs::read_to_string(&path).unwrap();
+    assert_eq!(text.matches("# My bell.").count(), 1);
+}
+
+#[test]
+fn closing_takes_a_number_that_is_being_typed() {
+    let scratch = with_code("closing");
+    drive(&scratch.0, Theme::light(), None, |driver| {
+        driver.send(MapMsg::Tool(Tool::Things));
+        driver.click(driver.spot(80, 48));
+        driver.send(MapMsg::Save);
+        let (x, y) = driver
+            .view(|view| view.place_point(driver.stage.ui()))
+            .unwrap();
+        driver.click((x, y));
+        driver.stage.inject(Event::Char('0'));
+        assert!(!driver.view(|view| view.has_unsaved_changes()));
+        driver.stage.emit(MapWindowMsg::Close);
+        assert!(driver.view(|view| view.has_unsaved_changes()));
+    });
 }
 
 #[test]

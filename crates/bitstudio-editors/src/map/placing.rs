@@ -81,6 +81,7 @@ impl Placing {
     pub fn press(&mut self, document: &mut Document, spot: Spot, hit: Option<usize>) {
         if let Some(index) = hit {
             self.selected = Some(index);
+            self.follow_kind(document.map(), index);
             if let Some(place) = self.place(document.map(), index) {
                 self.drag = Some(((spot.0 - place.0, spot.1 - place.1), place));
             }
@@ -94,6 +95,19 @@ impl Placing {
         }
     }
 
+    /// What is placed next is of the kind of the chosen thing, which is the one
+    /// that the list marks.
+    fn follow_kind(&mut self, map: &Map, index: usize) {
+        if let Some(thing) = map.things.get(index)
+            && self
+                .next
+                .as_ref()
+                .is_none_or(|next| next.kind != thing.kind)
+        {
+            self.next = Some(Thing::new(thing.kind.as_str(), 0, 0));
+        }
+    }
+
     /// Where a click at `spot` places a thing, if that is in the level.
     pub fn landing(&self, map: &Map, spot: Spot) -> Option<Spot> {
         (inside(map, spot) == spot).then(|| snapped(map, spot))
@@ -102,9 +116,19 @@ impl Placing {
     /// The pointer moved to `spot` with the button down.
     pub fn drag_to(&mut self, map: &Map, spot: Spot) {
         if let Some((grab, to)) = &mut self.drag {
+            // A click is not quite still, and moves nothing.
+            let place = self.selected.and_then(|index| map.things.get(index));
+            let Some((x, y)) = place.map(|thing| (i32::from(thing.x), i32::from(thing.y))) else {
+                return;
+            };
+            let moved = (spot.0 - grab.0 - x, spot.1 - grab.1 - y);
+            let half = i32::from(map.snap) / 2;
+            if moved.0.abs().max(moved.1.abs()) <= half {
+                *to = (x, y);
+                return;
+            }
             // Onto the middle of the grid's cells, so that a thing goes where
             // most of it is.
-            let half = i32::from(map.snap) / 2;
             let wanted = (spot.0 - grab.0 + half, spot.1 - grab.1 + half);
             *to = snapped(map, inside(map, wanted));
         }
@@ -124,7 +148,7 @@ impl Placing {
 
     /// Takes the kind and the values of a thing for the next one.
     pub fn pick(&mut self, map: &Map, index: usize) {
-        self.next = map.things.get(index).cloned();
+        self.next = map.things.get(index).map(Thing::copy);
         self.select(Some(index));
     }
 

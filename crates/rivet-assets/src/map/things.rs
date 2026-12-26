@@ -80,6 +80,15 @@ impl Thing {
         }
     }
 
+    /// Another one like it. The comments stay with the line they were written for.
+    #[must_use]
+    pub fn copy(&self) -> Thing {
+        Thing {
+            note: RowNote::default(),
+            ..self.clone()
+        }
+    }
+
     /// The value called `name`, if it has one of its own.
     pub fn value(&self, name: &str) -> Option<&str> {
         let found = self.values.iter().find(|(known, _)| known == name);
