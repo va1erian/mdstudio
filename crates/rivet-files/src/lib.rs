@@ -18,11 +18,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 /// to exist.
 pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     // Renaming over a link would put a file in its place.
-    let path = if path.is_symlink() {
-        fs::canonicalize(path)?
-    } else {
-        path.to_owned()
-    };
+    let path = followed(path)?;
     let permissions = match fs::metadata(&path) {
         Ok(data) => Some(data.permissions()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
@@ -40,6 +36,22 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&temporary);
     }
     written
+}
+
+/// Where `path` leads through links, whether or not there is a file at the end.
+fn followed(path: &Path) -> io::Result<PathBuf> {
+    let mut path = path.to_owned();
+    // As many as Linux follows; more is taken for a circle.
+    for _ in 0..40 {
+        if !path.is_symlink() {
+            return Ok(path);
+        }
+        let to = fs::read_link(&path)?;
+        path = path
+            .parent()
+            .map_or_else(|| to.clone(), |from| from.join(&to));
+    }
+    Err(io::Error::other("too many links"))
 }
 
 /// A new, empty file in the folder of `path`, under a name of its own.
@@ -145,6 +157,15 @@ mod tests {
             fs::metadata(&file).unwrap().permissions().mode() & 0o777,
             0o751
         );
+        // A link to a file that is not there yet makes it, as writing to it would.
+        let (ahead, later) = (root.join("ahead"), root.join("later"));
+        symlink("later", &ahead).unwrap();
+        replace(&ahead, b"made").unwrap();
+        assert!(ahead.is_symlink());
+        assert_eq!(fs::read(&later).unwrap(), b"made");
+        let circle = root.join("circle");
+        symlink("circle", &circle).unwrap();
+        assert!(replace(&circle, b"x").is_err());
         fs::remove_dir_all(&root).unwrap();
     }
 }
