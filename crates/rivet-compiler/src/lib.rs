@@ -25,6 +25,7 @@ mod prune;
 mod raster;
 pub mod settings;
 mod sound;
+mod spill;
 mod structs;
 mod things;
 mod trees;
