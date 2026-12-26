@@ -18,6 +18,16 @@ fn farmer() {
     }
 }
 
+// He has been to the inn, where one of the crystals is.
+fn doubter() {
+    if is(Flag::MetKeeper) {
+        talk("Anton", "Saltmere has one of those crystals, too? In the inn, like ours? So they float, they glitter, and they like beds.");
+    } else {
+        talk("Anton", "Have you seen the crystal in Hilde's inn? It floats! I put my hand below it. Nothing. I put my hand above it. Nothing. Then it glittered at me.");
+        talk("Anton", "There are more of them out there, and nobody knows who made them. Hilde hangs her towels on hers. Weird things. The crystals, I mean.");
+    }
+}
+
 fn market_woman() {
     if is(Flag::FlameBack) {
         talk("Greta", "Baked apples! The first ones for a year! I ate them. All of them.");

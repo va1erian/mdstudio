@@ -1,7 +1,7 @@
 //! Instruments: what is declared, chosen and carried.
 
 use super::*;
-use rivet_mir::instruments::{FmInstrument, NoteRange};
+use rivet_mir::instruments::{NoteRange, Timbre};
 
 const PLUCK: &str = "instrument PLUCK {
     decay: 2, note: \"C2\",
@@ -44,18 +44,18 @@ fn a_program_carries_what_it_plays() {
     let source = playing(PLUCK, "instrument: piano, notes: \"C4 PLUCK . PLUCK A4\"");
     for target in Target::ALL {
         let assets = built(&source, target).expect("it compiles").assets;
-        let [FmInstrument::Patch(pluck), FmInstrument::Patch(_)] = &assets.instruments[..] else {
+        let [Timbre::Patch(pluck), Timbre::Patch(_)] = &assets.instruments[..] else {
             panic!("{:?}", assets.instruments)
         };
         assert_eq!((pluck.algorithm, pluck.feedback), (4, 3));
         let [bends, falls, doubled, plain] = pluck.operators;
         assert_eq!((bends.level, falls.decay, falls.detune), (20, 9, -3));
         assert_eq!((doubled.multiple, plain.multiple, plain.attack), (2, 1, 31));
-        // Only recordings need to know at which notes.
+        // The consoles keep recordings only as good as these notes need.
         let played = NoteRange::of(60 * 16).with(69 * 16);
         let ranges = match target {
-            Target::Snes => vec![Some(NoteRange::of(36 * 16)), Some(played)],
-            _ => Vec::new(),
+            Target::Pc => Vec::new(),
+            _ => vec![Some(NoteRange::of(36 * 16)), Some(played)],
         };
         assert_eq!(assets.ranges, ranges);
     }
@@ -98,7 +98,7 @@ fn tracks_have_the_last_word() {
 fn a_program_may_use_the_librarys_names() {
     let mine = "instrument piano { fm { noise: true } }";
     let program = program_of(&playing(mine, "instrument: piano, notes: \"C4\""));
-    assert_eq!(program.assets.instruments, [FmInstrument::Noise]);
+    assert_eq!(program.assets.instruments, [Timbre::Noise]);
     problem(&format!("{mine} {mine}"), "already declared");
 }
 
@@ -113,11 +113,11 @@ fn mistakes_are_named() {
     problem(&play("notes: \"C4 kazoo\""), "kazoo");
     problem(&play("notes: \"C4 piano\""), "piano");
     for (inside, message) in [
-        ("", "needs an `fm` part"),
+        ("", "needs an `fm` or"),
         ("loud: 3,", "no setting `loud`"),
         ("note: 3, fm { noise: true }", "one note"),
-        ("wave { waves: \"99\" }", "one `fm` part"),
-        ("fm { noise: true } fm { noise: true }", "one `fm` part"),
+        ("wave { waves: \"99\" }", "one part, `fm`"),
+        ("fm { noise: true } fm { noise: true }", "one part, `fm`"),
         ("fm { algorithm: 8 }", "7"),
         ("fm { }", "four `operator` blocks"),
         ("fm { tape { } }", "blocks named `operator`"),

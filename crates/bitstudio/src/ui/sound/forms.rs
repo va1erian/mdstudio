@@ -5,7 +5,6 @@ use super::super::state::Studio;
 use super::super::tab::Tab;
 use bitstudio_sound::text::{Edit, Item, Place, Reach, Splice, renamed};
 use bitstudio_sound::{Book, Question};
-use rivet_compiler::Source;
 use rivet_project::Unsaved;
 
 /// The longest bar and the most bars in a line.
@@ -13,7 +12,7 @@ const MOST: usize = 256;
 
 /// A project with a new name in it.
 struct Renamed {
-    sources: Vec<Source>,
+    book: Book,
     /// The files that are not as they were.
     changed: Vec<String>,
     reach: Reach,
@@ -101,7 +100,7 @@ impl Studio {
             Item::Piece(_) => Item::Piece(new.to_owned()),
             Item::Instrument(_) => Item::Instrument(new.to_owned()),
         };
-        self.set_book(Book::read(&found.sources));
+        self.set_book(found.book);
         if let Some((_, view)) = self.sound_view() {
             view.find(&self.ui, &item);
         }
@@ -122,21 +121,17 @@ impl Studio {
         let project = self.project.as_ref().ok_or("No project is open")?;
         let mut texts = self.open_texts();
         let sources = project.sources(&texts).map_err(|p| p.message)?;
-        Book::read(&sources).can_name(new)?;
+        Book::read(&sources, &project.files(&texts)).can_name(new)?;
         let target = self.target();
         let before = project
             .check(target, &texts)
             .map_err(|_| "The program has a mistake. Correct it first: only then can it be seen that the new name changes nothing else")?;
         for reach in [Reach::Uses, Reach::Words] {
-            let mut found = Renamed {
-                sources: sources.clone(),
-                changed: Vec::new(),
-                reach,
-            };
-            for source in &mut found.sources {
+            let (mut sources, mut changed) = (sources.clone(), Vec::new());
+            for source in &mut sources {
                 let text = renamed(&source.text, item, new, reach);
                 if text != source.text {
-                    found.changed.push(source.name.clone());
+                    changed.push(source.name.clone());
                 }
                 source.text = text;
                 texts.insert(source.name.clone(), source.text.clone().into_bytes());
@@ -145,7 +140,12 @@ impl Studio {
                 .check(target, &texts)
                 .is_ok_and(|after| after == before)
             {
-                return Ok(found);
+                let book = Book::read(&sources, &project.files(&texts));
+                return Ok(Renamed {
+                    book,
+                    changed,
+                    reach,
+                });
             }
         }
         Err(format!(

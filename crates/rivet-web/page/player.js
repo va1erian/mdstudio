@@ -1,7 +1,8 @@
 "use strict";
 // Drives the game: time, keys, fingers, sound and the buttons below it.
 const element = (id) => document.getElementById(id);
-const bytes = (id) => Uint8Array.from(atob(element(id).textContent.trim()), (c) => c.charCodeAt(0));
+const decoded = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const bytes = (id) => decoded(element(id).textContent.trim());
 
 const look = { crt: true, whole: true, ...remembered() };
 let player, screen, clock, sound, context;
@@ -21,6 +22,30 @@ function remember() {
     localStorage.setItem("rivet-look", JSON.stringify(look));
   } catch {
     // Then the choice lasts as long as the page.
+  }
+}
+
+// ---- What the game saves ----
+
+// The pages of one site share its storage, so each game has a name of its own there.
+const saveName = () => `rivet-save:${player.title()}`;
+
+function insertSave() {
+  try {
+    const text = localStorage.getItem(saveName());
+    if (text) player.insert_save(decoded(text));
+  } catch (problem) {
+    console.warn("no saved game:", problem);
+  }
+}
+
+function keepSave() {
+  const saved = player.take_save();
+  if (!saved) return;
+  try {
+    localStorage.setItem(saveName(), btoa(String.fromCharCode(...saved)));
+  } catch (problem) {
+    console.warn("the game is saved only until the page is closed:", problem);
   }
 }
 
@@ -51,6 +76,7 @@ function step() {
   } finally {
     for (const line of player.log()) console.log(line);
   }
+  keepSave();
   const samples = player.sound();
   if (sound && !muted) sound.port.postMessage(samples, [samples.buffer]);
 }
@@ -203,6 +229,7 @@ function buttons() {
 try {
   wasm_bindgen.initSync({ module: bytes("program") });
   player = new wasm_bindgen.Player(bytes("game"));
+  insertSave();
   document.title = player.title();
   element("name").textContent = player.title();
   screen = new GameScreen(element("screen"), player, look);

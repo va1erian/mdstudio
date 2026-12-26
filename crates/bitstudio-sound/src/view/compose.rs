@@ -67,10 +67,13 @@ mod tests {
 
     /// The song after `action` on its track number `at`.
     fn after(text: &str, at: usize, action: TrackAction) -> Option<String> {
-        let book = Book::read(&[Source {
-            name: "a.snd".into(),
-            text: text.into(),
-        }]);
+        let book = Book::read(
+            &[Source {
+                name: "a.snd".into(),
+                text: text.into(),
+            }],
+            &crate::Recordings::default(),
+        );
         let outcome = act(&book, &book.pieces("a.snd")[0], at, action);
         (!outcome.edits.is_empty()).then(|| edited(text, &outcome.edits).expect("it is there"))
     }

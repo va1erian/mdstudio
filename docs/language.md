@@ -533,7 +533,7 @@ must fit in 4 palettes of 15 colours, which the compiler arranges.
 tiles is simple: its name is a `tile`, and `BRICKS + n` is the same as `BRICKS.at(n)`.
 Larger and richer sheets are paintings, of the type `tiles`: a tile
 that they repeat, mirrored or not, is in video memory once, and `n` is looked up.
-The paintings of a program have at most 32768 tiles in all.
+The paintings of a program have at most 65535 tiles in all.
 
 Graphics that are never on the screen together can take turns in video memory:
 
@@ -554,7 +554,9 @@ most 32.
 
 Constants: `BALL.width`, `BALL.height`, `BALL.frames`,
 `LEVEL_1.width`, `LEVEL_1.height`. A map is stored as blocks of 2 by 2 cells:
-all maps of a program have at most 16384 blocks, and 4096 different ones. `LEVEL_1.at(x, y)` is the tile number there
+all maps of a program have at most 65536 blocks, and 16384 different ones, the empty one
+among them. Past 16384 blocks or 4096 different ones, reading any map of the program
+takes up to a third longer. `LEVEL_1.at(x, y)` is the tile number there
 as an `i16`, or -1. Maps are values: `let LEVELS: [map; 2] = [LEVEL_1, LEVEL_2];`
 
 ### Things in a level
@@ -617,6 +619,60 @@ looking for things is spread over some frames, so leave the margin some room.
 `pad.left`, `pad.right`, `pad.up`, `pad.down`, `pad.a`, `pad.b`, `pad.c` and
 `pad.start` are true while held; `pad.pressed.a` is true for the first frame.
 `pad2` is the second pad.
+
+## Saved games
+
+`save` keeps numbers for the next time the game is played: in the battery memory of a
+cartridge, in a file on a PC, in the browser's storage on a web page. There are three
+slots, and `save.slots` is that number.
+
+```rust
+let VERSION: u8 = 1;
+let mut gold: i32 = 0;
+let mut keys: [bool; 8] = [false; 8];
+
+// Writes the game or reads it, whichever was begun.
+fn record() {
+    gold = save.long(gold);
+    for i in 0..keys.len() { keys[i] = save.flag(keys[i]); }
+}
+
+fn keep(slot: u8) -> bool {
+    save.begin(slot, VERSION);
+    record();
+    save.end()
+}
+
+fn recall(slot: u8) -> bool {
+    if !save.open(slot, VERSION) { return false; }
+    record();
+    true
+}
+```
+
+| Call | Does |
+|---|---|
+| `save.found(slot, version)` | whether a slot has an undamaged saved game of this version |
+| `save.begin(slot, version)` | starts writing to a slot |
+| `save.open(slot, version)` | starts reading; `false`, with nothing to read, if there is no such game |
+| `save.flag(b)`, `save.byte(n)`, `save.word(n)`, `save.long(n)` | store a `bool`, `u8`, `i16` or `i32`, and give it back; when reading, they give the stored one |
+| `save.end()` | finishes writing, reads it all back, and tells whether the game is saved |
+
+Slots and versions are `u8`. The version is yours: raise it when what you save changes, and
+older games count as none. A slot takes up to 1352 bytes: a `bool` and a `u8` need
+one, an `i16` two, an `i32` four. With more, or a slot that does not exist, `save.end()` is
+`false`. What was saved before stays until `save.end()` succeeds, also when the power fails.
+
+When there is nothing to read, or nothing left, the calls give back the value they
+got. A checksum finds damage, but not a file that someone made on purpose, so limit
+numbers that you use as an index.
+
+A console stands still while it saves: about 3 frames for 150 bytes, 17 for a full slot.
+`save.found` and `save.open` read the slot to check it, which takes a part of that.
+
+A game that saves can have at most 2 MiB on a Mega Drive. Other games have no save memory.
+On a PC the file ends in `.sav`. `rivet test` starts without saved games each time.
+[Saving a game](cookbook/saving.md) is a whole program.
 
 ## Sound
 
@@ -724,6 +780,36 @@ second if they fill it, so a program with many instruments starts later there.
 
 The language's own are written the same way, in
 [instruments.snd](../crates/rivet-compiler/src/prelude/instruments.snd).
+
+### Recorded instruments
+
+In place of `fm` an instrument can have a `sample`, which is a recording:
+
+```text
+instrument TRUMPET { sample { file: "samples/trumpet.wav", root: "C4", release: 8 } }
+```
+
+| Setting | Default | |
+|---|---|---|
+| `file` | | a WAV file, by its path from the project's folder |
+| `root` | what the file says, or C4 | the note at which it plays as it was recorded |
+| `release` | 8 | 0 to 15: how fast it ends when let go; 0 is 1 dB a second, and each step twice that |
+
+The file has 8, 16 or 24 bits and one or two channels, which are mixed. If it has a loop
+(the `smpl` chunk that sound editors write), that part goes on for as long as a note is
+held; without one the recording is played once. It can have up to 1,048,576 samples.
+`rivet sample <font.sf2>` makes such files of SoundFonts: see
+[the guide](guide/sound.md#recordings).
+
+The compiler converts a recording for each machine:
+
+- **PC**: it is played as it is.
+- **Super Nintendo**: it is one of the 64 recordings, at up to 22 kHz. If all do not fit into
+  the 64 KiB, their rate is lowered, so short ones sound better.
+- **Mega Drive**: it is played with 8 bits at about 10.5 kHz, and is as large in the ROM as
+  that takes, or twice that if it is struck at several notes. One that goes on while it is held has at most 32 KB. Only one sounds at a
+  time: a new note ends the one before. A program with samples has five FM voices, as the
+  sixth gives way to them.
 
 ## Other functions
 

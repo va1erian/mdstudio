@@ -9,6 +9,7 @@ pub mod asm;
 mod canvas;
 mod codegen;
 mod rom;
+mod samples;
 mod tables;
 
 use std::collections::HashMap;
@@ -41,6 +42,8 @@ pub enum BuildError {
     OutOfRam,
     /// Code and data exceed 4 MiB; the size in bytes.
     RomTooLarge(usize),
+    /// The save memory of a cartridge is behind its first 2 MiB; the size in bytes.
+    NoRoomToSave(usize),
     /// The generated assembly is wrong: a bug in this crate.
     Asm(asm::AsmError),
 }
@@ -51,6 +54,10 @@ impl std::fmt::Display for BuildError {
             BuildError::Invalid(what) => f.write_str(what),
             BuildError::OutOfRam => f.write_str("the variables do not fit in work RAM"),
             BuildError::RomTooLarge(bytes) => write!(f, "{bytes} bytes exceed the 4 MiB cartridge"),
+            BuildError::NoRoomToSave(bytes) => write!(
+                f,
+                "{bytes} bytes are too many for a game that saves: its cartridge has room for 2 MiB"
+            ),
             BuildError::Asm(error) => write!(f, "internal assembler error: {error}"),
         }
     }

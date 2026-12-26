@@ -16,6 +16,9 @@ pub enum Limit {
     /// The Mega Drive has one noise generator, which follows the loudest voice
     /// (`noise_update` in `rivet-m68k/runtime/voice.s`).
     OneNoise,
+    /// The Mega Drive plays one recording at a time, the last one struck
+    /// (`rivet-m68k/runtime/sample.s`).
+    OneSample,
     /// The note is above [`TOP`].
     TooHigh,
     /// All noise of the Super Nintendo has the pitch that was set last
@@ -25,12 +28,17 @@ pub enum Limit {
 
 impl Limit {
     /// All there are.
-    pub const ALL: [Limit; 3] = [Limit::OneNoise, Limit::TooHigh, Limit::OnePitch];
+    pub const ALL: [Limit; 4] = [
+        Limit::OneNoise,
+        Limit::OneSample,
+        Limit::TooHigh,
+        Limit::OnePitch,
+    ];
 
     /// Whether `target` has it.
     pub fn is_on(self, target: Target) -> bool {
         match self {
-            Limit::OneNoise => target == Target::MegaDrive,
+            Limit::OneNoise | Limit::OneSample => target == Target::MegaDrive,
             Limit::OnePitch => target == Target::Snes,
             Limit::TooHigh => true,
         }
@@ -41,6 +49,7 @@ impl Limit {
         let notes = if count == 1 { "note" } else { "notes" };
         match self {
             Limit::OneNoise => format!("{count} {notes} at once for the one noise generator"),
+            Limit::OneSample => format!("{count} recorded {notes} at once, of which one is heard"),
             Limit::TooHigh => format!("{count} {notes} above G#8, which sound as that"),
             Limit::OnePitch => format!("{count} noise {notes} at once, which get one pitch"),
         }
@@ -62,11 +71,19 @@ pub fn limits(roll: &Roll, piece: &Piece, band: &[Arc<Instrument>]) -> Vec<(usiz
     let mut order: Vec<usize> = (0..roll.marks.len()).collect();
     order.sort_by_key(|at| roll.marks[*at].frames.start);
     let mut sounding: Vec<Noise> = Vec::new();
+    let mut recorded: Option<(usize, u32)> = None;
     for at in order {
         let mark = &roll.marks[at];
         let Some((instrument, pitch)) = played(mark, roll, piece, band) else {
             continue;
         };
+        if instrument.recorded.is_some() {
+            let old = recorded.replace((at, mark.frames.end));
+            if let Some((old, _)) = old.filter(|(_, end)| *end > mark.frames.start) {
+                found.extend([(old, Limit::OneSample), (at, Limit::OneSample)]);
+            }
+            continue;
+        }
         let Some(voice) = &instrument.fm else {
             continue;
         };
@@ -125,10 +142,13 @@ mod tests {
 
     /// The limits that the first song of `text` meets, by the frame.
     fn met(text: &str) -> Vec<(u32, Limit)> {
-        let book = Book::read(&[Source {
-            name: "a.snd".into(),
-            text: text.into(),
-        }]);
+        let book = Book::read(
+            &[Source {
+                name: "a.snd".into(),
+                text: text.into(),
+            }],
+            &crate::Recordings::default(),
+        );
         let piece = &book.pieces("a.snd")[0];
         assert_eq!(piece.problems.everywhere(), None);
         let roll = Roll::new(piece, 0, &[]);

@@ -247,6 +247,7 @@ fn every_name_in_the_examples_leads_somewhere() {
         "bricks",
         "chess",
         "copper",
+        "sampler",
         "emberfall",
         "rally",
         "shapes",

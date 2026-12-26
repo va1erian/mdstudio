@@ -1,7 +1,7 @@
 //! Every song and effect of the examples on every machine.
 
 use bitstudio_sound::{
-    Book, KEYS, LOWEST_KEY, Machines, Piece, Roll, Step, Voice, builtin, limits,
+    Book, KEYS, LOWEST_KEY, Machines, Piece, Recordings, Roll, Step, Voice, builtin, limits,
 };
 use rivet_compiler::Source;
 use rivet_machine::Pad;
@@ -18,7 +18,7 @@ fn example(name: &str) -> (Vec<Source>, Book) {
     let root = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
     let project = Project::open(root).expect("an example");
     let sources = project.sources(&Unsaved::new()).expect("sources");
-    let book = Book::read(&sources);
+    let book = Book::read(&sources, &project.files(&Unsaved::new()));
     (sources, book)
 }
 
@@ -98,7 +98,7 @@ fn the_starter_plays_everywhere() {
             include_str!("../../rivet-project/templates/starter/src/sound.snd"),
         ),
     ];
-    let book = Book::read(&sources);
+    let book = Book::read(&sources, &Recordings::default());
     assert_eq!(play_all(&sources, &book), 2);
     let tune = &book.pieces("sound.snd")[0];
     let roll = Roll::new(tune, 0, &[]);
@@ -151,7 +151,10 @@ fn instruments_made_with_constants_play_everywhere() {
         name: name.into(),
         text: text.into(),
     };
-    let book = Book::read(&[source("main.rv", constants), source("a.snd", text)]);
+    let book = Book::read(
+        &[source("main.rv", constants), source("a.snd", text)],
+        &Recordings::default(),
+    );
     let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
     let program = book.script(piece, 0, &[]).sounds;
@@ -293,8 +296,11 @@ fn a_silent_track_is_not_heard() {
         name: "a.snd".into(),
         text: text.into(),
     };
-    let book = Book::read(&[source(text)]);
-    let alone = Book::read(&[source("music M { track { notes: \"C4 - - -\" } }")]);
+    let book = Book::read(&[source(text)], &Recordings::default());
+    let alone = Book::read(
+        &[source("music M { track { notes: \"C4 - - -\" } }")],
+        &Recordings::default(),
+    );
     let play = |book: &Book, silent: &[bool]| {
         let script = book.script(&book.pieces("a.snd")[0], 0, silent);
         record(&mut Machines::ready(&script), 60, None)
@@ -315,10 +321,13 @@ fn one_machine_may_lack_the_room() {
     let declare = |name| format!("instrument {name} {{ note: \"C4\", {voice} }}\n");
     let declared: String = names.iter().map(declare).collect();
     let text = format!("{declared} sound S {{ notes: \"{}\" }}", names.join(" "));
-    let book = Book::read(&[Source {
-        name: "a.snd".into(),
-        text,
-    }]);
+    let book = Book::read(
+        &[Source {
+            name: "a.snd".into(),
+            text,
+        }],
+        &Recordings::default(),
+    );
     let piece = &book.pieces("a.snd")[0];
     assert_eq!(piece.problems.everywhere(), None);
     let problem = piece.problems.on(Target::Snes).expect("too many");
@@ -384,10 +393,13 @@ fn played(tracks: &[&str]) -> [Vec<[f32; 2]>; 3] {
 
 /// What each machine plays in the first frames of the first song of `text`.
 fn played_by(text: &str) -> [Vec<[f32; 2]>; 3] {
-    let book = Book::read(&[Source {
-        name: "a.snd".into(),
-        text: text.into(),
-    }]);
+    let book = Book::read(
+        &[Source {
+            name: "a.snd".into(),
+            text: text.into(),
+        }],
+        &Recordings::default(),
+    );
     let mut machines = Machines::ready(&book.script(&book.pieces("a.snd")[0], 0, &[]));
     assert_eq!(machines.problems(), []);
     let mut heard = [const { Vec::new() }; 3];

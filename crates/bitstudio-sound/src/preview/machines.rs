@@ -1,6 +1,6 @@
 //! One program on every machine, frame by frame.
 
-use rivet_compiler::{Files, Options, Source};
+use rivet_compiler::{Options, Source};
 use rivet_machine::{Button, Machine, Pad};
 use rivet_project::{Game, Target};
 
@@ -142,15 +142,6 @@ fn place(target: Target) -> usize {
     found.unwrap_or(0)
 }
 
-/// Preview programs name no files.
-struct NoFiles;
-
-impl Files for NoFiles {
-    fn read(&self, _path: &str) -> Result<Vec<u8>, String> {
-        Err("a preview has no files".into())
-    }
-}
-
 /// A machine whose program waits for Start.
 fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String> {
     let source = |name: &str, text: &String| Source {
@@ -168,7 +159,8 @@ fn listening(script: &Script, target: Target) -> Result<Box<dyn Machine>, String
         font: Default::default(),
         canvas: None,
     };
-    let program = rivet_compiler::compile(&sources, &NoFiles, &options).map_err(|problems| {
+    let program = rivet_compiler::compile(&sources, &script.recordings, &options);
+    let program = program.map_err(|problems| {
         problems
             .first()
             .map_or(String::new(), |p| p.message.clone())

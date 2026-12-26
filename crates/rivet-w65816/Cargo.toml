@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 rivet-fm.workspace = true
 rivet-mir.workspace = true
+rivet-sample.workspace = true
 
 [dev-dependencies]
 spc700-emu.workspace = true

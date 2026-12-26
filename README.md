@@ -66,6 +66,8 @@ system fall {
 - **Songs, effects and instruments** are data in `.snd` files, which the editor draws.
 - **Instruments** are FM synthesis on every machine, from a library or your own. The
   Super Nintendo plays recordings of them that the compiler makes.
+- **Samples** from WAV files, or from a SoundFont with `rivet sample`, fitted to what
+  each machine has room for.
 - **Gradients, copper bars and waves**: colours and scroll that change from line
   to line, done by the raster hardware of each console.
 - **Stages** give each scene of a game all of video memory and all colours.
@@ -135,8 +137,8 @@ scaling; <kbd>F11</kbd> is full screen. On a phone the page has buttons.
 - Two playfields of 64x32 tiles and one screen mode per machine: no Mode 7, no
   window layers. Lines of the picture can have their own backdrop colour and
   sideways scroll, nothing else.
-- Sound is six voices of FM instruments; recorded samples of your own cannot be
-  played.
+- Sound is six voices. A Mega Drive plays one recorded sample at a time, at about
+  10.5 kHz, and has five voices for the rest in a program with samples.
 - No cartridge saves.
 - The picture editor has no Text tool: it needs fonts, which BitStudio does not
   ship yet.

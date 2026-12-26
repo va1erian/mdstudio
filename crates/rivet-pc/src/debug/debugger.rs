@@ -237,6 +237,22 @@ impl Debugger {
     /// Starts the program again, keeping breakpoints and watches.
     pub fn reset(&mut self) {
         self.machine.reset();
+        self.restart();
+    }
+
+    /// Puts saved bytes into the machine and starts the program again, keeping
+    /// breakpoints and watches.
+    pub fn insert_save(&mut self, bytes: &[u8]) {
+        self.machine.insert_save(bytes);
+        self.restart();
+    }
+
+    /// Moves out what the program saved, if that changed since the last call.
+    pub fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.machine.take_save()
+    }
+
+    fn restart(&mut self) {
         self.control.restart();
         self.current = None;
         self.left = None;

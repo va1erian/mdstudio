@@ -89,6 +89,16 @@ impl Player {
         self.machine.take_log()
     }
 
+    /// Starts the game with what it saved before.
+    pub fn insert_save(&mut self, bytes: &[u8]) {
+        self.machine.insert_save(bytes);
+    }
+
+    /// What the game saved, if that changed since the last call.
+    pub fn take_save(&mut self) -> Option<Vec<u8>> {
+        self.machine.take_save()
+    }
+
     /// The uniforms of the shader for a canvas of this size.
     pub fn uniforms(&self, width: u32, height: u32, crt: bool, whole: bool) -> Vec<f32> {
         let look = Look { crt, whole };

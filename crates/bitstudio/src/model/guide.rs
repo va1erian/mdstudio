@@ -60,6 +60,7 @@ pub const SECTIONS: &[Section] = &[
             "cookbook/events.md": "Events",
             "cookbook/scripts.md": "Dialogue and scenes",
             "cookbook/modes.md": "Game modes",
+            "cookbook/saving.md": "Saving a game",
             "cookbook/shooting.md": "Shooting and waves",
             "cookbook/camera.md": "Camera and scrolling",
         ],

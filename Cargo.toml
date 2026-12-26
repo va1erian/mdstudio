@@ -14,6 +14,7 @@ rivet-mir = { path = "crates/rivet-mir" }
 rivet-syntax = { path = "crates/rivet-syntax" }
 rivet-compiler = { path = "crates/rivet-compiler" }
 rivet-assets = { path = "crates/rivet-assets" }
+rivet-sample = { path = "crates/rivet-sample" }
 rivet-fm = { path = "crates/rivet-fm" }
 rivet-pc = { path = "crates/rivet-pc" }
 rivet-m68k = { path = "crates/rivet-m68k" }
@@ -34,6 +35,7 @@ snes-config = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8
 jgenesis-common = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 m68000-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 spc700-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
+z80-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 wdc65816-emu = { git = "https://github.com/jsgroth/jgenesis", rev = "a99fea6940d8d75abdae4bb93bcefcb04db936e8" }
 
 # xui is pre-1.0 and moves quickly: always pin a rev, never a branch.

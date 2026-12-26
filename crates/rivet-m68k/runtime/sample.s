@@ -1,0 +1,182 @@
+; Samples, which the Z80 plays; see z80.s. There is one at a time: a new note takes
+; the place of the one before, whatever voice that is of. Beside them the 68000 has
+; to have the bus of the Z80 to tell it anything, for as short as possible.
+
+; Stops the Z80, until 0 is written there. It may have to finish an instruction.
+take_z80:
+    move.w #$100,(Z80_BUSREQ).l
+    btst #0,(Z80_BUSREQ).l
+    bne take_z80
+    rts
+
+; Called when a blank begins, before anything is copied from the ROM: the Z80 may still
+; have to finish a slot, 400 of its cycles, before it leaves the ROM alone. It would
+; stop until the copy is done.
+z80_looks_away:
+    move.w d0,-(sp)
+    moveq #45,d0                        ; 860 cycles from the interrupt on
+.wait:
+    dbra d0,.wait
+    move.w (sp)+,d0
+    rts
+
+; Loads the Z80's memory and starts it. The bus is taken.
+start_z80:
+    lea (Z80_RAM).l,a0
+    lea (z80_memory).l,a1
+    movea.l (a1),a1
+    move.w #$1FFF,d0
+.byte:
+    move.b (a1)+,(a0)+
+    dbra d0,.byte
+    moveq #BLANK_NTSC,d0
+    btst #6,(IO_VERSION).l              ; PAL (Genesis Software Manual, "Version")
+    beq .ntsc
+    moveq #BLANK_PAL,d0
+.ntsc:
+    move.b d0,(Z_BLANK_SLOTS).l
+    move.w #0,(Z80_RESET).l             ; the YM2612 too: it needs 192 cycles
+    moveq #24,d0                        ; (jgenesis genesis-core/src/bus.rs)
+.reset:
+    dbra d0,.reset
+    move.w #0,(Z80_BUSREQ).l
+    move.w #$100,(Z80_RESET).l
+    rts
+
+; The slots of a blank, 336 Z80 cycles each and a line 228: 38 lines of 262, or 89 of
+; 313 (jgenesis genesis-components/src/vdp.rs).
+BLANK_NTSC  equ 27
+BLANK_PAL   equ 62
+
+; Has the Z80 write d1.b to register d0.b of the part whose port offset is d2.w. The
+; samples are late by as long as this has the bus, so all else is done before.
+ym_write:
+    move.w d3,-(sp)
+    lea (Z_QUEUE).l,a0
+    moveq #0,d3
+    move.b (rt_ym_head).w,d3
+    adda.w d3,a0
+    addq.b #1,d3
+    move.b d3,(rt_ym_head).w
+.again:
+    move.w #$100,(Z80_BUSREQ).l
+.wait:
+    btst #0,(Z80_BUSREQ).l
+    bne .wait
+    cmp.b (Z_Q_TAIL).l,d3
+    beq .full
+    move.b d2,(a0)
+    move.b d0,$100(a0)
+    move.b d1,$200(a0)
+    move.b d3,(Z_Q_HEAD).l
+    move.w #0,(Z80_BUSREQ).l
+    move.w (sp)+,d3
+    rts
+.full:
+    move.w #0,(Z80_BUSREQ).l
+    bra .again
+
+; Plays instrument a3 on voice a2, d3, with pitch d6 and volume d7.
+sample_note:
+    tst.b V_SAMPLE(a2)
+    beq .strike
+    cmp.w (rt_sample_owner).w,d3
+    bne .done                           ; another voice has taken its place
+    cmp.w V_PITCH(a2),d6
+    bne .change
+    cmp.b V_VOL(a2),d7
+    beq .done
+.change:
+    jsr sample_step
+    jsr take_z80
+    jsr .settings
+    move.b #1,(Z_M_TUNE).l
+    move.w #0,(Z80_BUSREQ).l
+.done:
+    rts
+.strike:
+    move.b #1,V_SAMPLE(a2)
+    move.w d3,(rt_sample_owner).w
+    jsr sample_step
+    lea I_NOTE(a3),a1
+    lea (Z_M_BANK).l,a0
+    jsr take_z80
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    move.b (a1)+,(a0)+
+    jsr .settings
+    move.b #0,(Z_M_RELEASE).l
+    move.b #1,(Z_M_STRIKE).l
+    move.w #0,(Z80_BUSREQ).l
+    rts
+.settings:
+    move.b d0,(Z_M_FRACTION).l
+    lsr.w #8,d0
+    move.b d0,(Z_M_FRACTION+1).l
+    swap d0
+    move.b d0,(Z_M_STEP).l
+    move.b d1,(Z_M_PAGE).l
+    rts
+
+; Notes pitch d6 and volume d7 of voice a2, and gives d0 = the step of instrument a3
+; in bytes, 16.16, and d1 = the page of the volume.
+sample_step:
+    move.w d6,V_PITCH(a2)
+    move.b d7,V_VOL(a2)
+    move.w d6,d0
+    add.w I_OFFSET(a3),d0
+    bpl .not_below
+    moveq #0,d0
+.not_below:
+    cmpi.w #STEP_END,d0
+    bcs .in_range
+    move.w #STEP_END-1,d0
+.in_range:
+    ext.l d0
+    divu.w #192,d0                      ; octave, and position in it
+    moveq #22,d1
+    sub.w d0,d1
+    swap d0
+    add.w d0,d0
+    lea step_table,a1
+    move.w (a1,d0.w),d0
+    mulu.w I_FINE(a3),d0
+    lsr.l d1,d0
+    move.w d7,d1
+    addi.w #VOLUME_PAGE,d1
+    rts
+
+; Lets go of the sample of voice a2, d3, if it has one.
+sample_release:
+    tst.b V_SAMPLE(a2)
+    beq .done
+    clr.b V_SAMPLE(a2)
+    cmp.w (rt_sample_owner).w,d3
+    bne .done
+    jsr take_z80
+    move.b #1,(Z_M_RELEASE).l
+    move.w #0,(Z80_BUSREQ).l
+.done:
+    rts
+
+; Ends it at once.
+sample_off:
+    jsr take_z80
+    move.b #VOLUME_PAGE,(Z_M_PAGE).l
+    move.b #1,(Z_M_TUNE).l
+    move.w #0,(Z80_BUSREQ).l
+    rts
+
+; Where the memory of the Z80 is in the ROM: filled in when all else is there.
+z80_memory:
+    dc.l 0

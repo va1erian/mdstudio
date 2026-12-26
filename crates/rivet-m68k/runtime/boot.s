@@ -6,8 +6,9 @@ start:
     move.l #$53454741,(TMSS_PORT).l     ; "SEGA" unlocks the VDP
 .tmss_done:
     tst.w (VDP_CTRL).l                  ; drop a half-written command
-    ; Take the Z80 bus and keep it: the Z80 is unused, and the 68000 may only
-    ; reach the YM2612 while it holds the bus with the reset line released.
+    ; Take the Z80 bus, and keep it unless there are samples: the Z80 is unused, and
+    ; the 68000 may only reach the YM2612 while it holds the bus with the reset line
+    ; released.
     move.w #$100,(Z80_BUSREQ).l
     move.w #$100,(Z80_RESET).l
 .z80_wait:
@@ -54,6 +55,9 @@ start:
     move.b #$40,(IO_CTRL2).l
     move.b #$40,(IO_DATA1).l
     move.b #$40,(IO_DATA2).l
+; if samples
+    jsr start_z80
+; end if
     jsr sound_init
     jsr game_init
     move.w #VDP_SHOW,(VDP_CTRL).l       ; display, V interrupt, DMA, mode 5
@@ -94,6 +98,9 @@ vblank:
 ; end if
     tst.w (rt_canvas_free).w
     beq .sent
+; if samples
+    jsr z80_looks_away
+; end if
     jsr send_canvas_meanwhile
 .sent:
 ; if blanks
@@ -127,6 +134,9 @@ crash:
     move.l #CMD_CRAM,(VDP_CTRL).l
     move.w #$000E,(VDP_DATA).l
     jsr sound_off
+; if samples
+    jsr sample_off
+; end if
 .halt:
     stop #$2700
     bra .halt

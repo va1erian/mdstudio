@@ -6,7 +6,7 @@ use rivet_assets::Map;
 use rivet_mir::assets::{Assets, LETTERS};
 use rivet_mir::debug::DebugInfo;
 use rivet_mir::score::Score;
-use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Ty};
+use rivet_mir::{CmpOp, Expr, Func, FuncId, LocalId, Program, Stmt, TableId, Target, Ty};
 use rivet_syntax::ast::{File, Item, SoundFile, SoundItem};
 use rivet_syntax::{Diagnostic, LineIndex, Span};
 
@@ -15,6 +15,7 @@ use crate::functions::{Lowered, functions};
 use crate::instruments::{self, Instruments};
 use crate::maps::BLOCK_CELLS;
 use crate::raster::Raster;
+use crate::spill::{self, Spill};
 use crate::texts::{self, Texts};
 use crate::trees::Trees;
 use crate::types::Type;
@@ -41,7 +42,8 @@ pub fn lower(
     collect::types(&mut cx, trees);
     let mut graphics = assets::load(&mut cx, trees, files, options, counts_letters(sources));
     prelude_constants(&mut cx, options, &graphics, &levels);
-    sounds(&mut cx, sound_trees);
+    sounds(&mut cx, sound_trees, files);
+    sampled_constants(&mut cx);
     collect::values(&mut cx, trees);
     things::declare(&mut cx, trees, &levels);
     let lines: Vec<LineIndex> = sources.iter().map(|s| LineIndex::new(&s.text)).collect();
@@ -56,7 +58,7 @@ pub fn lower(
     funcs.push(main_loop(&cx, step));
     records.extend([None, None, None]);
     graphics.assets.instruments = std::mem::take(&mut cx.instruments.carried);
-    if options.target == rivet_mir::Target::Snes {
+    if options.target != Target::Pc {
         graphics.assets.ranges = std::mem::take(&mut cx.instruments.ranges);
     }
     graphics.assets.score = std::mem::take(&mut cx.score);
@@ -137,12 +139,12 @@ fn prelude_constants(
             Symbol::Value(Type::Tile, i32::from(graphics.font)),
         ),
         (
-            "__FAR_TEXTS",
-            Symbol::Value(Type::U16, i32::from(texts::FAR)),
+            "__TABLE_ENTRIES",
+            Symbol::Value(Type::U16, spill::TABLE_ENTRIES as i32),
         ),
         (
-            "__FIRST_CELLS",
-            Symbol::Value(Type::U16, assets::FIRST_CELLS as i32),
+            "__FAR_TEXTS",
+            Symbol::Value(Type::U16, i32::from(texts::FAR)),
         ),
         (
             "__PLAYS_SCORES",
@@ -193,9 +195,19 @@ fn prelude_constants(
             Symbol::Value(Type::U16, levels.len() as i32),
         ),
     ];
-    for (name, symbol) in constants {
+    let tables = cx.pools.spill.split(cx);
+    let tables = tables.map(|(name, n)| (name, Symbol::Value(Type::U16, n.into())));
+    for (name, symbol) in constants.into_iter().chain(tables) {
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
+}
+
+/// Tells the prelude whether effects that are samples have a voice of their own.
+fn sampled_constants(cx: &mut Context<'_>) {
+    let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
+    let symbol = Symbol::Value(Type::Bool, apart.into());
+    let entry = (symbol, crate::PRELUDE_FILE);
+    cx.symbols.insert("__SAMPLES_APART", entry);
 }
 
 pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {
@@ -208,6 +220,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         blocks: TableId(5),
         more_cells: TableId(6),
         far_texts: [TableId(7), TableId(8), TableId(9), TableId(10)],
+        spill: Spill::NONE,
     };
     let mut cx = Context {
         target: options.target,
@@ -242,7 +255,7 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
     let empty_block = vec![i32::from(Map::EMPTY); BLOCK_CELLS];
     let pools = [
         ("__TEXT", Ty::U8, Type::U8, vec![0]),
-        ("__MAPS", Ty::U16, Type::U16, vec![0, 0]),
+        ("__MAPS", Ty::U16, Type::U16, vec![0; 3]),
         ("__NOTES", Ty::U16, Type::U16, vec![0]),
         ("__CELLS", Ty::U16, Type::U16, vec![0]),
         ("__RASTERS", Ty::U16, Type::U16, vec![0; 4]),
@@ -259,12 +272,19 @@ pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Cont
         let symbol = Symbol::Table(language_type, id, u16::MAX);
         cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
     }
+    let Pools {
+        blocks,
+        cells,
+        more_cells,
+        ..
+    } = cx.pools;
+    cx.pools.spill = spill::declare(&mut cx, blocks, [cells, more_cells]);
     cx
 }
 
 /// Declares the instruments, sounds and songs.
-pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile]) {
-    instruments::declare(cx, trees);
+pub fn sounds<'a>(cx: &mut Context<'a>, trees: &'a [SoundFile], files: &dyn Files) {
+    instruments::declare(cx, trees, files);
     for item in trees.iter().flat_map(|f| &f.items) {
         match item {
             SoundItem::Sound(group) => sound::sound(cx, group),
@@ -395,15 +415,15 @@ fn check(cx: &mut Context<'_>, funcs: &[Func], trees: &[File], step: FuncId) {
     for index in 0..cx.tables.len() {
         let table = &cx.tables[index];
         if table.data.len() * table.ty.bytes() as usize > MAX_TABLE_BYTES {
-            let what = match index {
-                1 => "the maps",
-                2 => "the sounds",
-                3 | 6 => "the tiles of several palettes",
-                4 => "the gradients and waves",
-                5 => "the different blocks of the maps",
-                _ => &table.name,
-            };
-            let message = format!("{what} take more than 32 KiB");
+            let too_large = |what: &str| format!("{what} take more than 32 KiB");
+            let message = cx.pools.spill.too_large(index).unwrap_or_else(|| {
+                too_large(match index {
+                    1 => "the maps",
+                    2 => "the sounds",
+                    4 => "the gradients and waves",
+                    _ => &table.name,
+                })
+            });
             let _ = cx.error::<()>(Span::default(), message);
         }
     }

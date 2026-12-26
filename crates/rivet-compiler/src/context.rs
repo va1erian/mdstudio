@@ -96,12 +96,15 @@ pub struct FunctionInfo {
 /// machine plays them by itself.
 pub struct Pools {
     pub text: TableId,
-    /// The size and the blocks of each map, and the cells of the blocks; see `maps.rs`.
+    /// The size of each map and where its blocks are, and the cells of the blocks;
+    /// see `maps.rs`.
     pub maps: TableId,
     pub blocks: TableId,
     pub notes: TableId,
     pub cells: TableId,
     pub more_cells: TableId,
+    /// All tables of the places of blocks, the blocks and the cells.
+    pub spill: crate::spill::Spill,
     /// Where the lines of gradients and waves are; see `raster.rs`.
     pub rasters: TableId,
     /// The texts that do not fit in `text`; see `texts.rs`.
