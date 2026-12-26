@@ -10,6 +10,8 @@ let MOUNTAINS = tiles("gfx/mountains.png");
 let CASTLE = tiles("gfx/castle.png");
 let COAST = tiles("gfx/coast.png");
 let HAVEN = tiles("gfx/haven.png");
+// The fireplace of a house where no fire burns.
+let DEAD_HEARTH = tiles("gfx/dead_hearth.png");
 // Who walks, facing down, up and left, each standing and with a foot out. The
 // heroes have a second step to the side.
 let HEROES = image("gfx/heroes.png", 24, 32);
@@ -40,7 +42,7 @@ let IN_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, CAPTAIN);
 let IN_LIT_VILLAGE = stage(VILLAGE, HEROES, VILLAGE_FOLK, FIRE);
 let IN_HOUSE = stage(HOUSE, HEROES, HOUSE_FOLK, THINGS, DIE);
 let IN_CAVE = stage(CAVE, HEROES, WYRM_ASLEEP, THINGS);
-let IN_DEN = stage(HOUSE, HEROES, DEN_FOLK, THINGS, DIE);
+let IN_DEN = stage(HOUSE, DEAD_HEARTH, HEROES, DEN_FOLK, THINGS, DIE);
 let IN_MOUNTAINS = stage(MOUNTAINS, HEROES, BANDIT, CHIEF, THINGS);
 let IN_CASTLE = stage(CASTLE, HEROES, CASTLE_FOLK, THINGS);
 let IN_COAST = stage(COAST, HEROES, THINGS, BOAT);
@@ -186,6 +188,11 @@ fn enter_area(area: Area, x: i16, y: i16, dir: Dir) {
 
 // The leader is made first and so drawn in front of whoever is in their cell.
 fn place_party(x: i16, y: i16, dir: Dir) {
+    if boat.aboard {
+        leader = person(BOAT, 0, x, y, dir, none);
+        leader.add(Afloat);
+        return;
+    }
     for seat in 0..party.size {
         let e = person(HEROES, 0, x, y, dir, none);
         e[Person].look = (seat_look(seat) * 7) as u8;
@@ -208,6 +215,10 @@ fn show_area() {
     scroll_area();
     draw_area();
     view = View::Explore;
+    play_song();
+}
+
+fn play_song() {
     let song = song_here();
     if silent || song != playing { play_music(song); }
     playing = song;
@@ -216,6 +227,7 @@ fn show_area() {
 
 // The song of this area; the houses of a town have that of the town, so that it goes on.
 fn song_here() -> music {
+    if boat.aboard { return SEA_SONG; }
     if here == Area::House && house >= HAVEN_HOUSES { HAVEN_SONG } else { AREA_SONGS[here] }
 }
 
@@ -270,7 +282,9 @@ fn draw_area() {
 
 fn draw_cell(x: i16, y: i16) {
     let cell = AREA_MAPS[here].at(x, y);
-    back.put(x, y, if cell < 0 { blank } else { area_tile(cell) });
+    back.put(x, y, if cell < 0 { blank }
+        else if is_cold(x, y) { DEAD_HEARTH.at(x - HEARTH_X + (y - HEARTH_Y) * 4) }
+        else { area_tile(cell) });
     draw_top(x, y, cell);
 }
 

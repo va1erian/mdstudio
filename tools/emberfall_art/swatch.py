@@ -9,9 +9,10 @@ import numpy as np
 
 from plans import CAVE, VILLAGE, WORLD
 from plans_mountains import MOUNTAINS
+from plans_north import COAST, HAVEN
 from space import CELL
 
-TURF, ROAD, WATER, SAND, SNOW, CREST = range(6)
+TURF, ROAD, WATER, SAND, SNOW, CREST, ICE = range(7)
 ROOM, ROCK = range(2)
 
 # What the ground is below each letter of a plan; it is 0 below all others.
@@ -21,9 +22,12 @@ KINDS = {
     "cave": (CAVE, {"@": ROCK}),
     "mountains": (MOUNTAINS, {**dict.fromkeys("-TMfoLClkqP", ROAD), **dict.fromkeys("~=", WATER),
                               **dict.fromkeys(",abs", SNOW), **dict.fromkeys("#^%WJS", CREST)}),
+    "coast": (COAST, {"-": ROAD, "t": ROAD, "~": WATER, "=": WATER, "o": WATER, "I": ICE}),
+    "haven": (HAVEN, {"-": ROAD, "L": ROAD, "~": WATER, "=": WATER, "M": WATER}),
 }
 # The renders of the sheets, and the area that each is for.
-SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave", "mountains_ground": "mountains"}
+SHEETS = {"village_ground": "village", "world_ground": "world", "rim": "cave", "mountains_ground": "mountains",
+          "coast_ground": "coast", "haven_ground": "haven"}
 # Swatches in a row of the sheet.
 ACROSS = 12
 SWATCH = 2 * CELL

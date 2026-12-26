@@ -40,7 +40,7 @@ fn show_menu() {
 fn leave_menu() {
     screen.fade(0);
     break_camp();
-    screen.stage(AREA_STAGES[here]);
+    screen.stage(area_stage());
     front.clear();
     scroll_area();
     draw_tops(-1, -1, WIDE + 3, 31);

@@ -16,6 +16,7 @@ RENDERS = pathlib.Path(__file__).parents[2] / "target/emberfall_art"
 # What each colour is in a shadow.
 SHADES = {
     "g5": "g3", "g4": "g2", "g3": "g2", "g2": "g1", "g1": "g0", "p3": "p1", "p2": "p1", "p1": "t1",
+    "z5": "z3", "z4": "z3", "z3": "z2", "z2": "z1", "z1": "z0", "i1": "z2", "j2": "j1",
     "c5": "c3", "c4": "c2", "c3": "c2", "c2": "c1", "c1": "c0",
 }
 DARKER = np.arange(len(INDEX) + 1)

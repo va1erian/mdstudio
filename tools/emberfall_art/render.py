@@ -16,8 +16,11 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "clay")]
 
 import beasts  # noqa: E402
 import crags  # noqa: E402
+import chill  # noqa: E402
 import depths  # noqa: E402
 import dress_peaks  # noqa: E402
+import frost  # noqa: E402
+import frostscape  # noqa: E402
 import giants  # noqa: E402
 import grotto  # noqa: E402
 import ground  # noqa: E402
@@ -37,14 +40,14 @@ from space import (CAMP, CAMPER_AT, FIGHT, FIGHTER, FIGHTER_AT, HORIZON, LOGO, L
                    LOGO_TOP, MONSTERS, PEOPLE_SQUASH, PROPS, SAMPLES, SCENE, SCENE_SQUASH,
                    SHADOW_SUN, SIDEWAYS, SQUASH, SUN, SURFACES, THINGS, WALK, WALKER, WALKER_AT)
 
-MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS}
-FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES,
+MODELS = {**yard.THINGS, **room.THINGS, **land.THINGS, **grotto.THINGS, **keep.THINGS, **crags.THINGS, **frost.THINGS}
+FILLED = {**room.SURFACES, **land.SURFACES, **grotto.SURFACES, **keep.SURFACES, **frost.SURFACES,
           "village_ground": functools.partial(ground.land, "village"),
           "world_ground": functools.partial(ground.land, "world"),
           "mountains_ground": functools.partial(ground.land, "mountains"), **crags.SURFACES}
 SIZES = {**SURFACES, **{name: swatch.size(area) for name, area in swatch.SHEETS.items()}}
-VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES}
-BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES}
+VISTAS = {**vistas.SCENES, **depths.SCENES, **night.SCENES, **frostscape.SCENES}
+BODIES = {**beasts.BODIES, **giants.BODIES, **dress_peaks.BODIES, **chill.BODIES}
 
 
 def shoot(scene, size, at, path, squash=SQUASH, clear=True):
