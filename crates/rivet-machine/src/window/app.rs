@@ -158,6 +158,12 @@ impl ApplicationHandler for App {
         }
     }
 
+    /// The last call on every system: on macOS, Command+Q ends the process without
+    /// returning from the event loop (winit's `macos/menu.rs` sends `terminate:`).
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.game.close();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
         if self.deadline.is_some_and(|deadline| now >= deadline) {

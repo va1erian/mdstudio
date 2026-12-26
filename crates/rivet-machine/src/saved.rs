@@ -1,6 +1,7 @@
 //! The file a host keeps a game's saved memory in.
 
-use std::io;
+use std::fs::File;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -11,6 +12,8 @@ const FOLDER: &str = "Rivet games";
 #[derive(Clone, Debug)]
 pub struct SaveFile {
     places: Vec<PathBuf>,
+    /// What no place took yet.
+    waiting: Option<Vec<u8>>,
 }
 
 impl SaveFile {
@@ -18,6 +21,7 @@ impl SaveFile {
     pub fn at(path: impl Into<PathBuf>) -> SaveFile {
         SaveFile {
             places: vec![path.into()],
+            waiting: None,
         }
     }
 
@@ -29,6 +33,7 @@ impl SaveFile {
         let own = own.map(|(folder, name)| folder.join(FOLDER).join(name));
         SaveFile {
             places: std::iter::once(beside).chain(own).collect(),
+            waiting: None,
         }
     }
 
@@ -45,12 +50,33 @@ impl SaveFile {
     ///
     /// # Errors
     ///
+    /// When no place takes it, for people. [`SaveFile::finish`] tries again.
+    pub fn keep(&mut self, saved: Option<Vec<u8>>) -> Result<(), String> {
+        if saved.is_none() {
+            return Ok(());
+        }
+        self.finish(saved)
+    }
+
+    /// The same when the game ends, for what could not be written before, too: the
+    /// machine hands each save over only once.
+    ///
+    /// # Errors
+    ///
     /// When no place takes it, for people.
-    pub fn keep(&self, saved: Option<Vec<u8>>) -> Result<(), String> {
-        let Some(bytes) = saved else { return Ok(()) };
+    pub fn finish(&mut self, saved: Option<Vec<u8>>) -> Result<(), String> {
+        let Some(bytes) = saved.or_else(|| self.waiting.take()) else {
+            return Ok(());
+        };
+        let written = self.write(&bytes);
+        self.waiting = written.is_err().then_some(bytes);
+        written
+    }
+
+    fn write(&self, bytes: &[u8]) -> Result<(), String> {
         let mut problem = Ok(());
         for place in &self.places {
-            match replace(place, &bytes) {
+            match replace(place, bytes) {
                 Ok(()) => return Ok(()),
                 Err(e) => problem = Err(format!("cannot save to {}: {e}", place.display())),
             }
@@ -65,7 +91,11 @@ fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
         std::fs::create_dir_all(folder)?;
     }
     let new = path.with_extension("sav.new");
-    std::fs::write(&new, bytes)?;
+    let mut file = File::create(&new)?;
+    file.write_all(bytes)?;
+    // Else a power cut can leave the new name with nothing in it.
+    file.sync_all()?;
+    drop(file);
     std::fs::rename(&new, path)
 }
 
@@ -92,8 +122,9 @@ mod tests {
         // A file where the folder should be: nothing can be written in there.
         std::fs::write(root.join("blocked"), "").unwrap();
         let good = root.join("deep/game.sav");
-        let file = SaveFile {
+        let mut file = SaveFile {
             places: vec![root.join("blocked/game.sav"), good.clone()],
+            waiting: None,
         };
         assert_eq!(file.read(), None);
         assert_eq!(file.keep(None), Ok(()));
@@ -103,9 +134,15 @@ mod tests {
             assert_eq!(file.read(), Some(bytes));
         }
         assert_eq!(std::fs::read_dir(root.join("deep")).unwrap().count(), 1);
-        let nowhere = SaveFile::at(root.join("blocked/game.sav"));
+        let mut nowhere = SaveFile::at(root.join("blocked/game.sav"));
         let problem = nowhere.keep(Some(vec![1])).unwrap_err();
         assert!(problem.contains("game.sav"), "{problem}");
+        // It is not lost when the place is free again before the game ends.
+        std::fs::remove_file(root.join("blocked")).unwrap();
+        assert_eq!(nowhere.keep(None), Ok(()));
+        assert_eq!(nowhere.read(), None);
+        assert_eq!(nowhere.finish(None), Ok(()));
+        assert_eq!(nowhere.read(), Some(vec![1]));
         std::fs::remove_dir_all(&root).unwrap();
     }
 

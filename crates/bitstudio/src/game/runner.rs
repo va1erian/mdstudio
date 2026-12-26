@@ -108,7 +108,9 @@ impl<'a> Runner<'a> {
         self.play(orders);
         // Some machines hand over the last of what was saved only now.
         self.engine.reset();
-        self.keep_save();
+        let saved = self.engine.take_save();
+        let kept = self.saves.as_mut().map(|saves| saves.finish(saved));
+        self.tell_unsaved(kept);
     }
 
     fn play(&mut self, orders: &Receiver<Order>) {
@@ -208,8 +210,12 @@ impl<'a> Runner<'a> {
 
     fn keep_save(&mut self) {
         let saved = self.engine.take_save();
-        if let Some(saves) = &self.saves
-            && let Err(problem) = saves.keep(saved)
+        let kept = self.saves.as_mut().map(|saves| saves.keep(saved));
+        self.tell_unsaved(kept);
+    }
+
+    fn tell_unsaved(&self, kept: Option<Result<(), String>>) {
+        if let Some(Err(problem)) = kept
             && self.shared.put_log(vec![problem])
         {
             (self.notify)(Signal::Log);

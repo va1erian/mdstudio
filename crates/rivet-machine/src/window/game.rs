@@ -60,7 +60,7 @@ impl Game {
 
     fn keep_save(&mut self) {
         let saved = self.machine.take_save();
-        if let Some(saves) = &self.saves
+        if let Some(saves) = &mut self.saves
             && let Err(problem) = saves.keep(saved)
         {
             eprintln!("{problem}");
@@ -86,11 +86,20 @@ impl Game {
         }
     }
 
-    /// Ends the game: the machine's failure, if it had one.
-    pub(super) fn into_result(mut self) -> Result<(), MachineError> {
-        // Some machines hand over the last of what was saved only now.
+    /// Ends the game: writes what it saved last, which some machines hand over only
+    /// when they are reset.
+    pub(super) fn close(&mut self) {
         self.machine.reset();
-        self.keep_save();
+        let saved = self.machine.take_save();
+        if let Some(saves) = &mut self.saves
+            && let Err(problem) = saves.finish(saved)
+        {
+            eprintln!("{problem}");
+        }
+    }
+
+    /// The machine's failure, if it had one.
+    pub(super) fn into_result(self) -> Result<(), MachineError> {
         self.stopped.map_or(Ok(()), |(error, _)| Err(error))
     }
 }
@@ -147,6 +156,7 @@ mod tests {
             let saves = Some(SaveFile::at(&path));
             let mut game = Game::new(Box::new(machine), None, saves);
             game.step([Pad::default(); 2]);
+            game.close();
             assert_eq!(game.into_result(), Ok(()));
             assert_eq!(std::fs::read(&path).unwrap(), [runs]);
         }
