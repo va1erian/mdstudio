@@ -66,10 +66,17 @@ impl Instruments<'_> {
         self.known.get(name)?.1.as_ref()?.note
     }
 
-    /// Whether each is a recording that is played as it is.
-    pub fn sampled(&self) -> Vec<bool> {
-        let carried = self.carried.iter();
-        carried.map(|t| matches!(t, Timbre::Sample(_))).collect()
+    /// Whether the one with this number is a recording that is played as it is.
+    pub fn is_sample(&self, number: u8) -> bool {
+        matches!(
+            self.carried.get(usize::from(number)),
+            Some(Timbre::Sample(_))
+        )
+    }
+
+    /// Whether there are any such recordings.
+    pub fn has_samples(&self) -> bool {
+        self.carried.iter().any(|t| matches!(t, Timbre::Sample(_)))
     }
 
     /// The room taken so far.

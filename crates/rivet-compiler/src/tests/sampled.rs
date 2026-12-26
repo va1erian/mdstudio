@@ -80,6 +80,20 @@ fn the_mega_drive_keeps_a_voice_for_samples() {
     assert_eq!(both, voices(SOUNDS, Target::Pc));
 }
 
+/// The sixth voice has no FM there, so not every effect with a sample can go to it.
+#[test]
+fn an_effect_with_other_notes_too_goes_where_all_are_heard() {
+    for mixed in [
+        "notes: \"TONE kick\"",
+        "instrument: TONE, notes: \"C4 kick\"",
+    ] {
+        let sounds = SOUNDS.replace("notes: \"TONE . TONE\"", mixed);
+        assert_eq!(voices(&sounds, Target::MegaDrive), [4, 5, 4], "{mixed}");
+        let only = sounds.replace("instrument: TONE, notes: \"C5\"", "notes: \"C5\"");
+        assert_eq!(voices(&only, Target::MegaDrive), [4], "{mixed}");
+    }
+}
+
 #[test]
 fn mistakes_are_named() {
     for (inside, message) in [

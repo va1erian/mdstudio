@@ -73,9 +73,10 @@ fn converted(sample: &Sample, range: NoteRange) -> Bytes {
     let mut rate = if steady { heard } else { heard * CLOSER };
     rate = rate.min(RATE * FASTEST / above.exp2());
     if sample.repeat.is_some() {
-        // With some room for blocks.
+        // With room for the blocks that `fit` adds, and the 0.25 % that it may exceed
+        // the rate by.
         let seconds = sample.samples.len() as f64 / own;
-        rate = rate.min((PART - 4 * BLOCK) as f64 / seconds);
+        rate = rate.min((PART - 12 * BLOCK) as f64 / seconds);
     }
     // Tones that are too high for the DAC are left out however near the bytes are.
     let lowest = own / heard;
@@ -140,3 +141,24 @@ fn window(address: usize) -> u16 {
 }
 
 const _: () = assert!(SILENCE > 8 * END);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_repeats_fits_in_a_bank() {
+        let range = NoteRange::of(960).with(1000);
+        for cycle in 1..300 {
+            let sample = Sample {
+                samples: vec![0; 88_200].into(),
+                rate: 44_100,
+                root: 960,
+                repeat: Some(88_200 - cycle),
+                release: 8,
+            };
+            let length = converted(&sample, range).samples.len();
+            assert!((PART / 2..=PART).contains(&length), "{cycle}: {length}");
+        }
+    }
+}

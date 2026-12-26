@@ -194,22 +194,12 @@ fn prelude_constants(
     }
 }
 
-/// Tells the prelude which instruments are samples, on the machine where that
-/// matters to the voices of effects.
+/// Tells the prelude whether effects that are samples have a voice of their own.
 fn sampled_constants(cx: &mut Context<'_>) {
-    let sampled = cx.instruments.sampled();
-    let apart = cx.target == Target::MegaDrive && sampled.contains(&true);
-    let count = sampled.len().max(1);
-    let mut table: Vec<i32> = sampled.into_iter().map(i32::from).collect();
-    table.resize(count, 0);
-    let table = cx.table("__SAMPLED".into(), Ty::U8, table);
-    let constants = [
-        ("__SAMPLES_APART", Symbol::Value(Type::Bool, apart.into())),
-        ("__SAMPLED", Symbol::Table(Type::U8, table, count as u16)),
-    ];
-    for (name, symbol) in constants {
-        cx.symbols.insert(name, (symbol, crate::PRELUDE_FILE));
-    }
+    let apart = cx.target == Target::MegaDrive && cx.instruments.has_samples();
+    let symbol = Symbol::Value(Type::Bool, apart.into());
+    let entry = (symbol, crate::PRELUDE_FILE);
+    cx.symbols.insert("__SAMPLES_APART", entry);
 }
 
 pub fn context<'a>(options: &Options, problems: &'a mut Vec<Diagnostic>) -> Context<'a> {

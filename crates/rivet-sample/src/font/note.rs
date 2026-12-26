@@ -1,7 +1,7 @@
 //! One note of a preset, played into a recording that a cartridge has room for.
 
+use super::Font;
 use super::zones::{self, Layer};
-use super::{Font, MAX_TABLES};
 use crate::{Problem, Wave, at, repeat};
 use std::io::{Read, Seek};
 
@@ -16,6 +16,10 @@ const SILENT: f64 = 0.002;
 const DIES: f64 = 40.0;
 /// The last part of a recording that is cut off before its end, which fades.
 const FADE: f64 = 0.25;
+
+/// The most samples that are taken of a layer: 20 seconds, played 26 times as fast. Only
+/// damaged fonts want more, and it could be more than there is memory for.
+const MOST: u32 = 1 << 24;
 
 /// Which note to make, and how.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -106,9 +110,9 @@ impl<R: Read + Seek> Font<R> {
     /// Mixes a layer into what is there.
     fn add(&mut self, layer: &Layer, mix: &mut [f64]) -> Result<(), Problem> {
         let ratio = layer.rate / RATE * (layer.higher / 12.0).exp2();
-        let needed = (mix.len() as f64 * ratio) as u32 + 64 * ratio.ceil() as u32;
+        let needed = needed(mix.len(), ratio);
         let last = layer.repeat.map_or(layer.end, |(_, to)| to);
-        let count = last.saturating_sub(layer.start).min(needed).min(MAX_TABLES);
+        let count = last.saturating_sub(layer.start).min(needed);
         let mut samples = self.read(layer.start, count)?;
         if let Some((from, to)) = layer.repeat
             && samples.len() == (to - layer.start) as usize
@@ -129,6 +133,12 @@ impl<R: Read + Seek> Font<R> {
     }
 }
 
+/// The samples of a recording that make `count` of the mix, each `ratio` further on.
+fn needed(count: usize, ratio: f64) -> u32 {
+    let needed = count as f64 * ratio + 64.0 * ratio.ceil();
+    needed.min(f64::from(MOST)) as u32
+}
+
 fn peak(samples: &[f64]) -> f64 {
     samples.iter().map(|s| s.abs()).fold(0.0, f64::max)
 }
@@ -146,5 +156,17 @@ fn fade(samples: &mut [f64]) {
     let first = samples.len() - count;
     for (at, sample) in samples[first..].iter_mut().enumerate() {
         *sample *= 1.0 - at as f64 / count as f64;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_font_can_ask_for_more_than_there_is_memory_for() {
+        assert_eq!(needed(32_000, 0.5), 16_064);
+        // 20 seconds of a recording at 192 kHz, six octaves higher.
+        assert_eq!(needed(640_000, 6.0 * 64.0), MOST);
     }
 }

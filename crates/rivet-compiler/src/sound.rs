@@ -4,7 +4,8 @@
 //! step...]`; a step is 0 for silence, 1 to hold, a pitch in sixteenths of a
 //! semitone, or [`HIT`] and the position of `[instrument, decay, slide,
 //! vibrato, pitch]`, for an instrument that is struck by its name. A song is
-//! `[tracks, track position...]`. Position 0 is never used, so that it can
+//! `[tracks, track position...]`. The instrument of an effect may have [`ONLY_SAMPLES`]
+//! added to it. Position 0 is never used, so that it can
 //! mean "nothing" in the prelude.
 //!
 //! For a machine that plays them by itself they go to `Assets::score` instead,
@@ -12,6 +13,7 @@
 
 use std::collections::HashMap;
 
+use rivet_mir::Target;
 use rivet_mir::score::{Step, Style, Track};
 use rivet_syntax::Span;
 use rivet_syntax::ast::{Expr, ExprKind, Group, Setting};
@@ -32,6 +34,8 @@ pub const SOUND_SPEED: i16 = 4;
 /// Marks a step that names an instrument. The table of notes has at most
 /// 16384 entries, and pitches end far below.
 const HIT: u16 = 0x8000;
+/// Marks an effect that has only samples, beside the number of its instrument.
+const ONLY_SAMPLES: i32 = 0x100;
 
 /// Declares `sound NAME { .. }`.
 pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
@@ -41,10 +45,24 @@ pub fn sound<'a>(cx: &mut Context<'a>, group: &'a Group) {
             cx.score.effects.push(track);
             cx.score.effects.len() as i32
         } else {
-            store_track(cx, &track)
+            let at = store_track(cx, &track);
+            if cx.target == Target::MegaDrive && only_samples(cx, &track) {
+                cx.tables[cx.pools.notes.index()].data[at as usize] |= ONLY_SAMPLES;
+            }
+            at
         }
     });
     cx.declare(&group.name, Symbol::Value(Type::Sound, value));
+}
+
+/// Whether every note of a track is one of a sample.
+fn only_samples(cx: &Context<'_>, track: &Track) -> bool {
+    let mut struck = track.steps.iter().filter_map(|step| match step {
+        Step::Note(_) => Some(track.style.instrument),
+        Step::Hit(style, _) => Some(style.instrument),
+        _ => None,
+    });
+    struck.all(|number| cx.instruments.is_sample(number))
 }
 
 /// Declares `music NAME { .. }`.
@@ -164,8 +182,8 @@ fn track<'a>(
         None if steps.iter().any(|step| matches!(step, Step::Note(_))) => {
             instruments::number(cx, span, DEFAULT)?
         }
-        // It only strikes instruments by name; the first stands for it.
-        None => (first_struck(&steps), Manner::default()),
+        // It only strikes instruments by name.
+        None => (0, Manner::default()),
     };
     for setting in own {
         manner.set(cx, setting)?;
@@ -183,14 +201,6 @@ fn track<'a>(
         speed: speed as u8,
         steps,
     })
-}
-
-fn first_struck(steps: &[Step]) -> u16 {
-    let struck = steps.iter().find_map(|step| match step {
-        Step::Hit(style, _) => Some(style.instrument.into()),
-        _ => None,
-    });
-    struck.unwrap_or(0)
 }
 
 fn style(instrument: u16, manner: Manner) -> Style {

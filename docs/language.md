@@ -804,7 +804,6 @@ The compiler converts a recording for each machine:
   time: a new note ends the one before. A program with samples has five FM voices, as the
   sixth gives way to them.
 
-
 ## Other functions
 
 `random(n)` is a `u16` below `n`; `sin(angle)` and `cos(angle)` take a `u8` angle

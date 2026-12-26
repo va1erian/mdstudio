@@ -2,6 +2,12 @@
 
 use rivet_mir::instruments::{NoteRange, Sample};
 
+/// The fewest blocks that repeat: with more of them, whole ones are nearer to the rate
+/// that is wanted.
+const LEAST: f64 = 4.0;
+/// The part of a block that may be missing from a whole one.
+const NEARLY: f64 = 0.01;
+
 /// A recording at another rate.
 #[derive(Clone, Debug)]
 pub struct Fitted {
@@ -39,8 +45,10 @@ pub fn fit(
         Some(cycle) => {
             let blocks = cycle as f64 / own * rate / block as f64;
             // Of a short one there are several, as less than a block cannot repeat.
-            let rounds = (2.0 / blocks).ceil();
-            let samples = (blocks * rounds).round() * block as f64;
+            let rounds = (LEAST / blocks).ceil();
+            // Not more, as `rate` may be all there is room for, unless next to nothing
+            // is missing.
+            let samples = (blocks * rounds + NEARLY).floor() * block as f64;
             let seconds = cycle as f64 * rounds / own;
             (samples / seconds, samples as usize)
         }
@@ -102,6 +110,18 @@ mod tests {
         let wanted = |i: usize| ((from + i) as f64 / fitted.rate * 800.0 * TAU).sin() * 0.61;
         for (i, sample) in heard.iter().enumerate() {
             assert!((sample - wanted(i)).abs() < 0.01, "{i}: {sample}");
+        }
+    }
+
+    #[test]
+    fn the_rate_is_a_limit_whatever_repeats() {
+        for cycle in 1..200 {
+            let fitted = fit(&sample(1000, Some(1000 - cycle)), 13_000.0, 16, crate::at);
+            let rate = fitted.rate;
+            assert!(
+                (10_000.0..13_000.0 * 1.0026).contains(&rate),
+                "{cycle}: {rate}"
+            );
         }
     }
 
