@@ -25,9 +25,8 @@ by the pixel. Only the numbers that fly off in a fight keep to the cells.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
 letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer,
-at least 147, in the city: enough for a full message box
-with a question. So call `screen.stage` before writing, and add no larger windows
-to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
+the city fewest: still enough for a full message box with a question. So call
+`screen.stage` before writing, and add no larger windows to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
 hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.py`.
 
 ## The way through the story
@@ -145,7 +144,7 @@ were rendered beforehand, as in [Clay Rally](../rally):
   repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
   tree again and again. So the city takes 860 tiles, tops included, a house 257,
   the cave 598, the open land 689, the mountains 780, the castle 768, the Frostmark 801
-  and Saltmere 435. A Super Nintendo has room for 860 beside the letters.
+  and Saltmere 435. More than 860 would leave a Super Nintendo too few for its letters.
   Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
   and hardly any new tiles.
 - **Scenes go round.** What is behind a fight is seen from low, still without

@@ -116,7 +116,7 @@ fn a_party_can_bring_the_flame_back() {
     assert!(bot.has(bot::NEWS_HEARD), "nobody brought the news");
 }
 
-/// From the news to the town beyond the sea.
+/// From the news to the town beyond the sea, and back over it.
 #[test]
 fn a_party_can_sail_away() {
     let mut bot = chapter(
@@ -130,6 +130,7 @@ fn a_party_can_sail_away() {
     bot.sail_away();
     bot.act_at(bot::KEEPER, Button::Up);
     assert!(bot.has(bot::MET_KEEPER), "Saltmere has nothing to tell");
+    bot.sail_home();
 }
 
 /// Presses `a` again and again, and returns the sound.

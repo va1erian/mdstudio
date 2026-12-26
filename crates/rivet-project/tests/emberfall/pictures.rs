@@ -73,9 +73,24 @@ fn same(scene: &str, opening: &str) {
 
 #[test]
 fn the_consoles_draw_the_same_fights() {
-    // The others are drawn by lot.
-    for group in ["Wyrm", "Bandit", "Chief"] {
-        same(group, &format!("battle(Group::{group});"));
+    // Which foes come is a matter of luck, so these are put there by hand.
+    let fights = [
+        ("Meadow", vec!["Slime", "Bat", "Boar"]),
+        ("Woods", vec!["Bat", "Wolf", "Spider"]),
+        ("Wilds", vec!["Wolf", "Spider", "Wisp"]),
+        ("Cave", vec!["Wisp", "Golem", "Spider"]),
+        ("Bandit", vec!["Bandit"]),
+        ("Wyrm", vec!["Wyrm"]),
+        ("Peaks", vec!["Harpy", "Wolf", "Bat"]),
+        ("Chief", vec!["Chief", "Outlaw"]),
+        ("Tundra", vec!["Shade", "Yeti", "Wolf"]),
+    ];
+    for (group, foes) in fights {
+        let foes: String = foes
+            .iter()
+            .map(|foe| format!("add_foe(Foe::{foe});"))
+            .collect();
+        same(group, &format!("{foes} enter_battle(Group::{group});"));
     }
 }
 

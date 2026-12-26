@@ -65,6 +65,7 @@ const SHRINE: Place = Place(WORLD, 0, 30, 17);
 pub const MEADOW: Place = Place(WORLD, 0, 27, 20);
 pub const BANDIT: Place = Place(WORLD, 0, 41, 26);
 const PIER: Place = Place(WORLD, 0, 23, 49);
+const BEACH: Place = Place(COAST, 0, 9, 21);
 pub const WATCH: Place = Place(MOUNTAINS, 0, 32, 23);
 pub const HERMIT: Place = Place(MOUNTAINS, 0, 14, 21);
 pub const SENTRIES: Place = Place(MOUNTAINS, 0, 18, 14);
@@ -201,6 +202,12 @@ impl Bot {
         self.hold(Button::Down, |bot| bot.state.y > PIER.3);
         self.hold(Button::Right, |bot| bot.state.area == COAST);
         self.hold(Button::Right, |bot| bot.can_reach(SALTMERE.0, SALTMERE.1));
+    }
+
+    /// Boards the boat where it was left, beside the other land, and steers it home.
+    pub fn sail_home(&mut self) {
+        self.visit(BEACH);
+        self.hold(Button::Left, |bot| bot.state.area == WORLD);
     }
 
     /// Keeps going one way, saying yes on it.

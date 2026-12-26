@@ -35,7 +35,7 @@ fn oona() {
         return;
     }
     talk("Sister Oona", "You came on a boat with a flame on its sail. Then it is true: Emberfall burns again.");
-    talk("Sister Oona", "I keep the flame of this town. It is a quiet office. It has been dead since autumn.");
+    talk("Sister Oona", "I keep the flame of this town. It is a quiet office now. It has been dead for weeks.");
     if ask("Strike a spark for her?") {
         play(MISS);
         say("The spark falls into the snow like a small grey stone.");
