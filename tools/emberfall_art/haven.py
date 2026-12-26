@@ -35,7 +35,7 @@ def paint():
     return yard.show(), grounds(PLAN, GROUND)
 
 
-def cold_hearth():
+def dead_hearth():
     """The fire of `house.py` without its flames: the tiles that `is_cold` in
     story_haven.rv replaces."""
-    return drawn("cold_hearth", [ROOM], 0.04)[0][44:68, 16:48]
+    return drawn("dead_hearth", [ROOM], 0.04)[0][44:68, 16:48]

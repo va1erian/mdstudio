@@ -259,7 +259,7 @@ THINGS = {
     **{make.__name__: make for make in (snow_fir, snow_crown, snow_sapling, drift, straws, cold_reeds, berg, cold_peak, cold_peak_other,
                                         cold_crag, spire, ruin, lighthouse, skiff, smack, nets)},
     "saltmere": recolored(saltmere, **{**COLD, "tiles0": (0.10, 0.17, 0.38)}, rail=(0.30, 0.15, 0.075)),
-    "cold_hearth": recolored(room.hearth, flame0=DARK, flame1=(0.05, 0.04, 0.05), flame2=(0.10, 0.09, 0.10)),
+    "dead_hearth": recolored(room.hearth, flame0=DARK, flame1=(0.05, 0.04, 0.05), flame2=(0.10, 0.09, 0.10)),
     "cold_house": recolored(yard.house, **COLD),
 }
 SURFACES = {f"{area}_ground": functools.partial(frozen, area) for area in ("coast", "haven")}
