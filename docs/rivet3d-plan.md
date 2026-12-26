@@ -1,7 +1,8 @@
 # Plan: Rivet3D, low-poly games for the PlayStation, the PC and later the Nintendo 64
 
-Status: a draft to decide on. Nothing is built. What was tried for the plan is marked
-*measured*; what was only read in a source is cited; what is neither is marked *to check*.
+Status: milestone 0 is done, and nothing is built yet. What was tried is marked *measured*; what
+was only read in a source is cited; what is neither is marked *to check*. The facts about the
+console and the choice of the emulator are in [The PlayStation, for Rivet3D](ps1-hardware.md).
 
 ## In short
 
@@ -47,26 +48,22 @@ A program of some 260 lines of assembly, written for this plan, draws textured a
 over a floor. The GTE turns the points, a table sorts the faces and the DMA sends it. It uses no
 SDK and calls no BIOS function.
 
-![Seven crates in space, with their tops missing](images/rivet3d-spike.png)
+![The same seven crates on a chequered floor, twice](images/rivet3d-spike.png)
 
-*Its picture. The floor and the tops are missing because of a mistake in the test, not in the
-machine: the camera's tilt has the wrong sign, so it looks from below and they are rightly left out.*
+*Its picture in `starpsx-core`, with the changes it needs, and in PSoXide.*
 
-- It ran in `trapezoid-core` 0.3.0 (MIT), with Vulkan switched off and a software renderer of
-  about 100 lines in its place, without a window or a graphics card (*measured*).
-- 600 frames took 4.8 ms each on a cloud machine with 4 cores, so there is room for 60 a second
+- It ran in three emulators, without a window or a graphics card and **without a BIOS**: in
+  `starpsx-core`, in `trapezoid-core` 0.3.0 with a renderer of about 100 lines in place of Vulkan, and
+  in PSoXide (*measured*).
+- The start code of our own is 24 bytes long. OpenBIOS (MIT) also started the program, and is not needed.
+- **The pictures agree.** `starpsx-core` and PSoXide differ by more than one step of 31 in at most 279 of 76,800
+  pixels, after two mistakes in the first were found and mended in a copy (*measured*).
+- 600 frames took 6 to 10 ms each on a cloud machine with 4 cores, so there is room for 60 a second
   (*measured*).
-- The program reached its frame 594 of the 600: it kept up with the screen (*measured*).
-- OpenBIOS, the open BIOS (MIT), builds with Debian's own MIPS compiler if it is given
-  `FORMAT=elf32-tradlittlemips`, and started the program (*measured*).
+- By PSoXide's count, which follows a console's, the program turns and sorts its faces in 5% of a frame,
+  and the console draws them in 25% (*measured*).
 
-Not shown yet, and the work of milestone 0:
-
-- The picture with the camera put right.
-- Starting without any BIOS, from 24 bytes of our own. They are written, and have not run.
-- `starpsx-core`, which was read and not run.
-- **Speed on a real console.** The test's own count, 10,736 cycles for 135 faces, is worth
-  little: nearly all were dropped early, and no waiting for the GTE was modelled.
+Not shown yet: **speed on a real console.** It has to wait for one, in milestone 7 at the latest.
 
 ## Licences, and terms about AI
 
@@ -75,21 +72,23 @@ Checked in the licence, the README and the contributing notes of each, on 26 Dec
 
 | Project | Licence | Says about AI | Use here |
 |---|---|---|---|
-| `starpsx` | GPL-3.0 | nothing | first choice for the core |
-| `trapezoid-core` | MIT | nothing | second choice |
-| PSoXide emulator | GPL-2.0-or-later | largely written with it, and says so | second opinion in tests, not linked |
+| `starpsx` | GPL-3.0 | nothing | the core |
+| `trapezoid-core` | MIT | nothing | in reserve |
+| PSoXide emulator | GPL-2.0-or-later | largely written with it, and says so | the judge of speed and pixels, not linked |
 | PCSX-Redux | GPL-2.0-or-later | contributions welcome if labelled | reference |
-| nugget, with OpenBIOS | MIT | nothing | reference; fallback BIOS |
+| nugget, with OpenBIOS | MIT | nothing | reference |
+| CoffeePSX | GPL-3.0 | nothing | none: it wants a graphics device to start |
+| psx-spx, the hardware reference | **none**, and says so | nothing | cited and linked, never copied |
 | libdragon | Unlicense | nothing | reference; its start code for the Nintendo 64 |
 | tiny3d | MIT | nothing | reference |
 | gopher64 | GPL-3.0 | **no pull requests written with AI agents** | reference; send nothing upstream that an agent wrote |
 
-- All of them fit BitStudio's GPL-3.0-or-later.
+- All of the programs fit BitStudio's GPL-3.0-or-later.
 - Terms change: whoever takes a new revision looks again, and `THIRD_PARTY.md` records it.
-- CoffeePSX, by the author of the jgenesis cores we use now, is on Codeberg, which could not be
-  reached from here. It is worth a look in milestone 0.
+- CoffeePSX, by the author of the jgenesis cores we use now, was read in its GitHub copy of August
+  2026. It has since moved to Codeberg, which could not be reached from here.
 - OpenBIOS was written from a disassembly of Sony's, as its README explains, and it argues that
-  this is lawful. Our own start code avoids the question, so it is preferred.
+  this is lawful. Our own start code avoids the question.
 - PSoXide is also the closest thing to this plan: a Rust SDK, engine and scene editor for the
   PlayStation. What sets Rivet3D apart is the language, and one source for several machines.
 
@@ -191,8 +190,8 @@ one operation. The prelude works out where everything is.
 **The PlayStation's code generator** should be the easiest of the three: 32 registers of 32 bits,
 where `fix` is one register and `FixMul` one multiplication and a few instructions more.
 `rivet-m68k` without its tests and runtime is about 6,000 lines, and this should not take more.
-What needs care: the instruction after a jump or a load runs too early, the GTE wants pauses, and
-`FixDiv` is 64 bits by 32.
+What needs care: the instruction after a jump or a load runs too early, the GTE wants a pause after
+its registers are loaded, and `FixDiv` is 64 bits by 32.
 
 **The PC draws like a PlayStation:** 320x240, 15-bit colour, whole-pixel corners, sorted faces. That
 keeps the promise that a game looks the same everywhere, and shows its author what players will
@@ -211,13 +210,11 @@ with the PSoXide emulator and, once, with a photograph of a console.
 | No depth buffer | A table of 1024 depths, as in the test. A level can put a mesh behind all others, for floors and skies |
 | 1 MiB of video memory | Two pictures of 320x240 take 300 KiB. Right of them there is room for 22 pages of 256x256 with 16 colours. The packer fills them and says what did not fit |
 | 2 MiB of memory for program, level and all | Everything is loaded at the start at first. `stage` from a disc comes in milestone 7 |
-| 564,480 cycles for each 60th of a second | `rate = 30` in the template, and a budget for each level that the editor shows |
+| 571,200 cycles for each picture, of which there are 59.29 a second | `rate = 30` in the template, and a budget for each level that the editor shows |
 | 512 KiB for sounds | The recordings `rivet-w65816` makes today, in the PlayStation's format, which is close to the Super Nintendo's |
 
-The sizes of the memories, the 24 voices and the cycles are those in the source of `trapezoid-core`
-(`memory/ram.rs`, `spu.rs`, `gpu/vulkan/gpu_context.rs`, `lib.rs`). How the GTE treats what is too near is
-*to check*: the usual reference, psx-spx, could not be reached from here. Milestone 0 names a source for
-each fact, as `AGENTS.md` asks.
+The sources of these numbers, and what the GTE does with points that are too near, are in
+[The PlayStation, for Rivet3D](ps1-hardware.md).
 
 **Real consoles.** A normal disc holds data from Sony that we must not ship. PCSX-Redux's
 disc tool leaves that part empty, and we would too (`tools/authoring/README.md`). So our discs will
@@ -249,7 +246,7 @@ Each ends with something that runs, and is one or more pull requests that pass t
 
 | | Contents | Done when |
 |---|---|---|
-| **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | The test above, camera put right, looks the same in two emulators, without a BIOS |
+| **0. Ground** | Choose the core; our own start code; the sources of all hardware facts, by name | **Done:** the test above looks the same in two emulators, without a BIOS |
 | **1. MIPS** | `rivet-mips`, `kind` and `targets`, a runtime with pads, text and `Log` | The conformance programs of plain Rivet give the same results on the PlayStation as in `rivet_mir::interp` |
 | **2. Space** | `rivet-raster`, `texture`, `mesh`, the new operations, on PC and PlayStation | A turning crate from Rivet source, compared on both. The cost of a face, *measured* |
 | **3. Language** | `vec`, components, camera, light, fog, OBJ import, a template | A small game to walk around in, documented in the guide |
@@ -284,7 +281,7 @@ of `targets` cover the rest.
 | Risk | Answer |
 |---|---|
 | The core is not accurate about time: `starpsx-core` counts two cycles for every instruction | Use it for pictures and logic. Take speed from PSoXide, which profiles cycles, and from a console |
-| Cores panic on what they do not know (62 places in `starpsx-core`, 135 in `trapezoid-core`) | Only our own programs are run in them. Pin a revision, and keep small fixes in a fork |
+| Cores panic on what they do not know (62 places in `starpsx-core`, 135 in `trapezoid-core`) | Only our own programs are run in them. Pin a revision of a fork, which also carries the three changes it needs |
 | Two languages in one | One syntax, one compiler, one `prelude` with two sets of parts. A test compiles every 2D example to the same bytes as before |
 | The mesh editor grows without end | It is for some hundred faces. Everything else is imported |
 | 2D work waits | Milestones 0 to 2 touch 2D code only at `Target`, the manifest and `Assets` |
@@ -309,6 +306,7 @@ Proposed, and open until someone says otherwise:
    would bring a second toolchain to install on every computer.
 3. **The PC looks like a PlayStation**, with a sharper picture as a later option.
 4. **`vec` as a type of the language**, rather than three numbers everywhere.
-5. **`starpsx-core` as the emulator**, if milestone 0 confirms it: the same licence as ours, no
-   `unsafe`, a renderer in software, and it takes a program from memory.
+5. **`starpsx-core` as the emulator**, confirmed by milestone 0: the same licence as ours, no
+   `unsafe`, a renderer in software, and it takes a program from memory. It needs
+   [three small changes](ps1-hardware.md#the-emulators), so a fork to pin, or their author's yes.
 6. **30 pictures a second** as the usual rate of a 3D game.
