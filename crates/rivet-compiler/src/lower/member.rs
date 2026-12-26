@@ -179,8 +179,9 @@ impl<'a> Lowerer<'_, 'a> {
             && args.is_empty()
             && let Some(len) = self.array_len(value)?
         {
-            let ty = want.filter(|ty| ty.is_int()).unwrap_or(Type::I16);
-            return Ok(Value::constant(ty, i32::from(len)));
+            // As a number written out would be: it has to fit in what is wanted.
+            let want = want.filter(|ty| ty.is_int());
+            return self.int(name.span, len.into(), want);
         }
         if let Some(object) = self.object(value) {
             return self.object_method(object, name, args);
