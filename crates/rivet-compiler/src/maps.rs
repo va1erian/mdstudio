@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use rivet_assets::Map;
 
 /// The cells of a block, row by row.
-type Block = [i32; 4];
+type Block = [i32; BLOCK_CELLS];
 
 /// How many cells a block has.
 pub const BLOCK_CELLS: usize = 4;
@@ -19,9 +19,9 @@ pub const BLOCK_CELLS: usize = 4;
 /// position of its cells in the table `blocks`, and gives the place where it begins.
 /// Blocks at the edge of an odd side are filled up with empty cells.
 pub fn pack(map: &Map, maps: &mut Vec<i32>, blocks: &mut Vec<i32>) -> usize {
-    let known = blocks.chunks_exact(BLOCK_CELLS).enumerate();
+    let known = blocks.as_chunks::<BLOCK_CELLS>().0.iter().enumerate();
     let mut places: HashMap<Block, usize> = known
-        .map(|(at, cells)| ([cells[0], cells[1], cells[2], cells[3]], at * BLOCK_CELLS))
+        .map(|(at, cells)| (*cells, at * BLOCK_CELLS))
         .collect();
     let start = maps.len();
     maps.extend([i32::from(map.width), i32::from(map.height)]);

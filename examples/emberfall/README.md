@@ -1,7 +1,8 @@
 # Emberfall
 
-A small role-playing game in Rivet. The flame of a village has gone out; a party
-of heroes, made with dice, brings it back.
+A small role-playing game in Rivet. The flame of a city has gone out; a party
+of heroes, made with dice, brings it back, and finds out that this was only the
+beginning.
 
 | Button | |
 |---|---|
@@ -24,10 +25,35 @@ by the pixel. Only the numbers that fly off in a fight keep to the cells.
 
 The menu has the whole screen and a stage of its own, with 256 tiles for its
 letters. Below it the party camps at a fire (`src/camp.rv`). An area leaves fewer,
-at least 137, in the open land: enough for a full message box
+at least 147, in the city: enough for a full message box
 with a question. So call `screen.stage` before writing, and add no larger windows
 to an area. Lines are two tiles apart (`LINE` in `src/ui.rv`), as letters like `g`
 hang into the tile below. The letters are drawn in `tools/emberfall_art/glyphs.py`.
+
+## The way through the story
+
+| Area | Cells | |
+|---|---|---|
+| the city | 44x40 | the elder, the ranger Finn, two shops, an inn, a dice den, and the castle's gate |
+| the open land | 84x54 | shrines to rest at, a bridge with a toll, a ruin, an island and the king's landing |
+| the mountains | 46x44 | a hermit, and the bandits' camp with its clues and chests |
+| the castle | 29x30 | the king, his library and his armoury |
+| the cave | 44x42 | a locked gate, a lake, and the wyrm |
+| the Frostmark | 60x42 | beyond the sea: snow, ice and stronger monsters |
+| Saltmere | 32x26 | a harbour where nothing burns any more |
+
+1. Captain Ysra keeps the gate of the castle. She lets in whoever brings her proof
+   from the bandits' camp, over the pass in the north.
+2. The king gives the quest, and his seal opens the cave in the east.
+3. The wyrm has the ember, and the brazier in the square needs it.
+4. A messenger tells that other cities have lost their fire too. The king lends his
+   boat, which lies at the pier south of the city.
+5. Aboard, the directions steer; the boat lands wherever the shore is free. The
+   Frostmark is beyond the eastern edge of the sea.
+
+In the dice den (`src/den.rv`) one throws dice up to 21 against Rook, for 10 to 100
+gold. Who holds at 19 wins about 5% of the stakes in the long run, who holds at 18
+loses 9%.
 
 ## Adding to the story
 
@@ -35,10 +61,10 @@ Whatever happens is a script, a function that may wait. Put someone in an area (
 like in `src/story_*.rv`) and say what they do:
 
 ```rust
-person(4, 8, 9, Dir::Down, woman);       // speaks when spoken to
-chest(8, 14, Item::Dew, 0, Flag::ChestWoods);
-trap(14, 24, to_village);                // invisible, acts when stepped on
-spot(20, 8, shrine);                     // invisible, acts when looked at
+person(VILLAGE_FOLK, 0, 8, 9, Dir::Down, woman); // speaks when spoken to
+chest(13, 33, Item::Dew, 0, Flag::ChestWoods);
+trap(18, 24, into_village);               // invisible, acts when stepped on
+spot(30, 16, shrine);                    // invisible, acts when looked at
 
 fn woman() {
     if is(Flag::FlameBack) {
@@ -58,8 +84,8 @@ one needs one more place in `flags`.
 Besides those there are `say`, `give_gold`, `pay`, `battle(group)` which says
 whether the party won, `walk`, `vanish`, `shake`, `rest`, `heal_party`,
 `play`, `play_music` and `warp`. Items and spells have scripts of their own in
-`src/items.rv` and `src/spells.rv`, and areas have one for entering and one for
-leaving in `src/world.rv`.
+`src/items.rv` and `src/spells.rv`, and areas have one for entering in their story file.
+`src/world.rv` lists the areas.
 
 ## Behind things
 
@@ -99,15 +125,15 @@ were rendered beforehand, as in [Clay Rally](../rally):
 | File | |
 |---|---|
 | `space.py` | the cameras, the sun and the sizes that all share |
-| `rig.py`, `costumes.py` | the body of a person and its poses, and what each of them wears |
-| `beasts.py`, `giants.py`, `treasure.py` | the models of the monsters, and of chests, the gate and fire |
-| `yard.py`, `room.py`, `land.py`, `grotto.py` | the models of the village, of a house, of the open land and of the cave |
+| `rig.py`, `costumes.py`, `dress_*.py` | the body of a person and its poses, and what each of them wears |
+| `beasts.py`, `critters.py`, `giants.py`, `chill.py`, `treasure.py` | the models of the monsters, and of chests, the gate and fire |
+| `yard.py`, `streets.py`, `room.py`, `land.py`, `grotto.py`, `crags.py`, `keep.py`, `frost.py` | the models of the city, of a house, of the open land, the cave, the mountains, the castle and the Frostmark |
 | `ground.py`, `swatch.py` | the grounds, of which each kind of corner is rendered once |
-| `stagecraft.py`, `vistas.py`, `depths.py`, `night.py` | the scenes: under the sky, under the mountain, the camp and the title |
+| `stagecraft.py`, `vistas.py`, `depths.py`, `frostscape.py`, `night.py` | the scenes: under the sky, under the mountain, in the snow, the camp and the title |
 | `logo.py`, `title.py` | the letters of the title, and their colours |
 | `render.py` | runs in Blender: each model by itself, four times as large, and its shadow |
 | `looks.py`, `develop.py` | turn renders into pixels with the colours of the game |
-| `kit.py`, `village.py`, `house.py`, `world.py`, `cave.py` | put the areas together, after the letters in `plans.py` |
+| `kit.py`, `village.py`, `house.py`, `world.py`, `cave.py`, `mountains.py`, `castle.py`, `coast.py`, `haven.py` | put the areas together, after the letters in `plans*.py` |
 | `../clay` | what Clay Rally uses too: solids, lights, running Blender, dithers |
 
 - **People and monsters** have large heads and few, bright colours. A second render says what
@@ -117,8 +143,9 @@ were rendered beforehand, as in [Clay Rally](../rally):
   for eyes.
 - **Areas are a kit** of small models, and what is long repeats a small part. All roofs
   repeat 8 pixels of one row of shingles, a fence repeats one post, and a wood is one
-  tree again and again. So the village takes 529 tiles, tops included, a house 257,
-  the cave 418 and the open land 916.
+  tree again and again. So the city takes 860 tiles, tops included, a house 257,
+  the cave 598, the open land 689, the mountains 780, the castle 768, the Frostmark 801
+  and Saltmere 435. A Super Nintendo has room for 860 beside the letters.
   Another house needs its letters in `plans.py` and a line in `HOUSES` of `village.py`,
   and hardly any new tiles.
 - **Scenes go round.** What is behind a fight is seen from low, still without

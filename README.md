@@ -12,10 +12,11 @@ a music and instrument editor and built-in emulators.
 *[Brick Storm](examples/bricks), one source for the PC, the Mega Drive and the
 Super Nintendo (left to right).*
 
-![Emberfall: the village on the PC, a fight on the Mega Drive, the wyrm on the Super Nintendo](docs/images/emberfall.png)
+![Emberfall: the castle gate on the PC, the bandits on the Mega Drive, a boat in the ice on the Super Nintendo](docs/images/emberfall.png)
 
 *[Emberfall](examples/emberfall), a small role-playing game: the same scenes
-on every machine, diced heroes, an overworld, scripts, shops, random encounters, turn by turn fights and an ending.*
+on every machine, diced heroes, two lands and a boat between them, scripts, shops, a game of dice, random
+encounters and turn by turn fights.*
 
 ![Sphere World: a sphere on the PC, a cube on the Mega Drive, a lattice on the Super Nintendo](docs/images/shapes.png)
 
